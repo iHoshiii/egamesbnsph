@@ -28,7 +28,9 @@ The application must enforce all transaction rules on the server and database le
 
 ## 2. Transaction Participants
 
-### Buyer
+Account roles in the database are `USER`, `MIDMAN`, and `ADMIN`. Within a specific transaction, a `USER` participates as either the Buyer or the Seller.
+
+### Buyer (User Role)
 
 The buyer is the user who wants to purchase a listing.
 

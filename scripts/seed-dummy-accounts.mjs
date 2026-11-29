@@ -17,25 +17,25 @@ const pool = new pg.Pool({ connectionString: dbUrl });
 
 const ACCOUNTS = [
   {
-    email: "buyer@egamesbnsph.com",
+    email: "user@egamesbnsph.com",
     password: "password123",
-    username: "demo_buyer",
-    displayName: "Demo Buyer",
-    roles: ["BUYER", "SELLER"],
+    username: "demo_user",
+    displayName: "Demo User",
+    roles: ["USER"],
   },
   {
-    email: "seller@egamesbnsph.com",
+    email: "user2@egamesbnsph.com",
     password: "password123",
-    username: "demo_seller",
-    displayName: "Demo Seller",
-    roles: ["BUYER", "SELLER"],
+    username: "demo_user2",
+    displayName: "Demo User 2",
+    roles: ["USER"],
   },
   {
     email: "midman@egamesbnsph.com",
     password: "password123",
     username: "demo_midman",
     displayName: "Demo Midman (Verified)",
-    roles: ["BUYER", "SELLER", "MIDMAN"],
+    roles: ["USER", "MIDMAN"],
     isMidman: true,
   },
   {
@@ -43,7 +43,7 @@ const ACCOUNTS = [
     password: "password123",
     username: "demo_admin",
     displayName: "Platform Admin",
-    roles: ["BUYER", "SELLER", "ADMIN"],
+    roles: ["USER", "ADMIN"],
   },
 ];
 

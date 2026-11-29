@@ -15,7 +15,7 @@ Phases 1 through 6 are implemented on Next.js (`16.4.6`) + TypeScript + Tailwind
 2. **Design & apply SQL migrations (`supabase/migrations/`)**:
    - Enforce UUID primary keys, `timestamptz` timestamps, integer centavos for PHP amounts, and Row Level Security (RLS) on all tables.
 3. **Implement Auth & Profiles**:
-   - Registration, login, logout, password reset, and database-backed `user_roles` (normal users act as buyer/seller; midman/admin privileges can never be self-assigned).
+   - Registration, login, logout, password reset, and database-backed `user_roles` (`USER`, `MIDMAN`, `ADMIN`; standard `USER` accounts can both buy and sell, while midman/admin privileges can never be self-assigned).
 
 ---
 
@@ -56,7 +56,7 @@ Phases 1 through 6 are implemented on Next.js (`16.4.6`) + TypeScript + Tailwind
 
 ### Phase 6: Security Hardening, E2E Testing & Launch
 - **Scope**:
-  - Multi-role RLS and authorization tests (Buyer, Seller, Midman, Admin) in Vitest.
+  - Multi-role RLS and authorization tests (User, Midman, Admin) in Vitest.
   - End-to-end transaction workflow tests in Playwright (`e2e/`).
   - Rate limiting on sensitive endpoints, file upload validation checks, and Vercel + production Supabase deployment (`egamesbnsph.com`).
 - **Exit Criteria**: All security, unit, and E2E checks pass and production environment is live.
