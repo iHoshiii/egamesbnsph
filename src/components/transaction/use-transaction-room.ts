@@ -5,24 +5,32 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
+import { writeLocalTxCache } from "@/components/messaging/chat-local-cache";
 import type { TransactionRoomState } from "@/services/transaction-room-view.service";
 
-async function fetchTransactionRoom(transactionId: string): Promise<TransactionRoomState> {
+export async function fetchTransactionRoom(transactionId: string): Promise<TransactionRoomState> {
   const res = await fetch(`/api/transactions/${transactionId}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Failed to load transaction.");
   return (await res.json()) as TransactionRoomState;
 }
 
-export function useTransactionRoom(initialData: TransactionRoomState) {
+export function useTransactionRoom(
+  transactionId: string,
+  currentUserId: string,
+  initialData?: TransactionRoomState | null,
+) {
   const queryClient = useQueryClient();
-  const transactionId = initialData.id;
 
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: queryKeys.transaction(transactionId),
     queryFn: () => fetchTransactionRoom(transactionId),
-    initialData,
+    initialData: initialData ?? undefined,
     staleTime: 60_000,
   });
+
+  useEffect(() => {
+    if (data) writeLocalTxCache(currentUserId, transactionId, data);
+  }, [currentUserId, transactionId, data]);
 
   const refreshRoom = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.transaction(transactionId) });
@@ -64,5 +72,5 @@ export function useTransactionRoom(initialData: TransactionRoomState) {
     };
   }, [transactionId, refreshRoom]);
 
-  return { room: data, refreshRoom };
+  return { room: data ?? null, isLoading: isPending && !data, refreshRoom };
 }

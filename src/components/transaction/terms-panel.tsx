@@ -5,6 +5,11 @@ import { toast } from "sonner";
 import { Check, FileText } from "lucide-react";
 import { approveTermsAction, setTermsAction } from "@/app/actions/transaction";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
+import {
+  formatFeePayerLabel,
+  type FeePayerValue,
+  type SellerFeeModeValue,
+} from "@/lib/utils/midman-fee";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +24,8 @@ interface TermsPanelProps {
   isSeller: boolean;
   agreedAmountCentavos: number | null;
   midmanFeeCentavos: number | null;
+  feePayer: FeePayerValue;
+  sellerFeeMode: SellerFeeModeValue | null;
   termsNotes: string | null;
   buyerApproved: boolean;
   sellerApproved: boolean;
@@ -85,6 +92,12 @@ export function TermsPanel(props: TermsPanelProps) {
               <span className="text-muted-foreground">Midman Fee</span>
               <span className="font-semibold">
                 {props.midmanFeeCentavos !== null ? formatPhpFromCentavos(props.midmanFeeCentavos) : "TBD"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-muted-foreground">Fee Payer</span>
+              <span className="font-medium text-right">
+                {formatFeePayerLabel(props.feePayer, props.sellerFeeMode)}
               </span>
             </div>
             <p className="whitespace-pre-wrap border-t pt-2 text-xs text-muted-foreground">{props.termsNotes}</p>
