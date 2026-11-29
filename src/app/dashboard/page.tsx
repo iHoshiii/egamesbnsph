@@ -4,16 +4,21 @@ import { redirect } from "next/navigation";
 import { PlusCircle } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getUserListings, getUserVerifiedSoldCount } from "@/services/listing.service";
+import { getMidmanProfileByUserId } from "@/services/midman.service";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DashboardListingRow } from "@/components/dashboard/listing-row";
+import { MidmanPricingSettings } from "@/components/dashboard/midman-pricing-settings";
+import { MidmanPaymentMethodsSettings } from "@/components/dashboard/midman-payment-methods-settings";
+import { MidmanGamesSettings } from "@/components/dashboard/midman-games-settings";
 
 async function DashboardContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/dashboard");
-  const [listings, soldCount] = await Promise.all([
+  const [listings, soldCount, midmanProfile] = await Promise.all([
     getUserListings(user.id),
     getUserVerifiedSoldCount(user.id),
+    getMidmanProfileByUserId(user.id),
   ]);
 
   return (
@@ -43,6 +48,32 @@ async function DashboardContent() {
           </Button>
         </Link>
       </div>
+
+      {midmanProfile && (
+        <div className="space-y-6">
+          <MidmanGamesSettings initialGames={midmanProfile.supportedGames ?? []} />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <MidmanPricingSettings
+              initialTiers={midmanProfile.feeTiers.map((t) => ({
+                minAmountCentavos: t.minAmountCentavos,
+                maxAmountCentavos: t.maxAmountCentavos,
+                flatFeeCentavos: t.flatFeeCentavos,
+                percentBps: t.percentBps,
+              }))}
+              initialDescription={midmanProfile.feeDescription}
+            />
+            <MidmanPaymentMethodsSettings
+              userId={user.id}
+              initialMethods={midmanProfile.paymentMethods.map((pm) => ({
+                methodName: pm.methodName,
+                accountName: pm.accountName,
+                accountNumberMasked: pm.accountNumberMasked,
+                qrCodeUrl: pm.qrCodeUrl,
+              }))}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="space-y-3">
         <h2 className="text-lg font-semibold">My Listings ({listings.length})</h2>
