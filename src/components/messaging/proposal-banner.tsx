@@ -1,0 +1,86 @@
+"use client";
+
+import { useState } from "react";
+import { ClipboardCheck, ShieldCheck, X } from "lucide-react";
+import { formatPhpFromCentavos } from "@/lib/utils/currency";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ProposalReviewDialog, type ProposalChangeFocus } from "./proposal-review-dialog";
+import type { ActiveProposalView } from "./use-midman-proposal";
+
+interface ProposalBannerProps {
+  proposal: ActiveProposalView;
+  currentUserId: string;
+  canRespond: boolean;
+  busy: boolean;
+  onRespond: (decision: "ACCEPT" | "REJECT") => Promise<void>;
+  onRequestChange: (focus: ProposalChangeFocus) => void;
+}
+
+export function ProposalBanner({
+  proposal,
+  currentUserId,
+  canRespond,
+  busy,
+  onRespond,
+  onRequestChange,
+}: ProposalBannerProps) {
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const myRole = proposal.buyerId === currentUserId ? "Buyer" : "Seller";
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+          <span className="font-semibold">{proposal.midmanName}</span>
+          <Badge variant={proposal.status === "ACCEPTED" ? "default" : "secondary"} className="text-[10px]">
+            {proposal.status === "REJECTED" ? "DECLINED" : proposal.status}
+          </Badge>
+          {proposal.agreedPriceCentavos !== null && proposal.midmanFeeCentavos !== null && (
+            <span className="text-muted-foreground">
+              {formatPhpFromCentavos(proposal.agreedPriceCentavos)} · Fee{" "}
+              {formatPhpFromCentavos(proposal.midmanFeeCentavos)}
+            </span>
+          )}
+          <Badge variant="outline" className="text-[10px]">
+            Your role: {myRole}
+          </Badge>
+        </div>
+        {canRespond && (
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="sm"
+              className="h-7 gap-1 px-2.5 text-xs"
+              disabled={busy}
+              onClick={() => setReviewOpen(true)}
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />Check
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1 px-2.5 text-xs"
+              disabled={busy}
+              onClick={() => onRespond("REJECT")}
+            >
+              <X className="h-3 w-3" />Decline
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {canRespond && (
+        <ProposalReviewDialog
+          open={reviewOpen}
+          onOpenChange={setReviewOpen}
+          proposal={proposal}
+          currentUserId={currentUserId}
+          busy={busy}
+          onRespond={onRespond}
+          onRequestChange={onRequestChange}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,152 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { ChevronRight, ShieldCheck } from "lucide-react";
+import { pesosToCentavos } from "@/lib/utils/currency";
+import { calculateMidmanFeeCentavos } from "@/lib/utils/midman-fee";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { MidmanProfileDialog } from "@/components/midman/midman-profile-dialog";
+import { MidmanPickerDialog } from "./midman-picker-dialog";
+import { SelectedMidmanCard, type VerifiedMidmanOption } from "./selected-midman-card";
+import type { ProposePayload } from "./use-midman-proposal";
+
+export type { VerifiedMidmanOption };
+
+interface ChooseMidmanDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  listingPriceCentavos: number;
+  defaultRole: "BUYER" | "SELLER";
+  originalRole?: "BUYER" | "SELLER";
+  initialMidmanId?: string;
+  initialFocus?: "midman" | "price" | "role" | null;
+  midmen: VerifiedMidmanOption[];
+  busy: boolean;
+  isUpdating: boolean;
+  onPropose: (payload: ProposePayload) => Promise<unknown>;
+}
+
+const FOCUS_TITLE = { price: "Request Price Change", midman: "Request Midman Change", role: "Request Role Change" } as const;
+
+export function ChooseMidmanDialog({
+  open, onOpenChange, listingPriceCentavos, defaultRole, originalRole, initialMidmanId, initialFocus, midmen, busy, isUpdating, onPropose,
+}: ChooseMidmanDialogProps) {
+  const defaultPrice = listingPriceCentavos > 0 ? String(Math.round(listingPriceCentavos / 100)) : "";
+  const [selectedId, setSelectedId] = useState(initialFocus === "midman" ? "" : (initialMidmanId ?? ""));
+  const [pickerOpen, setPickerOpen] = useState(initialFocus === "midman");
+  const [profileMidmanId, setProfileMidmanId] = useState<string | null>(null);
+  const [pricePesos, setPricePesos] = useState(defaultPrice);
+  const [role, setRole] = useState<"BUYER" | "SELLER">(defaultRole);
+  const priceLocked = Boolean(initialFocus && initialFocus !== "price");
+  const midmanLocked = Boolean(initialFocus && initialFocus !== "midman");
+  const roleLocked = Boolean(initialFocus && initialFocus !== "role");
+  const numericPrice = Math.max(0, Number(pricePesos) || 0);
+  const priceCentavos = pesosToCentavos(numericPrice);
+  const selectedMidman = midmen.find((m) => m.id === selectedId) ?? null;
+  const calculatedFee = selectedMidman ? calculateMidmanFeeCentavos(priceCentavos, selectedMidman.feeTiers) : 0;
+  const hasValidChange =
+    initialFocus === "price" ? priceCentavos !== listingPriceCentavos
+      : initialFocus === "midman" ? Boolean(selectedMidman && selectedMidman.id !== initialMidmanId)
+        : initialFocus === "role" ? Boolean(!originalRole || role !== originalRole)
+          : true;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedMidman || busy || numericPrice < 50 || !hasValidChange) return;
+    try {
+      await onPropose({ midmanProfileId: selectedMidman.id, agreedPricePesos: numericPrice, proposerRole: role });
+      toast.success(initialFocus ? "Change request sent. Waiting for the other party." : "Midman proposed. Waiting for the other party.");
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to propose midman.");
+    }
+  }
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-5 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-500" />
+              {initialFocus ? FOCUS_TITLE[initialFocus] : "Midman Proposal"}
+            </DialogTitle>
+            <DialogDescription>
+              {initialFocus
+                ? "Only the requested field can be changed. Other fields stay locked."
+                : "Enter the agreed price, choose an available midman, and select your role."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Agreed Price (PHP)</Label>
+              <Input
+                type="text" inputMode="numeric" pattern="[0-9]*" maxLength={6}
+                autoFocus={initialFocus === "price"} disabled={priceLocked}
+                value={pricePesos}
+                onChange={(e) => setPricePesos(e.target.value.replace(/\D/g, ""))}
+                placeholder="e.g. 1500" required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Midman</Label>
+              {selectedMidman ? (
+                <SelectedMidmanCard
+                  midman={selectedMidman} calculatedFee={calculatedFee} locked={midmanLocked}
+                  onViewProfile={() => setProfileMidmanId(selectedMidman.id)}
+                  onChangeMidman={() => setPickerOpen(true)}
+                />
+              ) : (
+                <Button
+                  type="button" variant="outline" disabled={midmanLocked}
+                  onClick={() => setPickerOpen(true)}
+                  className="flex h-11 w-full items-center justify-between px-3 text-sm"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                    {initialFocus === "midman" ? "Choose a Different Midman" : "Choose a Midman"}
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              )}
+            </div>
+
+            {(selectedMidman || roleLocked) && (
+              <div className="space-y-1.5">
+                <Label className="text-xs">Choose your role</Label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "BUYER" ? "default" : "outline"} onClick={() => setRole("BUYER")}>
+                    Buyer
+                  </Button>
+                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "SELLER" ? "default" : "outline"} onClick={() => setRole("SELLER")}>
+                    Seller
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={busy || !selectedMidman || numericPrice < 50 || !hasValidChange}>
+              {isUpdating ? "Send Change Request" : "Propose Midman"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <MidmanPickerDialog
+        open={pickerOpen} onOpenChange={setPickerOpen} midmen={midmen}
+        selectedId={selectedId} excludedMidmanId={initialFocus === "midman" ? initialMidmanId : undefined}
+        priceCentavos={priceCentavos} onSelect={setSelectedId}
+      />
+      <MidmanProfileDialog
+        midmanId={profileMidmanId}
+        onOpenChange={(next) => { if (!next) setProfileMidmanId(null); }}
+      />
+    </>
+  );
+}

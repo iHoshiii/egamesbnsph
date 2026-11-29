@@ -6,16 +6,32 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
 import { proposeMidmanAction, respondProposalAction } from "@/app/actions/messaging";
+import type { FeePayerValue, SellerFeeModeValue } from "@/lib/utils/midman-fee";
 
 export interface ActiveProposalView {
   id: string;
   status: string;
+  midmanProfileId: string;
   midmanName: string;
   midmanFee: string;
+  agreedPriceCentavos: number | null;
+  midmanFeeCentavos: number | null;
+  feePayer: FeePayerValue;
+  sellerFeeMode: SellerFeeModeValue | null;
+  buyerId: string;
+  sellerId: string;
+  buyerName: string;
+  sellerName: string;
   buyerAccepted: boolean;
   sellerAccepted: boolean;
   proposedById: string;
   transactionId: string | null;
+}
+
+export interface ProposePayload {
+  midmanProfileId: string;
+  agreedPricePesos: number;
+  proposerRole: "BUYER" | "SELLER";
 }
 
 async function fetchLatestProposal(conversationId: string): Promise<ActiveProposalView | null> {
@@ -60,6 +76,7 @@ export function useMidmanProposal(
           },
           () => {
             void queryClient.invalidateQueries({ queryKey: queryKeys.proposal(conversationId) });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationId) });
           },
         )
         .subscribe();
@@ -72,13 +89,14 @@ export function useMidmanProposal(
   }, [conversationId, queryClient]);
 
   const proposeMutation = useMutation({
-    mutationFn: async (midmanProfileId: string) => {
-      const res = await proposeMidmanAction(conversationId, midmanProfileId);
+    mutationFn: async (input: ProposePayload) => {
+      const res = await proposeMidmanAction({ conversationId, ...input });
       if (res.error) throw new Error(res.error);
       return res;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.proposal(conversationId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationId) });
     },
   });
 
@@ -90,6 +108,7 @@ export function useMidmanProposal(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.proposal(conversationId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationId) });
     },
   });
 
