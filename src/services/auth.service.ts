@@ -45,7 +45,7 @@ export async function getCurrentSessionUser() {
       },
       roles: {
         createMany: {
-          data: [{ role: "BUYER" }, { role: "SELLER" }],
+          data: [{ role: "USER" }],
         },
       },
     },
