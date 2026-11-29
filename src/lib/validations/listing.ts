@@ -48,7 +48,11 @@ export const MIDMAN_PREFERENCES = [
 
 export const listingMediaInputSchema = z.object({
   mediaType: z.enum(["IMAGE", "VIDEO"]),
-  storagePath: z.string().min(1),
+  storagePath: z
+    .string()
+    .min(1)
+    .max(300)
+    .refine((p) => !p.includes("..") && !p.startsWith("/"), "Invalid storage path."),
   publicUrl: z.string().url(),
   mimeType: z.string().min(1),
   fileSizeBytes: z.number().int().positive(),
@@ -105,6 +109,13 @@ export const createListingSchema = z
     }
 
     for (const img of images) {
+      if (!ALLOWED_IMAGE_TYPES.includes(img.mimeType as (typeof ALLOWED_IMAGE_TYPES)[number])) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Only JPEG, PNG, and WebP images are allowed.",
+          path: ["media"],
+        });
+      }
       if (img.fileSizeBytes > MAX_IMAGE_BYTES) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -115,6 +126,13 @@ export const createListingSchema = z
     }
 
     for (const vid of videos) {
+      if (!ALLOWED_VIDEO_TYPES.includes(vid.mimeType as (typeof ALLOWED_VIDEO_TYPES)[number])) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Only MP4 and WebM videos are allowed.",
+          path: ["media"],
+        });
+      }
       if (vid.fileSizeBytes > MAX_VIDEO_BYTES) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
