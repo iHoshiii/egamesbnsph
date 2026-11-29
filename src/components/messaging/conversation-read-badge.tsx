@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CheckCheck } from "lucide-react";
+import { Check } from "lucide-react";
 import { ChatAvatar } from "./chat-avatar";
 
 export type ConversationReadStatus =
@@ -15,34 +15,29 @@ export interface ConversationListItem {
   otherId: string;
   otherName: string;
   otherAvatarUrl: string | null;
+  listingId: string | null;
   listingTitle: string | null;
   listingPriceCentavos: number | null;
   lastMessageBody: string | null;
+  lastMessageAt: string;
+  unreadCount: number;
   readStatus: ConversationReadStatus;
 }
 
 export function ConversationReadBadge({ conv }: { conv: ConversationListItem }) {
-  if (conv.readStatus === "unread_by_me") {
+  if (conv.unreadCount > 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-destructive">
-        <span className="h-2 w-2 rounded-full bg-destructive" />
-        Unread
-      </span>
-    );
-  }
-  if (conv.readStatus === "read_by_me") {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-        <CheckCheck className="h-3.5 w-3.5" />
-        Read
+      <span
+        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-white"
+        title={`${conv.unreadCount} unread message${conv.unreadCount === 1 ? "" : "s"}`}
+      >
+        {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
       </span>
     );
   }
   if (conv.readStatus === "seen_by_other") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-emerald-500">
-        <CheckCheck className="h-3.5 w-3.5" />
-        Seen
+      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
         <ChatAvatar
           id={conv.otherId}
           name={conv.otherName}
@@ -55,9 +50,11 @@ export function ConversationReadBadge({ conv }: { conv: ConversationListItem }) 
   }
   if (conv.readStatus === "sent_unread") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <span
+        className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+        title="Sent, not seen yet"
+      >
         <Check className="h-3.5 w-3.5" />
-        Not read yet
       </span>
     );
   }

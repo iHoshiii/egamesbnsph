@@ -1,12 +1,21 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
 import type {
   ChatMessageItem,
   ChatParticipant,
   UnreadCounts,
 } from "./chat-sync";
+import type { ActiveProposalView } from "./use-midman-proposal";
+import type { ConversationListItem } from "./conversation-read-badge";
+import type { TransactionListItem } from "@/services/transaction-list.service";
 
 export interface ChatRoomCache {
   messages: ChatMessageItem[];
   readByUser: Record<string, string>;
+  participants?: Record<string, ChatParticipant>;
+  isBuyer?: boolean;
+  listing?: { id: string; title: string; priceCentavos: number } | null;
+  latestProposal?: ActiveProposalView | null;
 }
 
 export async function fetchChatRoom(conversationId: string): Promise<ChatRoomCache> {
@@ -129,4 +138,21 @@ export function computeSeenByMessage(
     }
   }
   return map;
+}
+
+export function clearListUnreadCache(
+  queryClient: QueryClient,
+  userId: string,
+  conversationId: string,
+) {
+  queryClient.setQueryData<ConversationListItem[]>(queryKeys.conversations(userId), (old) =>
+    old?.map((c) =>
+      c.id === conversationId
+        ? { ...c, unreadCount: 0, readStatus: c.readStatus === "unread_by_me" ? "read_by_me" : c.readStatus }
+        : c,
+    ),
+  );
+  queryClient.setQueryData<TransactionListItem[]>(queryKeys.transactions(userId), (old) =>
+    old?.map((t) => (t.conversationId === conversationId ? { ...t, unreadCount: 0 } : t)),
+  );
 }
