@@ -1,83 +1,89 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
-import { LogOut, PlusCircle, ShieldCheck } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentSessionUser } from "@/services/auth.service";
 import { signOutAction } from "@/app/actions/auth";
 import { NavLinks } from "./nav-links";
+import { TopPillTabs } from "./top-pill-tabs";
 
-async function NavbarSessionArea() {
-  await connection();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+async function TopBarUserArea() {
+  const user = await getCurrentSessionUser();
+  const displayName = user?.profile?.displayName ?? user?.profile?.username ?? "Account";
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="flex flex-1 items-center justify-between gap-3">
-      <div className="hidden md:block">
-        <NavLinks isAuthenticated={Boolean(user)} />
-      </div>
-
-      <div className="ml-auto flex items-center gap-2">
-        {user ? (
-          <>
-            <Link href="/listings/new">
-              <Button size="sm" className="gap-1.5">
-                <PlusCircle className="h-4 w-4" />
-                <span>Sell</span>
-              </Button>
-            </Link>
-            <form action={signOutAction}>
-              <Button variant="ghost" size="sm" type="submit" title="Sign out">
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </form>
-          </>
-        ) : (
-          <>
-            <Link href="/login">
-              <Button variant="ghost" size="sm">
-                Sign in
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm">Register</Button>
-            </Link>
-          </>
-        )}
-      </div>
+    <div className="flex items-center gap-2">
+      {user ? (
+        <>
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 rounded-full border bg-card py-1 pl-1 pr-3 text-xs font-medium shadow-xs transition-colors hover:bg-muted sm:text-sm"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-xs font-bold text-foreground">
+              {initial}
+            </span>
+            <span className="max-w-28 truncate">{displayName}</span>
+          </Link>
+          <form action={signOutAction}>
+            <Button
+              variant="outline"
+              size="icon"
+              type="submit"
+              title="Sign out"
+              className="h-9 w-9 rounded-full bg-card"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </form>
+        </>
+      ) : (
+        <>
+          <Link href="/login">
+            <Button variant="ghost" size="sm" className="rounded-full">
+              Sign in
+            </Button>
+          </Link>
+          <Link href="/register">
+            <Button size="sm" className="rounded-full">
+              Register
+            </Button>
+          </Link>
+        </>
+      )}
     </div>
   );
 }
 
 async function MobileNavBar() {
-  await connection();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getCurrentSessionUser();
+  const isAdmin = Boolean(user?.roles.some((r) => r.role === "ADMIN"));
   return (
-    <div className="border-t px-4 py-1.5 md:hidden">
-      <NavLinks isAuthenticated={Boolean(user)} />
+    <div className="border-t bg-card px-4 py-1.5 md:hidden">
+      <NavLinks isAuthenticated={Boolean(user)} isAdmin={isAdmin} />
     </div>
   );
 }
 
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 font-bold tracking-tight">
-          <ShieldCheck className="h-5 w-5 text-primary" />
-          <span className="text-base sm:text-lg">egamesbnsph</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-cta-foreground md:hidden">
+            <ShieldCheck className="h-4 w-4" />
+          </span>
+          <span className="text-lg font-bold tracking-tight">egamesbnsph</span>
         </Link>
 
-        <Suspense fallback={<div className="ml-auto h-8 w-28 animate-pulse rounded-md bg-muted" />}>
-          <NavbarSessionArea />
-        </Suspense>
+        <div className="flex items-center gap-3">
+          <Suspense fallback={<div className="h-9 w-44 animate-pulse rounded-full bg-muted" />}>
+            <TopPillTabs />
+          </Suspense>
+          <Suspense fallback={<div className="h-9 w-28 animate-pulse rounded-full bg-muted" />}>
+            <TopBarUserArea />
+          </Suspense>
+        </div>
       </div>
 
       <Suspense fallback={null}>
