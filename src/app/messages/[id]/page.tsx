@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getConversationDetail } from "@/services/messaging.service";
+import { markConversationRead } from "@/services/messaging-read.service";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { ChatRoom } from "@/components/messaging/chat-room";
@@ -24,6 +25,7 @@ async function ConversationDetailContent({
   ]);
 
   if (!conversation) notFound();
+  await markConversationRead(conversation.id, user.id);
 
   const other = conversation.members.find((m) => m.userId !== user.id);
   const otherName =
@@ -67,6 +69,17 @@ async function ConversationDetailContent({
           <ChatRoom
             conversationId={conversation.id}
             currentUserId={user.id}
+            participants={Object.fromEntries(
+              conversation.members.map((m) => [
+                m.userId,
+                {
+                  id: m.userId,
+                  name: m.user.profile?.displayName ?? m.user.profile?.username ?? "User",
+                  avatarUrl: m.user.profile?.avatarUrl ?? null,
+                  lastReadAt: m.lastReadAt?.toISOString() ?? null,
+                },
+              ]),
+            )}
             initialMessages={conversation.messages.map((m) => ({
               id: m.id,
               senderId: m.senderId,
