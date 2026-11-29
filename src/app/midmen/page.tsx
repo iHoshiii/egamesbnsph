@@ -1,7 +1,10 @@
 import { Suspense } from "react";
-import { ShieldCheck, Star, ExternalLink, Wallet } from "lucide-react";
+import Link from "next/link";
+import { Gamepad2, ShieldCheck, Star, ExternalLink, Wallet } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
+import { getGameConfig } from "@/lib/constants/games";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -16,7 +19,7 @@ async function MidmenDirectoryContent() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Verified Midman</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Available Midman</h1>
       </div>
 
       {midmen.length === 0 ? (
@@ -53,6 +56,17 @@ async function MidmenDirectoryContent() {
               <CardContent className="flex-1 space-y-4 text-sm">
                 {mm.bio && (
                   <p className="text-muted-foreground">{mm.bio}</p>
+                )}
+
+                {(mm.supportedGames ?? []).length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Gamepad2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    {(mm.supportedGames ?? []).map((g) => (
+                      <Badge key={g} variant="secondary" className="text-[11px] font-normal">
+                        {getGameConfig(g).label}
+                      </Badge>
+                    ))}
+                  </div>
                 )}
 
                 <div className="flex items-center gap-4 text-xs">
@@ -108,6 +122,13 @@ async function MidmenDirectoryContent() {
                     </div>
                   </div>
                 )}
+                <div className="pt-2">
+                  <Link href={`/midmen/${mm.id}`}>
+                    <Button variant="outline" size="sm" className="w-full">
+                      View Profile
+                    </Button>
+                  </Link>
+                </div>
               </CardContent>
             </Card>
           ))}
