@@ -13,10 +13,30 @@ describe("messaging and proposal schemas", () => {
     expect(sendMessageSchema.safeParse({ conversationId: validId, body: "Hello!" }).success).toBe(true);
   });
 
-  it("validates midman proposal and response inputs", () => {
+  it("validates midman proposal with price and role", () => {
     expect(
-      proposeMidmanSchema.safeParse({ conversationId: validId, midmanProfileId: validId }).success,
+      proposeMidmanSchema.safeParse({
+        conversationId: validId,
+        midmanProfileId: validId,
+        agreedPricePesos: 1500,
+        proposerRole: "BUYER",
+      }).success,
     ).toBe(true);
+    expect(
+      proposeMidmanSchema.safeParse({
+        conversationId: validId,
+        midmanProfileId: validId,
+        agreedPricePesos: 1500,
+        proposerRole: "SELLER",
+      }).success,
+    ).toBe(true);
+    expect(
+      proposeMidmanSchema.safeParse({
+        conversationId: validId,
+        midmanProfileId: validId,
+        agreedPricePesos: 1500,
+      }).success,
+    ).toBe(false);
     expect(
       respondProposalSchema.safeParse({ proposalId: validId, decision: "ACCEPT" }).success,
     ).toBe(true);

@@ -17,7 +17,9 @@ export const setTermsSchema = z.object({
 
 export const submitPaymentSchema = z.object({
   transactionId: z.string().uuid(),
-  amountPesos: z.number().min(50).max(600000),
+  purpose: z.enum(["ESCROW", "SELLER_FEE"]).default("ESCROW"),
+  paymentMethodLabel: z.string().trim().min(1, "Select a payment method.").max(120),
+  amountPesos: z.number().min(1).max(600000),
   referenceNumber: z.string().trim().min(3).max(120),
   storagePath: z.string().min(1),
   mimeType: z.enum(ALLOWED_RECEIPT_TYPES),
