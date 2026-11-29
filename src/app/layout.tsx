@@ -14,10 +14,29 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://egamesbnsph.com";
+
 export const metadata: Metadata = {
-  title: "egamesbnsph | PH Gaming Marketplace & Midman",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "egamesbnsph | PH Gaming Marketplace & Midman",
+    template: "%s | egamesbnsph",
+  },
   description:
     "Philippine gaming marketplace with verified midman coordination.",
+  openGraph: {
+    type: "website",
+    siteName: "egamesbnsph",
+    title: "egamesbnsph | PH Gaming Marketplace & Midman",
+    description:
+      "Philippine gaming marketplace with verified midman coordination.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "egamesbnsph | PH Gaming Marketplace & Midman",
+    description:
+      "Philippine gaming marketplace with verified midman coordination.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

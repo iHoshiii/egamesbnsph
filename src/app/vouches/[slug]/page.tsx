@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShieldCheck, Star } from "lucide-react";
@@ -6,6 +7,20 @@ import { getReviewByVouchSlug } from "@/services/review.service";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const review = await getReviewByVouchSlug(slug);
+  if (!review) return { title: "Vouch not found" };
+  return {
+    title: `Verified Vouch for ${review.midmanProfile.displayName} (${review.rating}/5)`,
+    description: review.comment.slice(0, 160),
+  };
+}
 
 async function VouchContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
