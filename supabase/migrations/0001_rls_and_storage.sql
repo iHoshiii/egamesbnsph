@@ -103,7 +103,7 @@ CREATE POLICY "midman_payment_methods_select_verified" ON public.midman_payment_
     )
   );
 
--- Trigger to provision public.users, user_profiles, and default BUYER/SELLER roles on Supabase Auth signup
+-- Trigger to provision public.users, user_profiles, and default USER role on Supabase Auth signup
 CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -129,9 +129,7 @@ BEGIN
   ON CONFLICT (user_id) DO NOTHING;
 
   INSERT INTO public.user_roles (id, user_id, role, created_at)
-  VALUES
-    (gen_random_uuid(), new.id, 'BUYER', now()),
-    (gen_random_uuid(), new.id, 'SELLER', now())
+  VALUES (gen_random_uuid(), new.id, 'USER', now())
   ON CONFLICT (user_id, role) DO NOTHING;
 
   RETURN new;
