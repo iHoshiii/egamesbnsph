@@ -5,7 +5,7 @@ test.describe("Public navigation and branding", () => {
     await page.goto("/");
     await expect(page.getByRole("link", { name: /egamesbnsph/i }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /marketplace/i }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /midmen/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /midman/i }).first()).toBeVisible();
   });
 
   test("marketplace and midmen pages load", async ({ page }) => {
