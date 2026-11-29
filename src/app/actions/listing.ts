@@ -5,9 +5,10 @@ import { redirect } from "next/navigation";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
   createListing,
+  updateListing,
   updateListingStatus,
 } from "@/services/listing.service";
-import { createListingSchema } from "@/lib/validations/listing";
+import { createListingSchema, updateListingSchema } from "@/lib/validations/listing";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import type { ListingStatus } from "@/generated/prisma/enums";
 
@@ -40,6 +41,29 @@ export async function createListingAction(payload: unknown) {
   }
 }
 
+export async function updateListingAction(listingId: string, payload: unknown) {
+  const user = await getCurrentSessionUser();
+  if (!user) return { error: "Sign in required." };
+
+  const rl = checkRateLimit(`listing:edit:${user.id}`, 10, 60_000);
+  if (!rl.allowed) return { error: "Too many edit attempts. Wait a minute." };
+
+  const parsed = updateListingSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check your listing inputs." };
+  }
+
+  try {
+    await updateListing(listingId, user.id, parsed.data);
+    revalidatePath("/marketplace");
+    revalidatePath("/dashboard");
+    revalidatePath(`/listings/${listingId}`);
+    return { ok: true };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to update listing." };
+  }
+}
+
 export async function updateListingStatusAction(
   listingId: string,
   status: ListingStatus,
@@ -53,4 +77,7 @@ export async function updateListingStatusAction(
   revalidatePath("/marketplace");
   revalidatePath("/dashboard");
   revalidatePath(`/listings/${listingId}`);
+  if (status === "REMOVED") {
+    redirect("/dashboard");
+  }
 }

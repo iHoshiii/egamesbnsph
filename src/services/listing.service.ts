@@ -1,11 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import {
-  createListingSchema,
-  type CreateListingInput,
-} from "@/lib/validations/listing";
-import { pesosToCentavos } from "@/lib/utils/currency";
-import type { ListingStatus } from "@/generated/prisma/enums";
+import { GAME_VALUES, type GameValue } from "@/lib/constants/games";
+
+export { createListing, updateListing, updateListingStatus } from "./listing-mutation.service";
 
 export async function getListingCategories() {
   return prisma.listingCategory.findMany({
@@ -16,16 +13,17 @@ export async function getListingCategories() {
 
 export interface ListingFilters {
   query?: string;
+  game?: string;
   categorySlug?: string;
+  collectorLevel?: string;
   minSkins?: number;
   highestRank?: string;
+  minPriceCentavos?: number;
   maxPriceCentavos?: number;
 }
 
 export async function getActiveListings(filters: ListingFilters = {}) {
-  const where: Record<string, unknown> = {
-    status: "ACTIVE",
-  };
+  const where: Record<string, unknown> = { status: "ACTIVE" };
 
   if (filters.query && filters.query.trim().length > 0) {
     const q = filters.query.trim();
@@ -37,23 +35,28 @@ export async function getActiveListings(filters: ListingFilters = {}) {
     ];
   }
 
+  if (filters.game && GAME_VALUES.includes(filters.game as GameValue)) {
+    where.game = filters.game;
+  }
   if (filters.categorySlug && filters.categorySlug !== "all") {
     where.category = { slug: filters.categorySlug };
   }
-
+  if (filters.collectorLevel && filters.collectorLevel !== "all") {
+    where.collectorLevel = filters.collectorLevel;
+  }
   if (typeof filters.minSkins === "number" && filters.minSkins > 0) {
     where.skinsCount = { gte: filters.minSkins };
   }
-
   if (filters.highestRank && filters.highestRank !== "all") {
     where.highestRank = filters.highestRank;
   }
-
-  if (
-    typeof filters.maxPriceCentavos === "number" &&
-    filters.maxPriceCentavos > 0
-  ) {
-    where.priceCentavos = { lte: filters.maxPriceCentavos };
+  const hasMin = typeof filters.minPriceCentavos === "number" && filters.minPriceCentavos > 0;
+  const hasMax = typeof filters.maxPriceCentavos === "number" && filters.maxPriceCentavos > 0;
+  if (hasMin || hasMax) {
+    where.priceCentavos = {
+      ...(hasMin ? { gte: filters.minPriceCentavos } : {}),
+      ...(hasMax ? { lte: filters.maxPriceCentavos } : {}),
+    };
   }
 
   return prisma.listing.findMany({
@@ -64,13 +67,8 @@ export async function getActiveListings(filters: ListingFilters = {}) {
       seller: {
         select: {
           id: true,
-          profile: {
-            select: {
-              username: true,
-              displayName: true,
-              avatarUrl: true,
-            },
-          },
+          profile: { select: { username: true, displayName: true, avatarUrl: true } },
+          _count: { select: { sellerTransactions: { where: { status: "COMPLETED" } } } },
         },
       },
     },
@@ -87,14 +85,8 @@ export async function getListingById(id: string) {
       seller: {
         select: {
           id: true,
-          profile: {
-            select: {
-              username: true,
-              displayName: true,
-              avatarUrl: true,
-              bio: true,
-            },
-          },
+          profile: { select: { username: true, displayName: true, avatarUrl: true, bio: true } },
+          _count: { select: { sellerTransactions: { where: { status: "COMPLETED" } } } },
         },
       },
     },
@@ -103,10 +95,7 @@ export async function getListingById(id: string) {
 
 export async function getUserListings(sellerId: string) {
   return prisma.listing.findMany({
-    where: {
-      sellerId,
-      status: { not: "REMOVED" },
-    },
+    where: { sellerId, status: { not: "REMOVED" } },
     include: {
       category: true,
       media: { orderBy: { sortOrder: "asc" } },
@@ -115,57 +104,8 @@ export async function getUserListings(sellerId: string) {
   });
 }
 
-export async function createListing(sellerId: string, rawInput: CreateListingInput) {
-  const input = createListingSchema.parse(rawInput);
-
-  return prisma.listing.create({
-    data: {
-      sellerId,
-      categoryId: input.categoryId,
-      title: input.title,
-      description: input.description,
-      priceCentavos: pesosToCentavos(input.pricePesos),
-      status: "ACTIVE",
-      skinsCount: input.skinsCount ?? null,
-      collectorLevel: input.collectorLevel || null,
-      highestRank: input.highestRank || null,
-      midmanPreference: input.midmanPreference || null,
-      media: {
-        createMany: {
-          data: input.media.map((m, idx) => ({
-            mediaType: m.mediaType,
-            storagePath: m.storagePath,
-            publicUrl: m.publicUrl,
-            mimeType: m.mimeType,
-            fileSizeBytes: m.fileSizeBytes,
-            sortOrder: m.sortOrder ?? idx,
-          })),
-        },
-      },
-    },
-    include: {
-      media: true,
-      category: true,
-    },
-  });
-}
-
-export async function updateListingStatus(
-  listingId: string,
-  sellerId: string,
-  status: ListingStatus,
-) {
-  const existing = await prisma.listing.findUnique({
-    where: { id: listingId },
-    select: { sellerId: true },
-  });
-
-  if (!existing || existing.sellerId !== sellerId) {
-    throw new Error("Unauthorized or listing not found.");
-  }
-
-  return prisma.listing.update({
-    where: { id: listingId },
-    data: { status },
+export async function getUserVerifiedSoldCount(userId: string) {
+  return prisma.transaction.count({
+    where: { sellerId: userId, status: "COMPLETED" },
   });
 }
