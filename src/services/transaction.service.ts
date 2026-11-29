@@ -24,6 +24,20 @@ export async function createTransactionFromProposal(proposalId: string) {
   }
 
   return prisma.$transaction(async (tx) => {
+    // Atomically lock listing ACTIVE -> RESERVED so two buyers cannot claim it simultaneously
+    const reserved = await tx.listing.updateMany({
+      where: { id: proposal.listingId, status: "ACTIVE" },
+      data: { status: "RESERVED" },
+    });
+    if (reserved.count === 0) {
+      throw new Error("Listing is no longer available for a new transaction.");
+    }
+
+    await tx.transactionProposal.updateMany({
+      where: { listingId: proposal.listingId, status: "PENDING", id: { not: proposal.id } },
+      data: { status: "EXPIRED" },
+    });
+
     const conv = await tx.conversation.create({
       data: {
         type: "TRANSACTION",
@@ -83,6 +97,12 @@ export async function getUserTransactions(userId: string) {
       listing: { select: { id: true, title: true, priceCentavos: true } },
       midmanProfile: { select: { displayName: true, userId: true } },
       queueEntry: { select: { position: true, status: true } },
+      conversation: {
+        select: {
+          members: { where: { userId }, select: { lastReadAt: true } },
+          messages: { orderBy: { createdAt: "desc" }, take: 1, select: { senderId: true, createdAt: true } },
+        },
+      },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -93,10 +113,13 @@ export async function getTransactionDetail(transactionId: string, userId: string
     where: { id: transactionId },
     include: {
       listing: { select: { id: true, title: true, priceCentavos: true, status: true } },
-      buyer: { select: { id: true, profile: { select: { displayName: true, username: true } } } },
-      seller: { select: { id: true, profile: { select: { displayName: true, username: true } } } },
+      buyer: { select: { id: true, profile: { select: { displayName: true, username: true, avatarUrl: true } } } },
+      seller: { select: { id: true, profile: { select: { displayName: true, username: true, avatarUrl: true } } } },
       midmanProfile: {
-        include: { paymentMethods: { where: { isActive: true } } },
+        include: {
+          paymentMethods: { where: { isActive: true } },
+          user: { select: { profile: { select: { avatarUrl: true } } } },
+        },
       },
       agreements: true,
       queueEntry: true,
@@ -109,6 +132,7 @@ export async function getTransactionDetail(transactionId: string, userId: string
       },
       conversation: {
         include: {
+          members: { select: { userId: true, lastReadAt: true } },
           messages: {
             orderBy: { createdAt: "asc" },
             include: {

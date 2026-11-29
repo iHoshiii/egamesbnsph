@@ -142,9 +142,17 @@ export async function updateListingStatus(
   if (!existing || existing.sellerId !== sellerId) {
     throw new Error("Unauthorized or listing not found.");
   }
-  if (existing.status === "SOLD") {
-    throw new Error("Completed SOLD listings cannot change status.");
+  if (existing.status === "SOLD" || existing.status === "RESERVED") {
+    throw new Error("Listings in an active or completed transaction cannot change status.");
   }
 
-  return prisma.listing.update({ where: { id: listingId }, data: { status } });
+  return prisma.$transaction(async (tx) => {
+    if (status === "PAUSED" || status === "REMOVED") {
+      await tx.transactionProposal.updateMany({
+        where: { listingId, status: "PENDING" },
+        data: { status: "EXPIRED" },
+      });
+    }
+    return tx.listing.update({ where: { id: listingId }, data: { status } });
+  });
 }

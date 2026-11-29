@@ -24,6 +24,10 @@ export async function midmanRespondAssignment(
         where: { id: transactionId },
         data: { status: "CANCELLED" },
       }),
+      prisma.listing.updateMany({
+        where: { id: record.listingId, status: "RESERVED" },
+        data: { status: "ACTIVE" },
+      }),
       prisma.transactionEvent.create({
         data: {
           transactionId,
