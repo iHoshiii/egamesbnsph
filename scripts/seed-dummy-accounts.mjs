@@ -34,7 +34,7 @@ const ACCOUNTS = [
     email: "midman@egamesbnsph.com",
     password: "password123",
     username: "demo_midman",
-    displayName: "Demo Midman (Verified)",
+    displayName: "Demo Midman",
     roles: ["USER", "MIDMAN"],
     isMidman: true,
   },

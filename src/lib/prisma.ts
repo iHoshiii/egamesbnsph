@@ -16,7 +16,12 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+// Refresh dev singleton if prisma generate produced a new PrismaClient class
+const cached = globalForPrisma.prisma;
+const isStale = Boolean(cached && !(cached instanceof PrismaClient));
+if (isStale && cached) void cached.$disconnect();
+
+export const prisma = !isStale && cached ? cached : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
