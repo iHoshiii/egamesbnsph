@@ -1,17 +1,17 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { PlusCircle } from "lucide-react";
 import { getActiveListings, getListingCategories } from "@/services/listing.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { ListingCard } from "@/components/marketplace/listing-card";
-import { Button } from "@/components/ui/button";
-import { MarketplaceFilters } from "@/components/marketplace/marketplace-filters";
+import { MarketplaceBanner } from "@/components/marketplace/marketplace-banner";
 
 interface MarketplaceSearchParams {
   q?: string;
+  game?: string;
   category?: string;
+  collectorLevel?: string;
   rank?: string;
   minSkins?: string;
+  minPrice?: string;
   maxPrice?: string;
 }
 
@@ -22,15 +22,22 @@ async function MarketplaceContent({
 }) {
   const sp = await searchParams;
   const minSkins = sp.minSkins ? Number(sp.minSkins) : undefined;
+  const minPricePesos = sp.minPrice ? Number(sp.minPrice) : undefined;
   const maxPricePesos = sp.maxPrice ? Number(sp.maxPrice) : undefined;
 
   const [categories, listings] = await Promise.all([
     getListingCategories(),
     getActiveListings({
       query: sp.q,
+      game: sp.game,
       categorySlug: sp.category,
+      collectorLevel: sp.collectorLevel,
       highestRank: sp.rank,
       minSkins: Number.isFinite(minSkins) ? minSkins : undefined,
+      minPriceCentavos:
+        minPricePesos && Number.isFinite(minPricePesos)
+          ? pesosToCentavos(minPricePesos)
+          : undefined,
       maxPriceCentavos:
         maxPricePesos && Number.isFinite(maxPricePesos)
           ? pesosToCentavos(maxPricePesos)
@@ -39,29 +46,20 @@ async function MarketplaceContent({
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Marketplace</h1>
-        <Link href="/listings/new">
-          <Button className="gap-1.5">
-            <PlusCircle className="h-4 w-4" />
-            Post Listing
-          </Button>
-        </Link>
-      </div>
-
-      <MarketplaceFilters categories={categories} searchParams={sp} />
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <MarketplaceBanner categories={categories} searchParams={sp} />
 
       {listings.length === 0 ? (
-        <div className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-dashed bg-card py-16 text-center text-sm text-muted-foreground">
           No active listings found.
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {listings.map((item) => (
             <ListingCard
               key={item.id}
               id={item.id}
+              game={item.game}
               title={item.title}
               priceCentavos={item.priceCentavos}
               skinsCount={item.skinsCount}
@@ -74,6 +72,7 @@ async function MarketplaceContent({
                 item.seller.profile?.username ??
                 "Seller"
               }
+              sellerSoldCount={item.seller._count.sellerTransactions}
               media={item.media.map((m) => ({
                 id: m.id,
                 mediaType: m.mediaType,
@@ -95,8 +94,13 @@ export default function MarketplacePage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-8">
-          <div className="h-96 animate-pulse rounded-xl bg-muted" />
+        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+          <div className="h-44 animate-pulse rounded-2xl bg-card" />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-80 animate-pulse rounded-2xl bg-card" />
+            ))}
+          </div>
         </div>
       }
     >
