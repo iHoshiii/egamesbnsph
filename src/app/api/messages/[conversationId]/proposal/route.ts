@@ -29,6 +29,8 @@ export async function GET(
     include: {
       transaction: { select: { id: true } },
       midmanProfile: { select: { displayName: true, feeDescription: true } },
+      buyer: { select: { profile: { select: { displayName: true, username: true } } } },
+      seller: { select: { profile: { select: { displayName: true, username: true } } } },
     },
   });
 
@@ -38,8 +40,17 @@ export async function GET(
         ? {
             id: latest.id,
             status: latest.status,
+            midmanProfileId: latest.midmanProfileId,
             midmanName: latest.midmanProfile.displayName,
             midmanFee: latest.midmanProfile.feeDescription,
+            agreedPriceCentavos: latest.agreedPriceCentavos,
+            midmanFeeCentavos: latest.midmanFeeCentavos,
+            feePayer: latest.feePayer,
+            sellerFeeMode: latest.sellerFeeMode,
+            buyerId: latest.buyerId,
+            sellerId: latest.sellerId,
+            buyerName: latest.buyer.profile?.displayName ?? latest.buyer.profile?.username ?? "Buyer",
+            sellerName: latest.seller.profile?.displayName ?? latest.seller.profile?.username ?? "Seller",
             buyerAccepted: Boolean(latest.buyerAcceptedAt),
             sellerAccepted: Boolean(latest.sellerAcceptedAt),
             proposedById: latest.proposedById,
