@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Star } from "lucide-react";
 import { createReviewAction } from "@/app/actions/trust";
@@ -15,10 +14,10 @@ interface ReviewPanelProps {
   existingVouchSlug: string | null;
   existingRating: number | null;
   existingComment: string | null;
+  onMutated: () => void;
 }
 
 export function ReviewPanel(props: ReviewPanelProps) {
-  const router = useRouter();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,7 +54,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success("Review submitted and vouch link generated.");
-    router.refresh();
+    props.onMutated();
   }
 
   return (

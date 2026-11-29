@@ -1,0 +1,68 @@
+"use client";
+
+import { useCallback, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
+import { queryKeys } from "@/lib/query-keys";
+import type { TransactionRoomState } from "@/services/transaction-room-view.service";
+
+async function fetchTransactionRoom(transactionId: string): Promise<TransactionRoomState> {
+  const res = await fetch(`/api/transactions/${transactionId}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to load transaction.");
+  return (await res.json()) as TransactionRoomState;
+}
+
+export function useTransactionRoom(initialData: TransactionRoomState) {
+  const queryClient = useQueryClient();
+  const transactionId = initialData.id;
+
+  const { data } = useQuery({
+    queryKey: queryKeys.transaction(transactionId),
+    queryFn: () => fetchTransactionRoom(transactionId),
+    initialData,
+    staleTime: 60_000,
+  });
+
+  const refreshRoom = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.transaction(transactionId) });
+  }, [queryClient, transactionId]);
+
+  useEffect(() => {
+    let active = true;
+    let channel: RealtimeChannel | null = null;
+    const supabase = createClient();
+
+    void (async () => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!active) return;
+      if (sessionData.session?.access_token) supabase.realtime.setAuth(sessionData.session.access_token);
+
+      channel = supabase
+        .channel(`tx:${transactionId}:${crypto.randomUUID()}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "transactions", filter: `id=eq.${transactionId}` },
+          refreshRoom,
+        )
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "transaction_events", filter: `transaction_id=eq.${transactionId}` },
+          refreshRoom,
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "payments", filter: `transaction_id=eq.${transactionId}` },
+          refreshRoom,
+        )
+        .subscribe();
+    })();
+
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [transactionId, refreshRoom]);
+
+  return { room: data, refreshRoom };
+}
