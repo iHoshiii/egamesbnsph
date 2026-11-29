@@ -68,7 +68,10 @@ export async function createTransactionFromProposal(proposalId: string) {
         buyerId: proposal.buyerId,
         sellerId: proposal.sellerId,
         midmanProfileId: proposal.midmanProfileId,
-        agreedAmountCentavos: proposal.listing.priceCentavos,
+        agreedAmountCentavos: proposal.agreedPriceCentavos ?? proposal.listing.priceCentavos,
+        midmanFeeCentavos: proposal.midmanFeeCentavos,
+        feePayer: proposal.feePayer,
+        sellerFeeMode: proposal.sellerFeeMode,
         status: "MIDMAN_ASSIGNED",
         events: {
           create: {
@@ -100,7 +103,7 @@ export async function getUserTransactions(userId: string) {
       conversation: {
         select: {
           members: { where: { userId }, select: { lastReadAt: true } },
-          messages: { orderBy: { createdAt: "desc" }, take: 1, select: { senderId: true, createdAt: true } },
+          messages: { orderBy: { createdAt: "desc" }, take: 1, select: { senderId: true, body: true, createdAt: true } },
         },
       },
     },

@@ -10,91 +10,88 @@ interface ReceiptInput {
 
 export async function submitPayment(
   transactionId: string,
-  buyerId: string,
+  userId: string,
   amountCentavos: number,
   referenceNumber: string,
   receipt: ReceiptInput,
+  purpose: "ESCROW" | "SELLER_FEE" = "ESCROW",
+  paymentMethodLabel?: string,
 ) {
-  const record = await prisma.transaction.findUnique({ where: { id: transactionId } });
-  if (!record || record.buyerId !== buyerId) {
-    throw new Error("Only the buyer can submit payment.");
-  }
-  if (record.status !== "PAYMENT_PENDING") {
+  const record = await prisma.transaction.findUnique({
+    where: { id: transactionId },
+    include: { payments: { select: { purpose: true, status: true } } },
+  });
+  if (!record) throw new Error("Transaction not found.");
+  if (!["PAYMENT_PENDING", "PAYMENT_SUBMITTED"].includes(record.status)) {
     throw new Error("Transaction is not awaiting payment.");
   }
+
+  if (purpose === "ESCROW" && record.buyerId !== userId) {
+    throw new Error("Only the buyer can submit the escrow payment.");
+  }
+  if (purpose === "SELLER_FEE") {
+    if (record.sellerId !== userId) {
+      throw new Error("Only the seller can submit the midman fee payment.");
+    }
+    if (record.feePayer !== "SELLER" || record.sellerFeeMode !== "PAY_DIRECT") {
+      throw new Error("This transaction does not require a direct seller fee payment.");
+    }
+  }
+
+  const alreadySubmitted = record.payments.some(
+    (p) => p.purpose === purpose && p.status !== "REJECTED",
+  );
+  if (alreadySubmitted) {
+    throw new Error("A payment receipt for this item is already submitted or verified.");
+  }
+
+  const actorLabel = purpose === "SELLER_FEE" ? "Seller" : "Buyer";
+  const purposeLabel = purpose === "SELLER_FEE" ? "midman fee payment" : "payment";
+  const via = paymentMethodLabel ? ` via ${paymentMethodLabel}` : "";
 
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.create({
       data: {
         transactionId,
-        payerId: buyerId,
+        payerId: userId,
+        purpose,
+        paymentMethodLabel: paymentMethodLabel ?? null,
         amountCentavos,
         referenceNumber,
         status: "SUBMITTED",
         receipts: { create: receipt },
       },
     });
-    await tx.transaction.update({
-      where: { id: transactionId },
-      data: { status: "PAYMENT_SUBMITTED" },
-    });
+    if (record.status === "PAYMENT_PENDING") {
+      await tx.transaction.update({
+        where: { id: transactionId },
+        data: { status: "PAYMENT_SUBMITTED" },
+      });
+    }
     await tx.transactionEvent.create({
       data: {
         transactionId,
-        actorId: buyerId,
+        actorId: userId,
         eventType: "PAYMENT_SUBMITTED",
-        summary: `Buyer submitted payment receipt (Ref: ${referenceNumber}).`,
+        summary: `${actorLabel} submitted ${purposeLabel} receipt${via} (Ref: ${referenceNumber}).`,
       },
+    });
+    await tx.message.create({
+      data: {
+        conversationId: record.conversationId,
+        senderId: userId,
+        body: `Uploaded ${purposeLabel} receipt${via} (Ref: ${referenceNumber}). Waiting for midman verification.`,
+      },
+    });
+    await tx.conversation.update({
+      where: { id: record.conversationId },
+      data: { updatedAt: new Date() },
     });
     return payment;
   });
 }
 
-export async function verifyPayment(
-  paymentId: string,
-  midmanUserId: string,
-  decision: "VERIFIED" | "REJECTED",
-  notes?: string,
-) {
-  const payment = await prisma.payment.findUnique({
-    where: { id: paymentId },
-    include: {
-      transaction: { include: { midmanProfile: { select: { userId: true } } } },
-    },
-  });
-
-  if (!payment || payment.transaction.midmanProfile.userId !== midmanUserId) {
-    throw new Error("Only the assigned midman can verify payments.");
-  }
-  if (payment.status !== "SUBMITTED") {
-    throw new Error("Payment is not in SUBMITTED state.");
-  }
-
-  const nextTxStatus = decision === "VERIFIED" ? "PAYMENT_VERIFIED" : "PAYMENT_PENDING";
-  const summary =
-    decision === "VERIFIED"
-      ? "Midman verified actual payment receipt."
-      : `Midman rejected payment${notes ? `: ${notes}` : "."}`;
-
-  return prisma.$transaction([
-    prisma.payment.update({ where: { id: paymentId }, data: { status: decision } }),
-    prisma.paymentVerification.create({
-      data: { paymentId, midmanUserId, decision, notes: notes ?? null },
-    }),
-    prisma.transaction.update({
-      where: { id: payment.transactionId },
-      data: { status: nextTxStatus },
-    }),
-    prisma.transactionEvent.create({
-      data: {
-        transactionId: payment.transactionId,
-        actorId: midmanUserId,
-        eventType: `PAYMENT_${decision}`,
-        summary,
-      },
-    }),
-  ]);
-}
+export { verifyPayment } from "./payment-verification.service";
 
 export async function createSignedReceiptUrl(storagePath: string) {
   const admin = createAdminClient();

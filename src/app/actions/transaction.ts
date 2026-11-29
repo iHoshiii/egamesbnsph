@@ -91,6 +91,8 @@ export async function submitPaymentAction(payload: unknown) {
         mimeType: parsed.data.mimeType,
         fileSizeBytes: parsed.data.fileSizeBytes,
       },
+      parsed.data.purpose,
+      parsed.data.paymentMethodLabel,
     );
     return { ok: true };
   } catch (err) {
