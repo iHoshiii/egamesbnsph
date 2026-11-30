@@ -20,14 +20,14 @@ const ACCOUNTS = [
     email: "user@egamesbnsph.com",
     password: "password123",
     username: "demo_user",
-    displayName: "Demo User",
+    displayName: "Demo Seller",
     roles: ["USER"],
   },
   {
     email: "user2@egamesbnsph.com",
     password: "password123",
     username: "demo_user2",
-    displayName: "Demo User 2",
+    displayName: "Demo Buyer",
     roles: ["USER"],
   },
   {
@@ -107,7 +107,7 @@ async function seed() {
       const mmId = mmRes.rows[0].id;
       await pool.query(
         `INSERT INTO public.midman_payment_methods (id, midman_profile_id, method_name, account_name, account_number_masked, is_active)
-         SELECT gen_random_uuid(), $1, 'GCash', 'Demo Midman', '0917-***-0001', true
+         SELECT gen_random_uuid(), $1, 'GCash', 'Demo Midman', '0917-123-0001', true
          WHERE NOT EXISTS (SELECT 1 FROM public.midman_payment_methods WHERE midman_profile_id = $1)`,
         [mmId],
       );

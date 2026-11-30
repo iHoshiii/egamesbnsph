@@ -111,6 +111,7 @@ enum PaymentPurpose {
 
 enum TransactionSetupStage {
   WAITING_MIDMAN
+  ACKNOWLEDGE_FLOW
   ROLE_VOTE
   FEE_PAYER_VOTE
   READY_TO_PROCEED
