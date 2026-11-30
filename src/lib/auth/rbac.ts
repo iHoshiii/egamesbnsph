@@ -1,4 +1,4 @@
-export type AppRole = "BUYER" | "SELLER" | "MIDMAN" | "ADMIN";
+export type AppRole = "USER" | "MIDMAN" | "ADMIN";
 
 export interface RoleSubject {
   id: string;

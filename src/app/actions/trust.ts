@@ -17,6 +17,8 @@ import { validateUploadFile } from "@/lib/validations/upload";
 export async function createReviewAction(payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
+  const rl = checkRateLimit(`review:${user.id}`, 5, 60_000);
+  if (!rl.allowed) return { error: "Too many review attempts. Wait a minute." };
   const parsed = createReviewSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid review." };
 
@@ -38,6 +40,8 @@ export async function createReviewAction(payload: unknown) {
 export async function openDisputeAction(payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
+  const rl = checkRateLimit(`dispute:${user.id}`, 5, 60_000);
+  if (!rl.allowed) return { error: "Too many dispute requests. Wait a minute." };
   const parsed = openDisputeSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid dispute." };
 

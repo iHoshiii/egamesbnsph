@@ -1,9 +1,10 @@
-// Sliding-window in-memory rate limiter for sensitive server actions
+// Sliding-window in-memory rate limiter with expired-entry pruning
 interface RateEntry {
   count: number;
   resetAt: number;
 }
 
+const MAX_STORE_ENTRIES = 500;
 const store = new Map<string, RateEntry>();
 
 export interface RateLimitResult {
@@ -12,12 +13,24 @@ export interface RateLimitResult {
   resetAt: number;
 }
 
+export function pruneExpiredEntries(now = Date.now()) {
+  for (const [k, v] of store.entries()) {
+    if (now >= v.resetAt) {
+      store.delete(k);
+    }
+  }
+}
+
 export function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
   now = Date.now(),
 ): RateLimitResult {
+  if (store.size >= MAX_STORE_ENTRIES) {
+    pruneExpiredEntries(now);
+  }
+
   const existing = store.get(key);
   if (!existing || now >= existing.resetAt) {
     const resetAt = now + windowMs;
@@ -35,6 +48,10 @@ export function checkRateLimit(
     remaining: Math.max(0, limit - existing.count),
     resetAt: existing.resetAt,
   };
+}
+
+export function getRateLimitStoreSize() {
+  return store.size;
 }
 
 export function clearRateLimitStore() {

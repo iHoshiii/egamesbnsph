@@ -8,8 +8,7 @@ datasource db {
 }
 
 enum AppRole {
-  BUYER
-  SELLER
+  USER
   MIDMAN
   ADMIN
 }

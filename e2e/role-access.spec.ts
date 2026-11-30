@@ -11,8 +11,8 @@ async function signIn(page: import("@playwright/test").Page, email: string) {
 }
 
 test.describe("Role-based access control", () => {
-  test("buyer can view dashboard but cannot access admin panel", async ({ page }) => {
-    await signIn(page, "buyer@egamesbnsph.com");
+  test("user can view dashboard but cannot access admin panel", async ({ page }) => {
+    await signIn(page, "user@egamesbnsph.com");
     await expect(page).toHaveURL(/\/dashboard/);
 
     await page.goto("/admin");

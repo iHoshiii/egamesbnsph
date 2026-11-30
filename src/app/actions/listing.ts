@@ -8,12 +8,18 @@ import {
   updateListingStatus,
 } from "@/services/listing.service";
 import { createListingSchema } from "@/lib/validations/listing";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 import type { ListingStatus } from "@/generated/prisma/enums";
 
 export async function createListingAction(payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) {
     return { error: "You must be signed in to post a listing." };
+  }
+
+  const rl = checkRateLimit(`listing:create:${user.id}`, 10, 60_000);
+  if (!rl.allowed) {
+    return { error: "Too many listings created. Please wait a minute." };
   }
 
   const parsed = createListingSchema.safeParse(payload);
@@ -23,13 +29,15 @@ export async function createListingAction(payload: unknown) {
     };
   }
 
-  const listing = await createListing(user.id, parsed.data);
-
-  revalidatePath("/marketplace");
-  revalidatePath("/dashboard");
-  revalidatePath("/");
-
-  return { listingId: listing.id };
+  try {
+    const listing = await createListing(user.id, parsed.data);
+    revalidatePath("/marketplace");
+    revalidatePath("/dashboard");
+    revalidatePath("/");
+    return { listingId: listing.id };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to create listing." };
+  }
 }
 
 export async function updateListingStatusAction(

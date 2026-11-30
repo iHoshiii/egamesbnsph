@@ -13,11 +13,17 @@ import {
   respondProposalSchema,
   sendMessageSchema,
 } from "@/lib/validations/messaging";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export async function startConversationAction(listingId: string) {
   const user = await getCurrentSessionUser();
   if (!user) {
     redirect(`/login?next=/listings/${listingId}`);
+  }
+
+  const rl = checkRateLimit(`conv:start:${user.id}`, 15, 60_000);
+  if (!rl.allowed) {
+    redirect(`/listings/${listingId}?error=rate_limited`);
   }
 
   const conversationId = await getOrCreateDirectConversation(user.id, listingId);
@@ -30,19 +36,28 @@ export async function sendMessageAction(conversationId: string, body: string) {
     return { error: "You must be signed in to send messages." };
   }
 
+  const rl = checkRateLimit(`msg:send:${user.id}`, 30, 60_000);
+  if (!rl.allowed) {
+    return { error: "You are sending messages too fast. Wait a moment." };
+  }
+
   const parsed = sendMessageSchema.safeParse({ conversationId, body });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid message." };
   }
 
-  const message = await sendMessage(
-    parsed.data.conversationId,
-    user.id,
-    parsed.data.body,
-  );
-  revalidatePath(`/messages/${conversationId}`);
-  revalidatePath("/messages");
-  return { message };
+  try {
+    const message = await sendMessage(
+      parsed.data.conversationId,
+      user.id,
+      parsed.data.body,
+    );
+    revalidatePath(`/messages/${conversationId}`);
+    revalidatePath("/messages");
+    return { message };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to send message." };
+  }
 }
 
 export async function proposeMidmanAction(
