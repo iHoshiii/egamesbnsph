@@ -21,6 +21,7 @@ interface TransactionSidebarProps {
   payments: { id: string; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
   review: { vouchSlug: string; rating: number; comment: string } | null;
   dispute: { id: string; status: string; reason: string; evidence: { id: string; notes: string | null; signedUrl: string | null }[] } | null;
+  onMutated: () => void;
 }
 
 export function TransactionSidebar(props: TransactionSidebarProps) {
@@ -33,6 +34,7 @@ export function TransactionSidebar(props: TransactionSidebarProps) {
         isSeller={props.isSeller}
         isBuyer={props.isBuyer}
         fulfillmentNotes={props.fulfillmentNotes}
+        onMutated={props.onMutated}
       />
       <TermsPanel
         transactionId={props.transactionId}
@@ -45,6 +47,7 @@ export function TransactionSidebar(props: TransactionSidebarProps) {
         termsNotes={props.termsNotes}
         buyerApproved={props.buyerApproved}
         sellerApproved={props.sellerApproved}
+        onMutated={props.onMutated}
       />
       <PaymentPanel
         transactionId={props.transactionId}
@@ -54,6 +57,7 @@ export function TransactionSidebar(props: TransactionSidebarProps) {
         isMidman={props.isMidman}
         paymentMethods={props.paymentMethods}
         payments={props.payments}
+        onMutated={props.onMutated}
       />
       {props.status === "COMPLETED" && (
         <ReviewPanel
@@ -62,6 +66,7 @@ export function TransactionSidebar(props: TransactionSidebarProps) {
           existingVouchSlug={props.review?.vouchSlug ?? null}
           existingRating={props.review?.rating ?? null}
           existingComment={props.review?.comment ?? null}
+          onMutated={props.onMutated}
         />
       )}
       <DisputePanel
@@ -70,6 +75,7 @@ export function TransactionSidebar(props: TransactionSidebarProps) {
         txStatus={props.status}
         isBuyerOrSeller={props.isBuyer || props.isSeller}
         dispute={props.dispute}
+        onMutated={props.onMutated}
       />
     </div>
   );

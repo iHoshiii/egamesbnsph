@@ -37,14 +37,14 @@ async function ListingDetailContent({ params }: { params: Promise<{ id: string }
         {isOwner ? "Back to Dashboard" : "Back to Marketplace"}
       </Link>
 
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-8 lg:grid-cols-3 lg:items-start">
         <ListingMediaGallery
           title={listing.title}
           description={listing.description}
           media={listing.media}
         />
 
-        <div className="space-y-6">
+        <div className="space-y-6 lg:sticky lg:top-20">
           <Card>
             <CardHeader>
               <div className="flex flex-wrap gap-2">

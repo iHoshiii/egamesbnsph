@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, FileText } from "lucide-react";
 import { approveTermsAction, setTermsAction } from "@/app/actions/transaction";
@@ -23,10 +22,10 @@ interface TermsPanelProps {
   termsNotes: string | null;
   buyerApproved: boolean;
   sellerApproved: boolean;
+  onMutated: () => void;
 }
 
 export function TermsPanel(props: TermsPanelProps) {
-  const router = useRouter();
   const [amount, setAmount] = useState(
     props.agreedAmountCentavos ? String(props.agreedAmountCentavos / 100) : "",
   );
@@ -48,7 +47,7 @@ export function TermsPanel(props: TermsPanelProps) {
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success("Transaction terms published.");
-    router.refresh();
+    props.onMutated();
   }
 
   async function handleApprove() {
@@ -57,7 +56,7 @@ export function TermsPanel(props: TermsPanelProps) {
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success("Terms approved.");
-    router.refresh();
+    props.onMutated();
   }
 
   const canSetTerms = props.isMidman && ["QUEUED", "TERMS_PENDING"].includes(props.status);

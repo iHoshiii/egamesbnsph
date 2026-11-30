@@ -10,13 +10,16 @@ export async function proposeMidman(
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
     include: {
-      listing: { select: { id: true, sellerId: true } },
+      listing: { select: { id: true, sellerId: true, status: true } },
       members: { select: { userId: true } },
     },
   });
 
   if (!conversation || !conversation.listing) {
     throw new Error("Listing conversation not found.");
+  }
+  if (conversation.listing.status !== "ACTIVE") {
+    throw new Error("This listing is no longer active.");
   }
 
   const memberIds = conversation.members.map((m) => m.userId);
@@ -83,6 +86,7 @@ export async function respondToProposal(
   const proposal = await prisma.transactionProposal.findUnique({
     where: { id: proposalId },
     include: {
+      listing: { select: { status: true } },
       midmanProfile: { select: { verificationStatus: true } },
     },
   });
@@ -108,6 +112,14 @@ export async function respondToProposal(
     });
   }
 
+  if (proposal.listing.status !== "ACTIVE") {
+    await prisma.transactionProposal.update({
+      where: { id: proposalId },
+      data: { status: "EXPIRED" },
+    });
+    throw new Error("This listing is no longer available.");
+  }
+
   if (proposal.midmanProfile.verificationStatus !== "VERIFIED") {
     throw new Error("Selected midman is no longer verified.");
   }
@@ -127,7 +139,15 @@ export async function respondToProposal(
   });
 
   if (bothAccepted) {
-    await createTransactionFromProposal(updated.id);
+    try {
+      await createTransactionFromProposal(updated.id);
+    } catch (err) {
+      await prisma.transactionProposal.update({
+        where: { id: proposalId },
+        data: { status: "EXPIRED" },
+      });
+      throw err;
+    }
   }
 
   return updated;

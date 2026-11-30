@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
   getOrCreateDirectConversation,
   sendMessage,
 } from "@/services/messaging.service";
+import { getUnreadCounts, markConversationRead } from "@/services/messaging-read.service";
 import { proposeMidman, respondToProposal } from "@/services/proposal.service";
 import {
   proposeMidmanSchema,
@@ -26,7 +26,12 @@ export async function startConversationAction(listingId: string) {
     redirect(`/listings/${listingId}?error=rate_limited`);
   }
 
-  const conversationId = await getOrCreateDirectConversation(user.id, listingId);
+  let conversationId: string;
+  try {
+    conversationId = await getOrCreateDirectConversation(user.id, listingId);
+  } catch {
+    redirect(`/listings/${listingId}?error=unavailable`);
+  }
   redirect(`/messages/${conversationId}`);
 }
 
@@ -52,12 +57,29 @@ export async function sendMessageAction(conversationId: string, body: string) {
       user.id,
       parsed.data.body,
     );
-    revalidatePath(`/messages/${conversationId}`);
-    revalidatePath("/messages");
-    return { message };
+    return {
+      message: {
+        id: message.id,
+        senderId: message.senderId,
+        senderName:
+          message.sender.profile?.displayName ??
+          message.sender.profile?.username ??
+          "User",
+        body: message.body,
+        createdAt: message.createdAt.toISOString(),
+      },
+    };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to send message." };
   }
+}
+
+export async function markConversationReadAction(conversationId: string) {
+  const user = await getCurrentSessionUser();
+  if (!user) return { ok: false, direct: 0, transaction: 0 };
+  await markConversationRead(conversationId, user.id);
+  const counts = await getUnreadCounts(user.id);
+  return { ok: true, ...counts };
 }
 
 export async function proposeMidmanAction(
@@ -80,7 +102,6 @@ export async function proposeMidmanAction(
       user.id,
       parsed.data.midmanProfileId,
     );
-    revalidatePath(`/messages/${conversationId}`);
     return { proposal };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to propose midman." };
@@ -90,7 +111,6 @@ export async function proposeMidmanAction(
 export async function respondProposalAction(
   proposalId: string,
   decision: "ACCEPT" | "REJECT",
-  conversationId: string,
 ) {
   const user = await getCurrentSessionUser();
   if (!user) {
@@ -108,7 +128,6 @@ export async function respondProposalAction(
       user.id,
       parsed.data.decision,
     );
-    revalidatePath(`/messages/${conversationId}`);
     return { proposal };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to respond." };

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCurrentSessionUser } from "@/services/auth.service";
+import { getUnreadCounts } from "@/services/messaging-read.service";
 import { signOutAction } from "@/app/actions/auth";
 import { NavLinks } from "./nav-links";
 import { TopPillTabs } from "./top-pill-tabs";
@@ -58,9 +59,17 @@ async function TopBarUserArea() {
 async function MobileNavBar() {
   const user = await getCurrentSessionUser();
   const isAdmin = Boolean(user?.roles.some((r) => r.role === "ADMIN"));
+  const unreadCounts = user
+    ? await getUnreadCounts(user.id)
+    : { direct: 0, transaction: 0 };
   return (
     <div className="border-t bg-card px-4 py-1.5 md:hidden">
-      <NavLinks isAuthenticated={Boolean(user)} isAdmin={isAdmin} />
+      <NavLinks
+        userId={user?.id ?? null}
+        isAuthenticated={Boolean(user)}
+        isAdmin={isAdmin}
+        initialUnreadCounts={unreadCounts}
+      />
     </div>
   );
 }

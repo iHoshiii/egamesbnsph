@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, PackageCheck, XCircle } from "lucide-react";
 import {
@@ -19,10 +18,10 @@ interface FulfillmentPanelProps {
   isSeller: boolean;
   isBuyer: boolean;
   fulfillmentNotes: string | null;
+  onMutated: () => void;
 }
 
 export function FulfillmentPanel(props: FulfillmentPanelProps) {
-  const router = useRouter();
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -32,7 +31,7 @@ export function FulfillmentPanel(props: FulfillmentPanelProps) {
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success(accept ? "Assignment accepted and queued." : "Assignment declined.");
-    router.refresh();
+    props.onMutated();
   }
 
   async function handleFulfill(e: React.FormEvent) {
@@ -45,7 +44,7 @@ export function FulfillmentPanel(props: FulfillmentPanelProps) {
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success("Fulfillment submitted. Waiting for buyer confirmation.");
-    router.refresh();
+    props.onMutated();
   }
 
   async function handleConfirm() {
@@ -54,7 +53,7 @@ export function FulfillmentPanel(props: FulfillmentPanelProps) {
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success("Transaction completed!");
-    router.refresh();
+    props.onMutated();
   }
 
   if (props.isMidman && props.status === "MIDMAN_ASSIGNED") {

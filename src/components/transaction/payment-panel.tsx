@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, ExternalLink, Upload, Wallet, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -25,10 +24,10 @@ interface PaymentPanelProps {
   isMidman: boolean;
   paymentMethods: PaymentMethodItem[];
   payments: PaymentItem[];
+  onMutated: () => void;
 }
 
 export function PaymentPanel(props: PaymentPanelProps) {
-  const router = useRouter();
   const [amount, setAmount] = useState("");
   const [refNo, setRefNo] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -62,7 +61,7 @@ export function PaymentPanel(props: PaymentPanelProps) {
       if (res.error) throw new Error(res.error);
       toast.success("Payment receipt submitted for midman verification.");
       setFile(null); setRefNo("");
-      router.refresh();
+      props.onMutated();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -72,11 +71,11 @@ export function PaymentPanel(props: PaymentPanelProps) {
 
   async function handleVerify(paymentId: string, decision: "VERIFIED" | "REJECTED") {
     setBusy(true);
-    const res = await verifyPaymentAction({ paymentId, decision, notes: verifyNotes || undefined }, props.transactionId);
+    const res = await verifyPaymentAction({ paymentId, decision, notes: verifyNotes || undefined });
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success(decision === "VERIFIED" ? "Payment verified." : "Payment rejected.");
-    router.refresh();
+    props.onMutated();
   }
 
   return (
