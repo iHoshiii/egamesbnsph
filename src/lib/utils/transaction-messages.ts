@@ -5,6 +5,45 @@ import {
   type SellerFeeModeValue,
 } from "./midman-fee";
 
+export const SYSTEM_MESSAGE_PREFIX = "[SYSTEM] ";
+
+export function isSystemMessage(body: string): boolean {
+  return (
+    body.startsWith(SYSTEM_MESSAGE_PREFIX) ||
+    body.startsWith("Welcome to your transaction room!") ||
+    body.startsWith("I have accepted this transaction (")
+  );
+}
+
+export function stripSystemPrefix(body: string): string {
+  return body.startsWith(SYSTEM_MESSAGE_PREFIX) ? body.slice(SYSTEM_MESSAGE_PREFIX.length) : body;
+}
+
+export function buildMidmanAcceptedMessage(midmanName: string): string {
+  return (
+    SYSTEM_MESSAGE_PREFIX +
+    [
+      `@${midmanName} has accepted this transaction. Kindly wait for his/her reply.`,
+      "",
+      "Transaction Process:",
+      "1. Read this process before you click Understand and Continue below.",
+      "2. Both parties should AGREE on who will pay the midman fee.",
+      "3. The midman will post his/her payment methods (QR code and manual number) and the total amount to pay by the buyer. The buyer will send the payment and upload the receipt.",
+      "4. Once paid, the midman will verify it. The seller MUST WAIT for the midman's confirmation before releasing the account.",
+      "5. After the midman's confirmation, the seller will send the account or binding link to the buyer through this chat. The binding process will be sent later.",
+      "6. Both the buyer and seller must confirm that the account is already on the buyer.",
+      "7. After both parties confirm it, the midman will ask for the seller's payment method for releasing the payment.",
+      "8. The midman will send the payment to the seller along with its receipt.",
+      "9. The seller will confirm that the payment has been received.",
+      "10. After all is set, the transaction will be completed and you will be redirected to your private messages.",
+      "",
+      "If you understand this, you can now click Understand and Continue below to proceed.",
+    ].join("\n")
+  );
+}
+
+export { buildAccountBindingGuideMessage } from "./binding-guide-message";
+
 export interface PaymentMethodSummary {
   methodName: string;
   accountName: string;
@@ -30,19 +69,52 @@ export function buildPaymentStartMessage(params: {
 
   const amountLine =
     params.feePayer === "BUYER"
-      ? `Transaction started! ${params.buyerName}, please send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} item + ${formatPhpFromCentavos(bd.midmanFeeCentavos)} midman fee).`
+      ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} item + ${formatPhpFromCentavos(bd.midmanFeeCentavos)} midman fee).`
       : params.sellerFeeMode === "PAY_DIRECT"
-        ? `Transaction started! ${params.buyerName}, please send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (item price). ${params.sellerName}, please send ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (midman fee).`
-        : `Transaction started! ${params.buyerName}, please send ${formatPhpFromCentavos(bd.buyerTotalCentavos)}. Midman will deduct the ${formatPhpFromCentavos(bd.midmanFeeCentavos)} fee and release ${formatPhpFromCentavos(bd.sellerPayoutCentavos)} to ${params.sellerName}.`;
+        ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (item price). @${params.sellerName}, please send ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (midman fee).`
+        : `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)}. I will deduct the ${formatPhpFromCentavos(bd.midmanFeeCentavos)} fee and release ${formatPhpFromCentavos(bd.sellerPayoutCentavos)} to ${params.sellerName}.`;
 
-  if (params.methods.length === 0) {
-    return `${amountLine} Upload your payment receipt in the Manual Payment panel for midman verification.`;
+  return `Transaction started!\n${amountLine}\nUpload your receipt after paying so I can verify it.`;
+}
+
+export function buildProposalChatMessage(params: {
+  proposerName: string;
+  proposerRole: "BUYER" | "SELLER";
+  midmanProfileId: string;
+  midmanName: string;
+  agreedPriceCentavos: number;
+  midmanFeeCentavos: number;
+  buyerId: string;
+  previous?: {
+    midmanProfileId: string;
+    midmanName: string;
+    agreedPriceCentavos: number | null;
+    buyerId: string;
+  } | null;
+}): string {
+  const priceText = formatPhpFromCentavos(params.agreedPriceCentavos);
+  const feeText = formatPhpFromCentavos(params.midmanFeeCentavos);
+  const myRoleLabel = params.proposerRole === "BUYER" ? "Buyer" : "Seller";
+  const otherRoleLabel = params.proposerRole === "BUYER" ? "Seller" : "Buyer";
+
+  if (!params.previous) {
+    return `${params.proposerName} proposed midman ${params.midmanName} for ${priceText} (Fee: ${feeText}) as ${myRoleLabel}. Click Check above to verify and respond.`;
   }
 
-  const lines = params.methods.map((pm) => {
-    const qrTag = pm.qrCodeUrl ? " [QR available]" : "";
-    return `${pm.methodName}${qrTag} (${pm.accountName}: ${pm.accountNumberMasked})`;
-  });
+  const changedMidman = params.previous.midmanProfileId !== params.midmanProfileId;
+  const changedPrice = params.previous.agreedPriceCentavos !== params.agreedPriceCentavos;
+  const changedRole = params.previous.buyerId !== params.buyerId;
+  const changeCount = Number(changedMidman) + Number(changedPrice) + Number(changedRole);
 
-  return `${amountLine}\n\nMidman payment methods:\n${lines.join("\n")}\n\nChoose a payment method in Manual Payment to display its QR code and manual number, then upload your receipt for verification.`;
+  if (changeCount === 1 && changedRole) {
+    return `${params.proposerName} requested to change their role to ${myRoleLabel} (assigning you as ${otherRoleLabel}). Click Check above to confirm or decline.`;
+  }
+  if (changeCount === 1 && changedMidman) {
+    return `${params.proposerName} requested to change the midman from ${params.previous.midmanName} to ${params.midmanName} (Fee: ${feeText}). Click Check above to confirm or decline.`;
+  }
+  if (changeCount === 1 && changedPrice) {
+    const oldPrice = formatPhpFromCentavos(params.previous.agreedPriceCentavos ?? 0);
+    return `${params.proposerName} requested to change the price from ${oldPrice} to ${priceText} (Fee: ${feeText}). Click Check above to confirm or decline.`;
+  }
+  return `${params.proposerName} requested to update the proposal to ${params.midmanName} for ${priceText} (Fee: ${feeText}) as ${myRoleLabel}. Click Check above to confirm or decline.`;
 }

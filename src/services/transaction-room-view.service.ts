@@ -15,6 +15,7 @@ import {
 export interface TransactionRoomState {
   id: string;
   conversationId: string;
+  directConversationId: string | null;
   status: string;
   setupStage: SetupStageValue;
   buyerId: string;
@@ -38,7 +39,7 @@ export interface TransactionRoomState {
   termsNotes: string | null;
   buyerApproved: boolean;
   sellerApproved: boolean;
-  paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string; qrCodeUrl: string | null }[];
+  paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string; qrCodeUrl: string | null; isActive: boolean }[];
   payments: { id: string; purpose: "ESCROW" | "SELLER_FEE"; paymentMethodLabel: string | null; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
   review: { vouchSlug: string; rating: number; comment: string } | null;
   dispute: { id: string; status: string; reason: string; evidence: { id: string; notes: string | null; signedUrl: string | null }[] } | null;
@@ -93,6 +94,7 @@ export async function getTransactionRoomState(
   return {
     id: tx.id,
     conversationId: tx.conversationId,
+    directConversationId: tx.proposal?.conversationId ?? null,
     status: tx.status,
     setupStage: tx.setupStage,
     buyerId: tx.buyerId,
@@ -122,6 +124,7 @@ export async function getTransactionRoomState(
       accountName: pm.accountName,
       accountNumberMasked: pm.accountNumberMasked,
       qrCodeUrl: pm.qrCodeUrl,
+      isActive: pm.isActive,
     })),
     payments,
     review: tx.review

@@ -5,6 +5,7 @@ import { getUserTransactions } from "./transaction.service";
 export interface TransactionListItem {
   id: string;
   conversationId: string;
+  roomTitle: string;
   listingTitle: string;
   role: string;
   queuePosition: number | null;
@@ -42,23 +43,30 @@ export async function getTransactionListItems(
 
   return txs.map((tx) => {
     const lastMsg = tx.conversation.messages[0];
+    const isMidman = tx.midmanProfile.userId === userId;
+    const isSeller = tx.sellerId === userId;
+    const buyerName = tx.buyer.profile?.displayName ?? tx.buyer.profile?.username ?? "Buyer";
+    const sellerName = tx.seller.profile?.displayName ?? tx.seller.profile?.username ?? "Seller";
+    const midmanName = tx.midmanProfile.displayName;
+    const roomTitle = isMidman
+      ? `${buyerName} + ${sellerName}`
+      : isSeller
+        ? `${buyerName} + ${midmanName}`
+        : `${sellerName} + ${midmanName}`;
+    const pendingAssign = isMidman && tx.status === "MIDMAN_ASSIGNED" ? 1 : 0;
     return {
       id: tx.id,
       conversationId: tx.conversationId,
+      roomTitle,
       listingTitle: tx.listing.title,
-      role:
-        tx.midmanProfile.userId === userId
-          ? "Midman"
-          : tx.sellerId === userId
-            ? "Seller"
-            : "Buyer",
+      role: isMidman ? "Midman" : isSeller ? "Seller" : "Buyer",
       queuePosition: tx.queueEntry?.position ?? null,
-      midmanName: tx.midmanProfile.displayName,
+      midmanName,
       status: tx.status,
       priceCentavos: tx.agreedAmountCentavos ?? tx.listing.priceCentavos,
       lastMessageBody: lastMsg?.body ?? null,
       lastMessageAt: lastMsg?.createdAt.toISOString() ?? tx.updatedAt.toISOString(),
-      unreadCount: unreadMap.get(tx.conversationId) ?? 0,
+      unreadCount: (unreadMap.get(tx.conversationId) ?? 0) + pendingAssign,
     };
   });
 }

@@ -48,6 +48,7 @@ export async function submitPayment(
   const actorLabel = purpose === "SELLER_FEE" ? "Seller" : "Buyer";
   const purposeLabel = purpose === "SELLER_FEE" ? "midman fee payment" : "payment";
   const via = paymentMethodLabel ? ` via ${paymentMethodLabel}` : "";
+  const refSuffix = referenceNumber ? ` (Ref: ${referenceNumber})` : "";
 
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.create({
@@ -73,14 +74,14 @@ export async function submitPayment(
         transactionId,
         actorId: userId,
         eventType: "PAYMENT_SUBMITTED",
-        summary: `${actorLabel} submitted ${purposeLabel} receipt${via} (Ref: ${referenceNumber}).`,
+        summary: `${actorLabel} submitted ${purposeLabel} receipt${via}${refSuffix}.`,
       },
     });
     await tx.message.create({
       data: {
         conversationId: record.conversationId,
         senderId: userId,
-        body: `Uploaded ${purposeLabel} receipt${via} (Ref: ${referenceNumber}). Waiting for midman verification.`,
+        body: `Uploaded ${purposeLabel} receipt${via}${refSuffix}. Waiting for midman verification.`,
       },
     });
     await tx.conversation.update({

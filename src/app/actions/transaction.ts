@@ -6,6 +6,7 @@ import {
   approveTransactionTerms,
   confirmReceiptAndComplete,
   markFulfillmentSubmitted,
+  markTransactionDone,
   midmanRespondAssignment,
   setTransactionTerms,
 } from "@/services/transaction-workflow.service";
@@ -137,5 +138,17 @@ export async function confirmReceiptAction(transactionId: string) {
     return { ok: true };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to complete." };
+  }
+}
+
+export async function markTransactionDoneAction(transactionId: string) {
+  const user = await getCurrentSessionUser();
+  if (!user) return { error: "Sign in required." };
+  try {
+    const result = await markTransactionDone(transactionId, user.id);
+    if (result.completed) revalidatePath("/marketplace");
+    return { ok: true, completed: result.completed };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to mark transaction done." };
   }
 }

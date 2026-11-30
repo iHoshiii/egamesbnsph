@@ -2,6 +2,7 @@ import type { FeePayerValue, SellerFeeModeValue } from "./midman-fee";
 
 export type SetupStageValue =
   | "WAITING_MIDMAN"
+  | "ACKNOWLEDGE_FLOW"
   | "ROLE_VOTE"
   | "FEE_PAYER_VOTE"
   | "READY_TO_PROCEED"

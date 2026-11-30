@@ -3,30 +3,26 @@
 import { z } from "zod";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
-  proceedTransactionSetup,
+  acknowledgeTransactionFlow,
+  deleteCancelledTransaction,
   voteTransactionFeePayer,
-  voteTransactionRole,
 } from "@/services/transaction-setup.service";
-
-const roleVoteSchema = z.object({
-  transactionId: z.string().uuid(),
-  role: z.enum(["BUYER", "SELLER"]),
-});
 
 const feeVoteSchema = z.object({
   transactionId: z.string().uuid(),
   choice: z.enum(["BUYER", "SELLER_PAY_DIRECT", "SELLER_DEDUCT"]),
 });
 
-export async function voteRoleAction(payload: unknown) {
+export async function acknowledgeFlowAction(transactionId: string) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
-  const parsed = roleVoteSchema.safeParse(payload);
-  if (!parsed.success) return { error: "Invalid role vote." };
+  if (!z.string().uuid().safeParse(transactionId).success) {
+    return { error: "Invalid transaction ID." };
+  }
   try {
-    return await voteTransactionRole(parsed.data.transactionId, user.id, parsed.data.role);
+    return await acknowledgeTransactionFlow(transactionId, user.id);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit vote." };
+    return { error: err instanceof Error ? err.message : "Failed to confirm." };
   }
 }
 
@@ -42,13 +38,15 @@ export async function voteFeePayerAction(payload: unknown) {
   }
 }
 
-export async function proceedTransactionAction(transactionId: string) {
+export async function deleteCancelledTransactionAction(transactionId: string) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
-  if (!z.string().uuid().safeParse(transactionId).success) return { error: "Invalid transaction ID." };
+  if (!z.string().uuid().safeParse(transactionId).success) {
+    return { error: "Invalid transaction ID." };
+  }
   try {
-    return await proceedTransactionSetup(transactionId, user.id);
+    return await deleteCancelledTransaction(transactionId, user.id);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to start transaction." };
+    return { error: err instanceof Error ? err.message : "Failed to delete transaction." };
   }
 }

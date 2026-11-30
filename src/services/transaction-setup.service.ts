@@ -5,71 +5,58 @@ import { formatFeePayerLabel } from "@/lib/utils/midman-fee";
 import { buildPaymentStartMessage } from "@/lib/utils/transaction-messages";
 import {
   evaluateFeeVotes,
-  evaluateRoleVotes,
   parseFeeVotes,
-  parseRoleVotes,
   type FeeVoteChoice,
-  type RoleVoteChoice,
 } from "@/lib/utils/setup-votes";
 
-export async function voteTransactionRole(
-  transactionId: string,
-  userId: string,
-  role: RoleVoteChoice,
-) {
+export async function acknowledgeTransactionFlow(transactionId: string, userId: string) {
   const record = await prisma.transaction.findUnique({
     where: { id: transactionId },
-    include: {
-      buyer: { select: { id: true, profile: { select: { displayName: true, username: true } } } },
-      seller: { select: { id: true, profile: { select: { displayName: true, username: true } } } },
-      midmanProfile: { select: { userId: true } },
-    },
+    include: { midmanProfile: { select: { userId: true } } },
   });
 
   if (!record) throw new Error("Transaction not found.");
-  if (record.setupStage !== "ROLE_VOTE") throw new Error("Role voting is not active.");
+  if (record.setupStage !== "ACKNOWLEDGE_FLOW") {
+    return { advanced: false, count: 2 };
+  }
   if (record.buyerId !== userId && record.sellerId !== userId) {
-    throw new Error("Only the buyer or seller can vote on roles.");
+    throw new Error("Only the buyer or seller can confirm the transaction flow.");
   }
 
-  const currentVotes = parseRoleVotes(record.roleVotes);
-  const otherId = record.buyerId === userId ? record.sellerId : record.buyerId;
-  if (currentVotes[otherId] === role) {
-    throw new Error("The other party already selected this role.");
-  }
-
-  const nextVotes = { ...currentVotes, [userId]: role };
-  const result = evaluateRoleVotes(nextVotes, [record.buyerId, record.sellerId]);
-
-  if (!result.agreed || !result.buyerId || !result.sellerId) {
-    await prisma.transaction.update({ where: { id: transactionId }, data: { roleVotes: nextVotes } });
-    return { advanced: false, votedCount: result.votedCount, conflict: result.conflict };
-  }
-
-  const nameOf = (uid: string) => {
-    const u = uid === record.buyer.id ? record.buyer : record.seller;
-    return u.profile?.displayName ?? u.profile?.username ?? "User";
-  };
   const feeLabel = formatPhpFromCentavos(record.midmanFeeCentavos ?? 0);
 
-  await prisma.$transaction([
-    prisma.transaction.update({
-      where: { id: transactionId },
-      data: { buyerId: result.buyerId, sellerId: result.sellerId, roleVotes: nextVotes, feeVotes: {}, setupStage: "FEE_PAYER_VOTE" },
-    }),
-    prisma.message.create({
+  return prisma.$transaction(async (tx) => {
+    await tx.transactionAgreement.upsert({
+      where: { transactionId_userId: { transactionId, userId } },
+      create: { transactionId, userId },
+      update: { approvedAt: new Date() },
+    });
+    const count = await tx.transactionAgreement.count({ where: { transactionId } });
+
+    if (count < 2) {
+      await tx.transaction.update({ where: { id: transactionId }, data: { updatedAt: new Date() } });
+      return { advanced: false, count };
+    }
+
+    const updated = await tx.transaction.updateMany({
+      where: { id: transactionId, setupStage: "ACKNOWLEDGE_FLOW" },
+      data: { setupStage: "FEE_PAYER_VOTE", feeVotes: {} },
+    });
+    if (updated.count === 0) return { advanced: true, count: 2 };
+
+    await tx.message.create({
       data: {
         conversationId: record.conversationId,
         senderId: record.midmanProfile.userId,
-        body: `Roles confirmed (2/2): ${nameOf(result.buyerId)} is Buyer and ${nameOf(result.sellerId)} is Seller. Step 2: Who will pay the midman fee (${feeLabel})? Both parties must choose the same option (2/2).`,
+        body: `Both parties confirmed!\n**Who will pay the midman fee (${feeLabel})?**\nBoth parties must choose the same option above.`,
       },
-    }),
-    prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date() } }),
-    prisma.transactionEvent.create({
-      data: { transactionId, actorId: userId, eventType: "ROLES_CONFIRMED", summary: `Buyer (${nameOf(result.buyerId)}) and Seller (${nameOf(result.sellerId)}) roles confirmed (2/2).` },
-    }),
-  ]);
-  return { advanced: true, votedCount: 2, conflict: false };
+    });
+    await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date() } });
+    await tx.transactionEvent.create({
+      data: { transactionId, actorId: userId, eventType: "FLOW_ACKNOWLEDGED", summary: "Both buyer and seller confirmed the transaction process (2/2)." },
+    });
+    return { advanced: true, count: 2 };
+  });
 }
 
 export async function voteTransactionFeePayer(
@@ -79,7 +66,11 @@ export async function voteTransactionFeePayer(
 ) {
   const record = await prisma.transaction.findUnique({
     where: { id: transactionId },
-    include: { midmanProfile: { select: { userId: true } } },
+    include: {
+      buyer: { select: { profile: { select: { displayName: true, username: true } } } },
+      seller: { select: { profile: { select: { displayName: true, username: true } } } },
+      midmanProfile: { select: { userId: true, paymentMethods: { where: { isActive: true } } } },
+    },
   });
 
   if (!record) throw new Error("Transaction not found.");
@@ -97,41 +88,6 @@ export async function voteTransactionFeePayer(
   }
 
   const label = formatFeePayerLabel(result.feePayer, result.sellerFeeMode);
-  await prisma.$transaction([
-    prisma.transaction.update({
-      where: { id: transactionId },
-      data: { feePayer: result.feePayer, sellerFeeMode: result.sellerFeeMode, feeVotes: nextVotes, setupStage: "READY_TO_PROCEED" },
-    }),
-    prisma.message.create({
-      data: {
-        conversationId: record.conversationId,
-        senderId: record.midmanProfile.userId,
-        body: `Fee arrangement confirmed (2/2): ${label}. Click Proceed above to begin the transaction.`,
-      },
-    }),
-    prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date() } }),
-    prisma.transactionEvent.create({
-      data: { transactionId, actorId: userId, eventType: "FEE_PAYER_CONFIRMED", summary: `Fee payer confirmed (2/2): ${label}.` },
-    }),
-  ]);
-  return { advanced: true, votedCount: 2, conflict: false };
-}
-
-export async function proceedTransactionSetup(transactionId: string, userId: string) {
-  const record = await prisma.transaction.findUnique({
-    where: { id: transactionId },
-    include: {
-      buyer: { select: { profile: { select: { displayName: true, username: true } } } },
-      seller: { select: { profile: { select: { displayName: true, username: true } } } },
-      midmanProfile: { select: { userId: true, paymentMethods: { where: { isActive: true } } } },
-    },
-  });
-
-  if (!record) throw new Error("Transaction not found.");
-  if (record.buyerId !== userId && record.sellerId !== userId) {
-    throw new Error("Only the buyer or seller can start the transaction.");
-  }
-
   const bName = record.buyer.profile?.displayName ?? record.buyer.profile?.username ?? "Buyer";
   const sName = record.seller.profile?.displayName ?? record.seller.profile?.username ?? "Seller";
   const startMsg = buildPaymentStartMessage({
@@ -139,21 +95,51 @@ export async function proceedTransactionSetup(transactionId: string, userId: str
     sellerName: sName,
     itemPriceCentavos: record.agreedAmountCentavos ?? 0,
     midmanFeeCentavos: record.midmanFeeCentavos ?? 0,
-    feePayer: record.feePayer,
-    sellerFeeMode: record.sellerFeeMode,
+    feePayer: result.feePayer,
+    sellerFeeMode: result.sellerFeeMode,
     methods: record.midmanProfile.paymentMethods,
   });
 
   await prisma.$transaction(async (tx) => {
     const updated = await tx.transaction.updateMany({
-      where: { id: transactionId, setupStage: "READY_TO_PROCEED" },
-      data: { setupStage: "STARTED", status: "PAYMENT_PENDING", termsNotes: record.termsNotes ?? formatFeePayerLabel(record.feePayer, record.sellerFeeMode) },
+      where: { id: transactionId, setupStage: "FEE_PAYER_VOTE" },
+      data: {
+        feePayer: result.feePayer!,
+        sellerFeeMode: result.sellerFeeMode,
+        feeVotes: nextVotes,
+        setupStage: "STARTED",
+        status: "PAYMENT_PENDING",
+        termsNotes: record.termsNotes ?? label,
+      },
     });
     if (updated.count === 0) return;
 
     await tx.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: startMsg } });
     await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date() } });
-    await tx.transactionEvent.create({ data: { transactionId, actorId: userId, eventType: "TRANSACTION_STARTED", summary: "Transaction started and opened for payment." } });
+    await tx.transactionEvent.create({
+      data: { transactionId, actorId: userId, eventType: "FEE_PAYER_CONFIRMED", summary: `Fee payer confirmed (2/2): ${label}. Payment opened.` },
+    });
   });
+  return { advanced: true, votedCount: 2, conflict: false };
+}
+
+export async function deleteCancelledTransaction(transactionId: string, userId: string) {
+  const record = await prisma.transaction.findUnique({
+    where: { id: transactionId },
+    include: { midmanProfile: { select: { userId: true } } },
+  });
+
+  if (!record) return { ok: true };
+  if (record.midmanProfile.userId !== userId) {
+    throw new Error("Only the assigned midman can delete a declined transaction room.");
+  }
+  if (record.status !== "CANCELLED") {
+    throw new Error("Only declined or cancelled transactions can be deleted.");
+  }
+
+  await prisma.$transaction([
+    prisma.transaction.delete({ where: { id: transactionId } }),
+    prisma.conversation.delete({ where: { id: record.conversationId } }),
+  ]);
   return { ok: true };
 }

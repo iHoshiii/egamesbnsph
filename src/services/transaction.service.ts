@@ -1,8 +1,9 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 
 const WELCOME_MSG =
-  "Welcome to your transaction room! Your buyer, seller, and selected midman are now connected. Please wait for the midman to accept the assignment and provide instructions. Do not send passwords, OTPs, or recovery codes through this platform.";
+  `${SYSTEM_MESSAGE_PREFIX}Welcome to your transaction room! Your buyer, seller, and selected midman are now connected. Please wait for the midman to accept the assignment and provide instructions. Do not send passwords, OTPs, or recovery codes through this platform.`;
 
 export async function createTransactionFromProposal(proposalId: string) {
   const existing = await prisma.transaction.findUnique({
@@ -98,6 +99,8 @@ export async function getUserTransactions(userId: string) {
     },
     include: {
       listing: { select: { id: true, title: true, priceCentavos: true } },
+      buyer: { select: { profile: { select: { displayName: true, username: true } } } },
+      seller: { select: { profile: { select: { displayName: true, username: true } } } },
       midmanProfile: { select: { displayName: true, userId: true } },
       queueEntry: { select: { position: true, status: true } },
       conversation: {
@@ -116,11 +119,12 @@ export async function getTransactionDetail(transactionId: string, userId: string
     where: { id: transactionId },
     include: {
       listing: { select: { id: true, title: true, priceCentavos: true, status: true } },
+      proposal: { select: { conversationId: true } },
       buyer: { select: { id: true, profile: { select: { displayName: true, username: true, avatarUrl: true } } } },
       seller: { select: { id: true, profile: { select: { displayName: true, username: true, avatarUrl: true } } } },
       midmanProfile: {
         include: {
-          paymentMethods: { where: { isActive: true } },
+          paymentMethods: true,
           user: { select: { profile: { select: { avatarUrl: true } } } },
         },
       },

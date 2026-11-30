@@ -124,15 +124,17 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
         </Card>
       </div>
 
-      <MidmanVouchesCard
-        reviews={mm.reviews.map((rev) => ({
-          id: rev.id,
-          rating: rev.rating,
-          comment: rev.comment,
-          vouchSlug: rev.vouchSlug,
-          reviewerName: rev.reviewer.profile?.displayName ?? rev.reviewer.profile?.username ?? "Buyer",
-        }))}
-      />
+      <div id="vouches">
+        <MidmanVouchesCard
+          reviews={mm.reviews.map((rev) => ({
+            id: rev.id,
+            rating: rev.rating,
+            comment: rev.comment,
+            vouchSlug: rev.vouchSlug,
+            reviewerName: rev.reviewer.profile?.displayName ?? rev.reviewer.profile?.username ?? "Buyer",
+          }))}
+        />
+      </div>
     </div>
   );
 }

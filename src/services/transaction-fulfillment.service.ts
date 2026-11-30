@@ -55,3 +55,68 @@ export async function confirmReceiptAndComplete(transactionId: string, buyerId: 
     }),
   ]);
 }
+
+export async function setTransactionTerms(
+  transactionId: string,
+  midmanUserId: string,
+  agreedAmountCentavos: number,
+  midmanFeeCentavos: number,
+  termsNotes: string,
+) {
+  const record = await prisma.transaction.findUnique({
+    where: { id: transactionId },
+    include: { midmanProfile: { select: { userId: true } } },
+  });
+  if (!record || record.midmanProfile.userId !== midmanUserId) {
+    throw new Error("Only the assigned midman can set terms.");
+  }
+
+  return prisma.$transaction([
+    prisma.transactionAgreement.deleteMany({ where: { transactionId } }),
+    prisma.transaction.update({
+      where: { id: transactionId },
+      data: { agreedAmountCentavos, midmanFeeCentavos, termsNotes, status: "TERMS_PENDING" },
+    }),
+    prisma.transactionEvent.create({
+      data: {
+        transactionId,
+        actorId: midmanUserId,
+        eventType: "TERMS_SET",
+        summary: "Midman published transaction terms for buyer and seller approval.",
+      },
+    }),
+  ]);
+}
+
+export async function approveTransactionTerms(transactionId: string, userId: string) {
+  const record = await prisma.transaction.findUnique({ where: { id: transactionId } });
+  if (!record || record.status !== "TERMS_PENDING") {
+    throw new Error("Terms are not pending approval.");
+  }
+  if (record.buyerId !== userId && record.sellerId !== userId) {
+    throw new Error("Only buyer or seller can approve terms.");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    await tx.transactionAgreement.upsert({
+      where: { transactionId_userId: { transactionId, userId } },
+      create: { transactionId, userId },
+      update: { approvedAt: new Date() },
+    });
+    const count = await tx.transactionAgreement.count({ where: { transactionId } });
+    if (count >= 2) {
+      await tx.transaction.update({
+        where: { id: transactionId },
+        data: { status: "PAYMENT_PENDING" },
+      });
+      await tx.transactionEvent.create({
+        data: {
+          transactionId,
+          actorId: userId,
+          eventType: "TERMS_APPROVED",
+          summary: "Both buyer and seller approved the terms. Ready for payment.",
+        },
+      });
+    }
+  });
+}
