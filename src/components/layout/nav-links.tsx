@@ -2,40 +2,55 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, MessageSquare, ShieldCheck, Store, ArrowLeftRight } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Home,
+  LayoutDashboard,
+  MessageSquare,
+  ShieldAlert,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const PUBLIC_LINKS = [
-  { href: "/marketplace", label: "Marketplace", icon: Store },
-  { href: "/midmen", label: "Midmen", icon: ShieldCheck },
-];
-
-const AUTH_LINKS = [
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-];
-
-export function NavLinks({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function NavLinks({
+  isAuthenticated,
+  isAdmin = false,
+}: {
+  isAuthenticated: boolean;
+  isAdmin?: boolean;
+}) {
   const pathname = usePathname();
-  const links = isAuthenticated ? [...PUBLIC_LINKS, ...AUTH_LINKS] : PUBLIC_LINKS;
+
+  const links = [
+    { href: "/", label: "Home", icon: Home, show: true },
+    { href: "/marketplace", label: "Marketplace", icon: Store, show: true },
+    { href: "/midmen", label: "Midman", icon: ShieldCheck, show: true },
+    { href: "/messages", label: "Messages", icon: MessageSquare, show: isAuthenticated },
+    { href: "/transactions", label: "Transactions", icon: ArrowLeftRight, show: isAuthenticated },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, show: isAuthenticated },
+    { href: "/admin", label: "Admin", icon: ShieldAlert, show: isAdmin },
+  ].filter((l) => l.show);
 
   return (
-    <nav className="flex items-center gap-1 overflow-x-auto">
+    <nav className="flex items-center gap-1 overflow-x-auto pb-0.5">
       {links.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+        const active =
+          href === "/"
+            ? pathname === "/"
+            : pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
             href={href}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors sm:text-sm",
               active
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                ? "bg-cta text-cta-foreground font-semibold shadow-xs"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4 shrink-0" />
             <span>{label}</span>
           </Link>
         );

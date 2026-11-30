@@ -46,6 +46,14 @@ enum MediaType {
   VIDEO
 }
 
+enum GameTitle {
+  MOBILE_LEGENDS
+  CLASH_OF_CLANS
+  PUBG_MOBILE
+  CODM
+  WILD_RIFT
+}
+
 enum ConversationType {
   DIRECT
   TRANSACTION
@@ -237,6 +245,7 @@ model Listing {
   id               String        @id @default(uuid()) @db.Uuid
   sellerId         String        @map("seller_id") @db.Uuid
   categoryId       String        @map("category_id") @db.Uuid
+  game             GameTitle     @default(MOBILE_LEGENDS)
   title            String
   description      String
   priceCentavos    Int           @map("price_centavos")
@@ -245,6 +254,7 @@ model Listing {
   collectorLevel   String?       @map("collector_level")
   highestRank      String?       @map("highest_rank")
   midmanPreference String?       @map("midman_preference")
+  idempotencyKey   String?       @map("idempotency_key")
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -255,7 +265,9 @@ model Listing {
   proposals    TransactionProposal[]
   transactions Transaction[]
 
+  @@unique([sellerId, idempotencyKey])
   @@index([status, createdAt(sort: Desc)])
+  @@index([game, status])
   @@index([sellerId])
   @@index([categoryId])
   @@map("listings")

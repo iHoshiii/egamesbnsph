@@ -76,7 +76,7 @@ async function VouchContent({ params }: { params: Promise<{ slug: string }> }) {
           </dl>
           <div className="pt-2 text-center">
             <Link href="/midmen" className="text-xs font-medium text-primary hover:underline">
-              View All Verified Midmen
+              View All Verified Midman
             </Link>
           </div>
         </CardContent>

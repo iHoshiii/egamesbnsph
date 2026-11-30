@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PlusCircle } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
-import { getUserListings } from "@/services/listing.service";
+import { getUserListings, getUserVerifiedSoldCount } from "@/services/listing.service";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DashboardListingRow } from "@/components/dashboard/listing-row";
@@ -11,7 +11,10 @@ import { DashboardListingRow } from "@/components/dashboard/listing-row";
 async function DashboardContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/dashboard");
-  const listings = await getUserListings(user.id);
+  const [listings, soldCount] = await Promise.all([
+    getUserListings(user.id),
+    getUserVerifiedSoldCount(user.id),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
@@ -28,6 +31,9 @@ async function DashboardContent() {
                 {r.role}
               </Badge>
             ))}
+            <Badge variant="outline" className="text-xs">
+              {soldCount} verified sold
+            </Badge>
           </div>
         </div>
         <Link href="/listings/new">

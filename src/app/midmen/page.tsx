@@ -16,12 +16,12 @@ async function MidmenDirectoryContent() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Verified Midmen</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Verified Midman</h1>
       </div>
 
       {midmen.length === 0 ? (
         <div className="rounded-xl border border-dashed py-16 text-center text-sm text-muted-foreground">
-          No verified midmen are currently listed.
+          No verified midman accounts are currently listed.
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

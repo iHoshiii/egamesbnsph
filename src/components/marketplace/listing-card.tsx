@@ -1,13 +1,7 @@
 import Link from "next/link";
-import { ImageIcon, Video, ShieldCheck, Sparkles, Trophy } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ImageIcon, Sparkles, Trophy, User, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { getGameConfig } from "@/lib/constants/games";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 
 interface ListingCardMedia {
@@ -18,6 +12,7 @@ interface ListingCardMedia {
 
 export interface ListingCardProps {
   id: string;
+  game?: string;
   title: string;
   priceCentavos: number;
   skinsCount: number | null;
@@ -26,106 +21,111 @@ export interface ListingCardProps {
   midmanPreference: string | null;
   categoryName: string;
   sellerName: string;
+  sellerSoldCount?: number;
   media: ListingCardMedia[];
 }
 
 export function ListingCard({
   id,
+  game,
   title,
   priceCentavos,
   skinsCount,
   collectorLevel,
   highestRank,
-  midmanPreference,
   categoryName,
   sellerName,
+  sellerSoldCount = 0,
   media,
 }: ListingCardProps) {
+  const gameCfg = getGameConfig(game);
   const coverImage = media.find((m) => m.mediaType === "IMAGE");
   const hasVideo = media.some((m) => m.mediaType === "VIDEO");
   const imageCount = media.filter((m) => m.mediaType === "IMAGE").length;
 
   return (
-    <Link href={`/listings/${id}`} className="group block h-full">
-      <Card className="flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
-        <div className="relative aspect-video w-full overflow-hidden bg-muted">
-          {coverImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={coverImage.publicUrl}
-              alt={title}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
-              <ImageIcon className="h-8 w-8 opacity-40" />
-              <span className="text-xs">No preview image</span>
-            </div>
-          )}
-          <div className="absolute left-2 top-2 flex gap-1.5">
-            <Badge variant="secondary" className="bg-background/90 backdrop-blur">
-              {categoryName}
-            </Badge>
+    <Link
+      href={`/listings/${id}`}
+      className="group flex h-full flex-col rounded-2xl border bg-card p-4 shadow-xs transition-all hover:border-foreground/20 hover:shadow-md"
+    >
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="line-clamp-1 text-base font-semibold tracking-tight group-hover:text-foreground">
+            {title}
+          </h3>
+          <p className="text-xs text-muted-foreground">{categoryName}</p>
+        </div>
+        <Badge variant="secondary" className="shrink-0 rounded-full text-[11px]">
+          {gameCfg.shortLabel}
+        </Badge>
+      </div>
+
+      <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-xl bg-muted/60">
+        {coverImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverImage.publicUrl}
+            alt={title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground">
+            <ImageIcon className="h-7 w-7 opacity-40" />
+            <span className="text-xs">No preview image</span>
           </div>
+        )}
+        {(imageCount > 0 || hasVideo) && (
           <div className="absolute bottom-2 right-2 flex gap-1.5">
             {imageCount > 0 && (
-              <Badge variant="secondary" className="gap-1 bg-background/90 text-xs">
+              <Badge variant="secondary" className="gap-1 bg-background/90 text-[11px]">
                 <ImageIcon className="h-3 w-3" />
                 {imageCount}
               </Badge>
             )}
             {hasVideo && (
-              <Badge variant="secondary" className="gap-1 bg-background/90 text-xs">
+              <Badge variant="secondary" className="gap-1 bg-background/90 text-[11px]">
                 <Video className="h-3 w-3" />
                 Video
               </Badge>
             )}
           </div>
-        </div>
+        )}
+      </div>
 
-        <CardHeader className="pb-2">
-          <div className="flex items-start justify-between gap-2">
-            <CardTitle className="line-clamp-2 text-base font-semibold group-hover:text-primary">
-              {title}
-            </CardTitle>
-          </div>
-          <p className="text-lg font-bold text-primary">
-            {formatPhpFromCentavos(priceCentavos)}
-          </p>
-        </CardHeader>
-
-        <CardContent className="flex-1 space-y-2 pb-3 text-xs text-muted-foreground">
-          <div className="flex flex-wrap gap-1.5">
-            {skinsCount !== null && (
-              <Badge variant="outline" className="gap-1 font-normal">
-                <Sparkles className="h-3 w-3" />
-                {skinsCount} Skins
-              </Badge>
-            )}
-            {highestRank && (
-              <Badge variant="outline" className="gap-1 font-normal">
-                <Trophy className="h-3 w-3" />
-                {highestRank}
-              </Badge>
-            )}
-            {collectorLevel && (
-              <Badge variant="outline" className="font-normal">
-                {collectorLevel}
-              </Badge>
-            )}
-          </div>
-          {midmanPreference && (
-            <div className="flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{midmanPreference}</span>
-            </div>
+      <div className="mb-3 flex items-center justify-between gap-2 text-xs">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <User className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{sellerName}</span>
+          {sellerSoldCount > 0 && (
+            <Badge variant="outline" className="shrink-0 text-[10px] font-medium">
+              {sellerSoldCount} sold
+            </Badge>
           )}
-        </CardContent>
+        </span>
+        <span className="shrink-0 text-base font-bold text-foreground">
+          {formatPhpFromCentavos(priceCentavos)}
+        </span>
+      </div>
 
-        <CardFooter className="border-t pt-3 text-xs text-muted-foreground">
-          <span>Seller: {sellerName}</span>
-        </CardFooter>
-      </Card>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        {skinsCount !== null && (
+          <span className="inline-flex items-center gap-1">
+            <Sparkles className="h-3.5 w-3.5" />
+            {skinsCount} Skins
+          </span>
+        )}
+        {highestRank && (
+          <span className="inline-flex items-center gap-1">
+            <Trophy className="h-3.5 w-3.5" />
+            {highestRank}
+          </span>
+        )}
+        {collectorLevel && <span className="truncate">{collectorLevel}</span>}
+      </div>
+
+      <span className="mt-auto inline-flex h-10 w-full items-center justify-center rounded-xl bg-cta text-sm font-semibold text-cta-foreground shadow-xs transition-colors group-hover:bg-cta/85">
+        View Listing
+      </span>
     </Link>
   );
 }

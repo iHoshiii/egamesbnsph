@@ -14,7 +14,7 @@ export async function HomeListings() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Latest Listings</h2>
-          <p className="text-sm text-muted-foreground">Fresh Mobile Legends accounts and items on the marketplace.</p>
+          <p className="text-sm text-muted-foreground">Fresh gaming accounts and items on the marketplace.</p>
         </div>
         <Link href="/marketplace"><Button variant="ghost" className="gap-1.5">Browse all<ArrowRight className="h-4 w-4" /></Button></Link>
       </div>
@@ -29,10 +29,11 @@ export async function HomeListings() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {recent.map((item) => (
             <ListingCard
-              key={item.id} id={item.id} title={item.title} priceCentavos={item.priceCentavos}
+              key={item.id} id={item.id} game={item.game} title={item.title} priceCentavos={item.priceCentavos}
               skinsCount={item.skinsCount} collectorLevel={item.collectorLevel} highestRank={item.highestRank}
               midmanPreference={item.midmanPreference} categoryName={item.category.name}
               sellerName={item.seller.profile?.displayName ?? item.seller.profile?.username ?? "Seller"}
+              sellerSoldCount={item.seller._count.sellerTransactions}
               media={item.media.map((m) => ({ id: m.id, mediaType: m.mediaType, publicUrl: m.publicUrl }))}
             />
           ))}

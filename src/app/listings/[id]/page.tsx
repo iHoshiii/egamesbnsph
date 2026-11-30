@@ -1,111 +1,59 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageSquare, ShieldCheck, Sparkles, Trophy, User } from "lucide-react";
+import { ArrowLeft, Sparkles, Trophy, User } from "lucide-react";
+import { getCurrentSessionUser } from "@/services/auth.service";
 import { getListingById } from "@/services/listing.service";
-import { startConversationAction } from "@/app/actions/messaging";
-import { ReportListingButton } from "@/components/marketplace/report-listing-button";
+import { ListingActionsPanel } from "@/components/marketplace/listing-actions-panel";
+import { ListingMediaGallery } from "@/components/marketplace/listing-media-gallery";
+import { getGameConfig } from "@/lib/constants/games";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-async function ListingDetailContent({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function ListingDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const listing = await getListingById(id);
+  const [listing, currentUser] = await Promise.all([
+    getListingById(id),
+    getCurrentSessionUser(),
+  ]);
 
   if (!listing || listing.status === "REMOVED") {
     notFound();
   }
 
-  const images = listing.media.filter((m) => m.mediaType === "IMAGE");
-  const video = listing.media.find((m) => m.mediaType === "VIDEO");
+  const isOwner = currentUser?.id === listing.sellerId;
+  const gameCfg = getGameConfig(listing.game);
   const sellerName =
-    listing.seller.profile?.displayName ??
-    listing.seller.profile?.username ??
-    "Seller";
+    listing.seller.profile?.displayName ?? listing.seller.profile?.username ?? "Seller";
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <Link
-        href="/marketplace"
+        href={isOwner ? "/dashboard" : "/marketplace"}
         className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Marketplace
+        {isOwner ? "Back to Dashboard" : "Back to Marketplace"}
       </Link>
 
       <div className="grid gap-8 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          {video && (
-            <div className="overflow-hidden rounded-xl border bg-black">
-              <video
-                src={video.publicUrl}
-                controls
-                className="max-h-96 w-full"
-              />
-            </div>
-          )}
-
-          {images.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {images.map((img, idx) => (
-                <a
-                  key={img.id}
-                  href={img.publicUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`overflow-hidden rounded-xl border bg-muted ${
-                    idx === 0 && images.length % 2 === 1 ? "sm:col-span-2" : ""
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={img.publicUrl}
-                    alt={`${listing.title} photo ${idx + 1}`}
-                    className="h-64 w-full object-cover transition-transform hover:scale-105"
-                  />
-                </a>
-              ))}
-            </div>
-          ) : (
-            !video && (
-              <div className="flex h-56 items-center justify-center rounded-xl border bg-muted text-sm text-muted-foreground">
-                No photos or video uploaded for this listing.
-              </div>
-            )
-          )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Other Info &amp; Account Details</CardTitle>
-            </CardHeader>
-            <CardContent className="whitespace-pre-wrap text-sm leading-relaxed">
-              {listing.description}
-            </CardContent>
-          </Card>
-        </div>
+        <ListingMediaGallery
+          title={listing.title}
+          description={listing.description}
+          media={listing.media}
+        />
 
         <div className="space-y-6">
           <Card>
             <CardHeader>
               <div className="flex flex-wrap gap-2">
+                <Badge>{gameCfg.label}</Badge>
                 <Badge variant="secondary">{listing.category.name}</Badge>
-                <Badge
-                  variant={listing.status === "ACTIVE" ? "default" : "outline"}
-                >
+                <Badge variant={listing.status === "ACTIVE" ? "default" : "outline"}>
                   {listing.status}
                 </Badge>
+                {isOwner && <Badge variant="outline">Your Listing</Badge>}
               </div>
               <CardTitle className="pt-2 text-2xl">{listing.title}</CardTitle>
               <p className="text-2xl font-bold text-primary">
@@ -117,61 +65,45 @@ async function ListingDetailContent({
                 <div className="flex items-center justify-between border-b pb-2">
                   <dt className="flex items-center gap-1.5 text-muted-foreground">
                     <Sparkles className="h-4 w-4" />
-                    Number of Skins
+                    {gameCfg.itemCountLabel}
                   </dt>
                   <dd className="font-medium">
-                    {listing.skinsCount !== null ? listing.skinsCount : "—"}
+                    {listing.skinsCount !== null ? listing.skinsCount : "-"}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between border-b pb-2">
-                  <dt className="text-muted-foreground">Collector Level</dt>
-                  <dd className="font-medium">
-                    {listing.collectorLevel ?? "—"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between border-b pb-2">
-                  <dt className="flex items-center gap-1.5 text-muted-foreground">
-                    <Trophy className="h-4 w-4" />
-                    Highest Rank
-                  </dt>
-                  <dd className="font-medium">{listing.highestRank ?? "—"}</dd>
+                  <dt className="text-muted-foreground">{gameCfg.tierLabel}</dt>
+                  <dd className="font-medium">{listing.collectorLevel ?? "-"}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="flex items-center gap-1.5 text-muted-foreground">
-                    <ShieldCheck className="h-4 w-4" />
-                    Midman Preference
+                    <Trophy className="h-4 w-4" />
+                    {gameCfg.rankLabel}
                   </dt>
-                  <dd className="text-right font-medium">
-                    {listing.midmanPreference ?? "Verified Midman"}
-                  </dd>
+                  <dd className="font-medium">{listing.highestRank ?? "-"}</dd>
                 </div>
               </dl>
 
-              <div className="space-y-2 pt-2">
-                {listing.status === "ACTIVE" && (
-                  <form action={startConversationAction.bind(null, listing.id)}>
-                    <Button className="w-full gap-2" type="submit">
-                      <MessageSquare className="h-4 w-4" />
-                      Message Seller / Request Purchase
-                    </Button>
-                  </form>
-                )}
-                <Link href="/midmen" className="block">
-                  <Button className="w-full" variant="outline">
-                    View Verified Midmen
-                  </Button>
-                </Link>
-                <ReportListingButton listingId={listing.id} />
-              </div>
+              <ListingActionsPanel
+                listingId={listing.id}
+                status={listing.status}
+                createdAt={listing.createdAt}
+                isOwner={isOwner}
+              />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <User className="h-4 w-4" />
-                Seller
-              </CardTitle>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <User className="h-4 w-4" />
+                  Seller
+                </CardTitle>
+                <Badge variant="secondary" className="text-xs">
+                  {listing.seller._count.sellerTransactions} verified sold
+                </Badge>
+              </div>
               <CardDescription>{sellerName}</CardDescription>
             </CardHeader>
             {listing.seller.profile?.bio && (
@@ -186,11 +118,7 @@ async function ListingDetailContent({
   );
 }
 
-export default function ListingDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense
       fallback={
