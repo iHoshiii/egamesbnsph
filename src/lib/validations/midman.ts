@@ -22,18 +22,24 @@ export const updateMidmanFeeTiersSchema = z.object({
     .max(10, "Maximum of 10 pricing tiers."),
 });
 
-export const paymentMethodItemSchema = z.object({
-  methodName: z.string().trim().min(2, "Enter payment method name.").max(60),
-  accountName: z.string().trim().min(2, "Enter account name.").max(100),
-  accountNumberMasked: z.string().trim().min(4, "Enter account number.").max(60),
-  qrCodeUrl: z.string().url().nullable().optional(),
-});
+export const paymentMethodItemSchema = z
+  .object({
+    methodName: z.string().trim().min(2, "Enter payment type (e.g. GCash, MariBank, GoTyme).").max(60),
+    accountName: z.string().trim().max(100).optional().default(""),
+    accountNumberMasked: z.string().trim().max(120).optional().default(""),
+    qrCodeUrl: z.string().url().nullable().optional(),
+    isActive: z.boolean().optional().default(true),
+  })
+  .refine(
+    (m) => Boolean(m.qrCodeUrl) || m.accountNumberMasked.trim().length >= 3,
+    { message: "Upload a QR photo or enter a manual payment value/number." },
+  );
 
 export const updateMidmanPaymentMethodsSchema = z.object({
   methods: z
     .array(paymentMethodItemSchema)
-    .min(1, "Add at least one payment method.")
-    .max(8, "Maximum of 8 payment methods."),
+    .min(1, "Add at least one payment detail.")
+    .max(12, "Maximum of 12 payment details."),
 });
 
 export const updateMidmanGamesSchema = z.object({

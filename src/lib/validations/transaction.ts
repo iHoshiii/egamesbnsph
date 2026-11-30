@@ -20,7 +20,7 @@ export const submitPaymentSchema = z.object({
   purpose: z.enum(["ESCROW", "SELLER_FEE"]).default("ESCROW"),
   paymentMethodLabel: z.string().trim().min(1, "Select a payment method.").max(120),
   amountPesos: z.number().min(1).max(600000),
-  referenceNumber: z.string().trim().min(3).max(120),
+  referenceNumber: z.string().trim().max(120).optional().default(""),
   storagePath: z.string().min(1),
   mimeType: z.enum(ALLOWED_RECEIPT_TYPES),
   fileSizeBytes: z.number().int().positive().max(MAX_RECEIPT_BYTES),

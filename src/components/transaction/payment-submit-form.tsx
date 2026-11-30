@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PaymentMethodViewer, type PaymentMethodItem } from "./payment-method-viewer";
+import { ReceiptFilePicker } from "./receipt-file-picker";
 
 export type { PaymentMethodItem };
 
@@ -112,15 +113,12 @@ export function PaymentSubmitForm({
               <Input type="number" step="0.01" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} required />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Reference No.</Label>
-              <Input value={refNo} onChange={(e) => setRefNo(e.target.value)} placeholder="e.g. GCash Ref" required />
+              <Label className="text-xs">Reference No. (optional)</Label>
+              <Input value={refNo} onChange={(e) => setRefNo(e.target.value)} placeholder="Optional" />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <Label className="text-xs">Upload Receipt for Midman Check (max 5 MB)</Label>
-            <Input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
-          </div>
+          <ReceiptFilePicker file={file} onChange={setFile} />
 
           <Button type="submit" className="w-full gap-1.5" disabled={busy}>
             <Upload className="h-4 w-4" />

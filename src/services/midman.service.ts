@@ -42,7 +42,7 @@ export async function getMidmanProfileByUserId(userId: string) {
     where: { userId },
     include: {
       feeTiers: { orderBy: { sortOrder: "asc" } },
-      paymentMethods: { where: { isActive: true } },
+      paymentMethods: true,
     },
   });
 }
@@ -103,7 +103,7 @@ export async function updateMidmanPaymentMethods(
         accountName: m.accountName,
         accountNumberMasked: m.accountNumberMasked,
         qrCodeUrl: m.qrCodeUrl ?? null,
-        isActive: true,
+        isActive: m.isActive ?? true,
       })),
     }),
   ]);

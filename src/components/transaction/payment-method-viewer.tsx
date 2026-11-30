@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, QrCode } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { formatPaymentMethodLabels, sortPaymentMethods } from "@/lib/utils/midman-fee";
+import { getPaymentDisplayText } from "@/lib/constants/payment-brands";
+import { PaymentBrandLogo } from "./payment-brand-logo";
 
 export interface PaymentMethodItem {
   id: string;
@@ -12,6 +15,7 @@ export interface PaymentMethodItem {
   accountName: string;
   accountNumberMasked: string;
   qrCodeUrl: string | null;
+  isActive?: boolean;
 }
 
 interface PaymentMethodViewerProps {
@@ -26,13 +30,15 @@ export function PaymentMethodViewer({
   onSelect,
 }: PaymentMethodViewerProps) {
   const [copied, setCopied] = useState(false);
-  const selected = methods.find((m) => m.id === selectedId) ?? null;
+  const sorted = sortPaymentMethods(methods);
+  const labels = formatPaymentMethodLabels(sorted);
+  const selected = sorted.find((m) => m.id === selectedId && m.isActive !== false) ?? null;
   const qrImage = selected?.qrCodeUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={selected.qrCodeUrl}
       alt={`${selected.methodName} QR code`}
-      className="h-44 w-44 rounded-lg bg-white object-contain p-2 shadow-xs"
+      className="h-64 w-64 rounded-xl bg-white object-contain p-2.5 shadow-xs"
     />
   ) : null;
 
@@ -51,19 +57,25 @@ export function PaymentMethodViewer({
     <div className="space-y-2.5">
       <Label className="text-xs">Choose Payment Method</Label>
       <div className="flex flex-wrap gap-1.5">
-        {methods.map((pm) => {
+        {sorted.map((pm) => {
           const active = pm.id === selectedId;
+          const label = labels.get(pm.id) ?? pm.methodName;
+          const displayText = getPaymentDisplayText(label, pm.methodName);
+          const unavailable = pm.isActive === false;
           return (
             <Button
               key={pm.id}
               type="button"
               size="sm"
+              disabled={unavailable}
+              aria-label={unavailable ? `${label} (Unavailable)` : label}
               variant={active ? "default" : "outline"}
-              onClick={() => onSelect(pm.id)}
+              onClick={() => !unavailable && onSelect(pm.id)}
               className="gap-1.5 text-xs"
             >
-              <QrCode className="h-3.5 w-3.5" />
-              {pm.methodName}
+              <PaymentBrandLogo methodName={pm.methodName} size="sm" />
+              {displayText}
+              {unavailable && <span className="text-[10px] text-destructive">(Unavailable)</span>}
             </Button>
           );
         })}
@@ -71,39 +83,39 @@ export function PaymentMethodViewer({
 
       {selected && (
         <div className="space-y-2.5 rounded-lg border border-cta/50 bg-muted/30 p-3 text-xs">
-          {qrImage ? (
+          {qrImage && (
             <div className="flex flex-col items-center gap-1.5">
               {qrImage}
-              <span className="text-[11px] text-muted-foreground">
-                Scan {selected.methodName} QR or use the manual number below
-              </span>
+              {selected.accountNumberMasked && (
+                <span className="text-[11px] text-muted-foreground">
+                  Scan {labels.get(selected.id)} or use the manual number below
+                </span>
+              )}
             </div>
-          ) : (
-            <p className="text-[11px] text-muted-foreground">
-              No QR code uploaded for {selected.methodName}. Send manually using the number below.
-            </p>
           )}
 
-          <div className="flex items-center justify-between gap-2 rounded-md border bg-card px-2.5 py-2">
-            <div className="min-w-0">
-              <p className="font-semibold text-foreground">
-                {selected.methodName} · {selected.accountName}
-              </p>
-              <p className="font-mono text-xs text-muted-foreground">
-                {selected.accountNumberMasked}
-              </p>
+          {selected.accountNumberMasked && (
+            <div className="flex items-center justify-between gap-2 rounded-md border bg-card px-2.5 py-2">
+              <div className="min-w-0">
+                <p className="font-semibold text-foreground">
+                  {labels.get(selected.id)}{selected.accountName ? ` · ${selected.accountName}` : ""}
+                </p>
+                <p className="font-mono text-xs text-muted-foreground">
+                  {selected.accountNumberMasked}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 shrink-0 gap-1 px-2 text-xs"
+                onClick={() => handleCopy(selected.accountNumberMasked)}
+              >
+                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 shrink-0 gap-1 px-2 text-xs"
-              onClick={() => handleCopy(selected.accountNumberMasked)}
-            >
-              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-              {copied ? "Copied" : "Copy"}
-            </Button>
-          </div>
+          )}
         </div>
       )}
     </div>

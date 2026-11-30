@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, ExternalLink, X } from "lucide-react";
+import { Check, Eye, X } from "lucide-react";
 import { verifyPaymentAction } from "@/app/actions/transaction";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
 export interface PaymentItem {
@@ -30,6 +31,13 @@ export function PaymentRecordCard({
 }) {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+
+  const isPdf = Boolean(payment.signedReceiptUrl?.split("?")[0]?.toLowerCase().endsWith(".pdf"));
+  const receiptImg = payment.signedReceiptUrl && !isPdf ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={payment.signedReceiptUrl} alt="Payment receipt" className="max-h-[75vh] w-full rounded-lg bg-black/40 object-contain" />
+  ) : null;
 
   async function handleVerify(decision: "VERIFIED" | "REJECTED") {
     setBusy(true);
@@ -49,9 +57,9 @@ export function PaymentRecordCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <span className="font-semibold">{formatPhpFromCentavos(payment.amountCentavos)}</span>
-          <Badge variant="outline" className="text-[10px]">
-            {payment.purpose === "SELLER_FEE" ? "Seller Fee" : "Escrow"}
-          </Badge>
+          {payment.purpose === "SELLER_FEE" && (
+            <Badge variant="outline" className="text-[10px]">Seller Fee</Badge>
+          )}
         </div>
         <Badge variant={payment.status === "VERIFIED" ? "default" : "secondary"}>
           {payment.status}
@@ -60,11 +68,33 @@ export function PaymentRecordCard({
       {payment.paymentMethodLabel && (
         <p className="text-muted-foreground">Method: {payment.paymentMethodLabel}</p>
       )}
-      <p className="text-muted-foreground">Ref: {payment.referenceNumber ?? "None"}</p>
+      {payment.referenceNumber && (
+        <p className="text-muted-foreground">Ref: {payment.referenceNumber}</p>
+      )}
       {payment.signedReceiptUrl && (
-        <a href={payment.signedReceiptUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-          View Private Receipt <ExternalLink className="h-3 w-3" />
-        </a>
+        <>
+          <button
+            type="button"
+            onClick={() => setReceiptOpen(true)}
+            className="inline-flex items-center gap-1 font-medium text-cta hover:underline"
+          >
+            <Eye className="h-3.5 w-3.5" />View Private Receipt
+          </button>
+          <Dialog open={receiptOpen} onOpenChange={setReceiptOpen}>
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle className="text-base">
+                  Payment Receipt ({formatPhpFromCentavos(payment.amountCentavos)})
+                </DialogTitle>
+              </DialogHeader>
+              {isPdf ? (
+                <iframe src={payment.signedReceiptUrl} title="Payment receipt" className="h-[70vh] w-full rounded-lg border bg-white" />
+              ) : (
+                receiptImg
+              )}
+            </DialogContent>
+          </Dialog>
+        </>
       )}
       {isMidman && payment.status === "SUBMITTED" && (
         <div className="space-y-2 border-t pt-2">

@@ -69,6 +69,7 @@ async function DashboardContent() {
                 accountName: pm.accountName,
                 accountNumberMasked: pm.accountNumberMasked,
                 qrCodeUrl: pm.qrCodeUrl,
+                isActive: pm.isActive,
               }))}
             />
           </div>

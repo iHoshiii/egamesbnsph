@@ -1,6 +1,6 @@
 "use client";
 
-import { Wallet } from "lucide-react";
+import { Info } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import {
   calculatePaymentBreakdown,
@@ -51,26 +51,39 @@ export function PaymentPanel(props: PaymentPanelProps) {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Wallet className="h-4 w-4" />Manual Payment
+          <Info className="h-4 w-4" />Informations
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        <div className="space-y-1 rounded-lg bg-muted/40 p-3 text-xs">
-          <p className="font-medium text-foreground">
-            {formatFeePayerLabel(props.feePayer, props.sellerFeeMode)}
-          </p>
-          <p className="text-muted-foreground">
-            Buyer pays: <strong className="text-foreground">{formatPhpFromCentavos(breakdown.buyerTotalCentavos)}</strong>
-          </p>
+        <div className="space-y-1.5 rounded-lg bg-muted/40 p-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Amount of the Transaction:</span>
+            <strong className="text-foreground">{formatPhpFromCentavos(breakdown.itemPriceCentavos)}</strong>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Midman Fee:</span>
+            <strong className="text-foreground">{formatPhpFromCentavos(breakdown.midmanFeeCentavos)}</strong>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Who will pay the Fee:</span>
+            <strong className="text-right text-foreground">
+              {formatFeePayerLabel(props.feePayer, props.sellerFeeMode)}
+            </strong>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t pt-1.5">
+            <span className="text-muted-foreground">Buyer pays:</span>
+            <strong className="text-foreground">{formatPhpFromCentavos(breakdown.buyerTotalCentavos)}</strong>
+          </div>
           {breakdown.sellerFeeDueCentavos > 0 && (
-            <p className="text-muted-foreground">
-              Seller pays fee: <strong className="text-foreground">{formatPhpFromCentavos(breakdown.sellerFeeDueCentavos)}</strong>
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Seller pays fee:</span>
+              <strong className="text-foreground">{formatPhpFromCentavos(breakdown.sellerFeeDueCentavos)}</strong>
+            </div>
           )}
-          <p className="text-muted-foreground">
-            Seller receives: <strong className="text-foreground">{formatPhpFromCentavos(breakdown.sellerPayoutCentavos)}</strong>
-            {props.feePayer === "SELLER" && props.sellerFeeMode === "DEDUCT_FROM_PAYMENT" && " (fee deducted by midman)"}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Seller receives:</span>
+            <strong className="text-foreground">{formatPhpFromCentavos(breakdown.sellerPayoutCentavos)}</strong>
+          </div>
         </div>
 
         {props.payments.map((p) => (
