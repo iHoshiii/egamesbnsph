@@ -112,15 +112,15 @@ export function ProposalReviewDialog({
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Buyer</span>
               <span className="flex items-center gap-1.5 font-medium text-foreground">
-                {proposal.buyerName}
                 {proposal.buyerId === currentUserId && <Badge className="text-[10px]">You</Badge>}
+                {proposal.buyerName}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Seller</span>
               <span className="flex items-center gap-1.5 font-medium text-foreground">
-                {proposal.sellerName}
                 {proposal.sellerId === currentUserId && <Badge className="text-[10px]">You</Badge>}
+                {proposal.sellerName}
               </span>
             </div>
           </div>

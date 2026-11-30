@@ -27,7 +27,7 @@ export async function GET(
     where: { conversationId },
     orderBy: { createdAt: "desc" },
     include: {
-      transaction: { select: { id: true } },
+      transaction: { select: { id: true, status: true } },
       midmanProfile: { select: { displayName: true, feeDescription: true } },
       buyer: { select: { profile: { select: { displayName: true, username: true } } } },
       seller: { select: { profile: { select: { displayName: true, username: true } } } },
@@ -54,7 +54,10 @@ export async function GET(
             buyerAccepted: Boolean(latest.buyerAcceptedAt),
             sellerAccepted: Boolean(latest.sellerAcceptedAt),
             proposedById: latest.proposedById,
-            transactionId: latest.transaction?.id ?? null,
+            transactionId:
+              latest.transaction && !["CANCELLED", "COMPLETED"].includes(latest.transaction.status)
+                ? latest.transaction.id
+                : null,
           }
         : null,
     },

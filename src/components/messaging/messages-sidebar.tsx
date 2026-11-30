@@ -79,7 +79,7 @@ export function MessagesSidebar({
             Unread
             {totalUnread > 0 && (
               <span className="rounded-full bg-destructive px-1.5 text-[10px] font-bold text-white">
-                {totalUnread > 99 ? "99+" : totalUnread}
+                {totalUnread >= 99 ? "99+" : totalUnread}
               </span>
             )}
           </button>

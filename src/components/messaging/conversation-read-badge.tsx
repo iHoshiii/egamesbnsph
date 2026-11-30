@@ -31,7 +31,7 @@ export function ConversationReadBadge({ conv }: { conv: ConversationListItem }) 
         className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-white"
         title={`${conv.unreadCount} unread message${conv.unreadCount === 1 ? "" : "s"}`}
       >
-        {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
+        {conv.unreadCount >= 99 ? "99+" : conv.unreadCount}
       </span>
     );
   }

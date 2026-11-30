@@ -43,15 +43,19 @@ async function fetchLatestProposal(conversationId: string): Promise<ActivePropos
 
 export function useMidmanProposal(
   conversationId: string,
-  initialProposal: ActiveProposalView | null,
+  ssrProposal: ActiveProposalView | null | undefined,
+  fallbackProposal?: ActiveProposalView | null,
 ) {
   const queryClient = useQueryClient();
 
   const { data: latestProposal } = useQuery({
     queryKey: queryKeys.proposal(conversationId),
     queryFn: () => fetchLatestProposal(conversationId),
-    initialData: initialProposal,
-    staleTime: 60_000,
+    initialData: ssrProposal,
+    placeholderData: fallbackProposal ?? undefined,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {

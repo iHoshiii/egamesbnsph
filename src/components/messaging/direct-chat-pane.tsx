@@ -43,7 +43,8 @@ export function DirectChatPane({
 
   const { latestProposal, busy, propose, respond } = useMidmanProposal(
     conversation.id,
-    initialCache?.latestProposal ?? chatData?.latestProposal ?? null,
+    initialCache ? (initialCache.latestProposal ?? null) : undefined,
+    chatData?.latestProposal ?? null,
   );
 
   const isBuyer = chatData?.isBuyer ?? true;
@@ -66,6 +67,7 @@ export function DirectChatPane({
     }
   }
 
+  const acceptedTxId = latestProposal?.status === "ACCEPTED" ? latestProposal.transactionId : null;
   const pendingProposal = latestProposal?.status === "PENDING" ? latestProposal : null;
   const dialogPrice = pendingProposal?.agreedPriceCentavos ?? listingPrice;
   const dialogRole: "BUYER" | "SELLER" = pendingProposal
@@ -132,6 +134,7 @@ export function DirectChatPane({
         conversationId={conversation.id}
         currentUserId={currentUserId}
         initialCache={initialCache}
+        lockedRedirect={acceptedTxId ? { href: `/transactions/${acceptedTxId}`, label: "Go to Transaction Room" } : null}
         className="min-h-0 flex-1 rounded-none border-0"
       />
 

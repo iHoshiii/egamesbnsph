@@ -1,8 +1,9 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { createTransactionFromProposal } from "@/services/transaction.service";
-import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { calculateMidmanFeeCentavos } from "@/lib/utils/midman-fee";
+import { buildProposalChatMessage } from "@/lib/utils/transaction-messages";
+
+export { respondToProposal } from "./proposal-response.service";
 
 export interface ProposeMidmanInput {
   conversationId: string;
@@ -19,7 +20,18 @@ export async function proposeMidman(input: ProposeMidmanInput) {
     where: { id: conversationId },
     include: {
       listing: { select: { id: true, sellerId: true, status: true } },
-      members: { select: { userId: true } },
+      members: {
+        select: {
+          userId: true,
+          user: { select: { profile: { select: { displayName: true, username: true } } } },
+        },
+      },
+      proposals: {
+        where: { status: "PENDING" },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        include: { midmanProfile: { select: { displayName: true } } },
+      },
     },
   });
 
@@ -49,7 +61,27 @@ export async function proposeMidman(input: ProposeMidmanInput) {
   const now = new Date();
   const isBuyerProposing = proposerRole === "BUYER";
 
-  const proposalMsg = `Proposed midman ${midman.displayName} for ${formatPhpFromCentavos(agreedPriceCentavos)} (Fee: ${formatPhpFromCentavos(midmanFeeCentavos)}). Click Check above to verify roles and respond.`;
+  const proposerMember = conversation.members.find((m) => m.userId === proposedById);
+  const proposerName =
+    proposerMember?.user.profile?.displayName ?? proposerMember?.user.profile?.username ?? "User";
+  const prevPending = conversation.proposals[0] ?? null;
+  const proposalMsg = buildProposalChatMessage({
+    proposerName,
+    proposerRole,
+    midmanProfileId,
+    midmanName: midman.displayName,
+    agreedPriceCentavos,
+    midmanFeeCentavos,
+    buyerId,
+    previous: prevPending
+      ? {
+          midmanProfileId: prevPending.midmanProfileId,
+          midmanName: prevPending.midmanProfile.displayName,
+          agreedPriceCentavos: prevPending.agreedPriceCentavos,
+          buyerId: prevPending.buyerId,
+        }
+      : null,
+  });
 
   return prisma.$transaction(async (tx) => {
     await tx.transactionProposal.updateMany({
@@ -81,69 +113,4 @@ export async function proposeMidman(input: ProposeMidmanInput) {
     await tx.conversation.update({ where: { id: conversationId }, data: { updatedAt: now } });
     return created;
   });
-}
-
-export async function respondToProposal(
-  proposalId: string,
-  userId: string,
-  decision: "ACCEPT" | "REJECT",
-) {
-  const proposal = await prisma.transactionProposal.findUnique({
-    where: { id: proposalId },
-    include: {
-      listing: { select: { status: true } },
-      midmanProfile: { select: { verificationStatus: true } },
-    },
-  });
-
-  if (!proposal) throw new Error("Midman proposal not found.");
-  if (proposal.status !== "PENDING") throw new Error("This proposal is no longer pending.");
-
-  const isBuyer = proposal.buyerId === userId;
-  const isSeller = proposal.sellerId === userId;
-  if (!isBuyer && !isSeller) {
-    throw new Error("Only the buyer or seller can respond to this proposal.");
-  }
-
-  if (decision === "REJECT") {
-    const [declined] = await prisma.$transaction([
-      prisma.transactionProposal.update({ where: { id: proposalId }, data: { status: "REJECTED" } }),
-      prisma.message.create({ data: { conversationId: proposal.conversationId, senderId: userId, body: "Declined the midman proposal." } }),
-      prisma.conversation.update({ where: { id: proposal.conversationId }, data: { updatedAt: new Date() } }),
-    ]);
-    return declined;
-  }
-
-  if (proposal.listing.status !== "ACTIVE") {
-    await prisma.transactionProposal.update({ where: { id: proposalId }, data: { status: "EXPIRED" } });
-    throw new Error("This listing is no longer available.");
-  }
-  if (proposal.midmanProfile.verificationStatus !== "VERIFIED") {
-    throw new Error("Selected midman is no longer verified.");
-  }
-
-  const now = new Date();
-  const buyerAcceptedAt = isBuyer ? (proposal.buyerAcceptedAt ?? now) : proposal.buyerAcceptedAt;
-  const sellerAcceptedAt = isSeller ? (proposal.sellerAcceptedAt ?? now) : proposal.sellerAcceptedAt;
-  const bothAccepted = Boolean(buyerAcceptedAt && sellerAcceptedAt);
-
-  const updated = await prisma.transactionProposal.update({
-    where: { id: proposalId },
-    data: { buyerAcceptedAt, sellerAcceptedAt, status: bothAccepted ? "ACCEPTED" : "PENDING" },
-  });
-
-  if (bothAccepted) {
-    try {
-      await createTransactionFromProposal(updated.id);
-      await prisma.$transaction([
-        prisma.message.create({ data: { conversationId: proposal.conversationId, senderId: userId, body: "Accepted the midman proposal. Transaction room is ready." } }),
-        prisma.conversation.update({ where: { id: proposal.conversationId }, data: { updatedAt: new Date() } }),
-      ]);
-    } catch (err) {
-      await prisma.transactionProposal.update({ where: { id: proposalId }, data: { status: "EXPIRED" } });
-      throw err;
-    }
-  }
-
-  return updated;
 }

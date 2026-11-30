@@ -22,6 +22,9 @@ export function attachSharedUnreadRealtime(userId: string, queryClient: QueryCli
   let active = true;
   let channel: RealtimeChannel | null = null;
   const supabase = createClient();
+  const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.access_token) supabase.realtime.setAuth(session.access_token);
+  });
 
   void (async () => {
     const { data } = await supabase.auth.getSession();
@@ -48,7 +51,8 @@ export function attachSharedUnreadRealtime(userId: string, queryClient: QueryCli
         if (row.sender_id === userId) return;
         void queryClient.invalidateQueries({ queryKey: queryKeys.conversations(userId) });
         void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
-        if (row.conversation_id !== getActiveConversationId()) {
+        const hidden = typeof document !== "undefined" && document.visibilityState !== "visible";
+        if (hidden || row.conversation_id !== getActiveConversationId()) {
           void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
         }
       })
@@ -80,13 +84,50 @@ export function attachSharedUnreadRealtime(userId: string, queryClient: QueryCli
           toast.info("Your midman proposal was declined.");
         }
       })
-      .subscribe();
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "transactions" }, (payload) => {
+        const row = payload.new as { buyer_id?: string; seller_id?: string };
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
+        if (row.buyer_id !== userId && row.seller_id !== userId) {
+          toast.info("New midman transaction assigned. Open Transactions to accept or decline.");
+        }
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "transactions" }, (payload) => {
+        const row = payload.new as { status?: string; buyer_id?: string; seller_id?: string };
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
+        if (row.status === "CANCELLED" && (row.buyer_id === userId || row.seller_id === userId)) {
+          toast.error("The midman declined this transaction. Go back to your chat to choose another midman.");
+          void queryClient.invalidateQueries({ queryKey: queryKeys.conversations(userId) });
+        }
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "payments" }, (payload) => {
+        const row = payload.new as { payer_id?: string; transaction_id?: string };
+        if (row.transaction_id) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.transaction(row.transaction_id) });
+        }
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
+        if (row.payer_id && row.payer_id !== userId) {
+          toast.info("Payment receipt uploaded. Open Transactions to verify.");
+        }
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "transactions" }, () => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
+        }
+      });
   })();
 
   sharedRealtime.set(userId, {
     refs: 1,
     cleanup: () => {
       active = false;
+      authSub.subscription.unsubscribe();
       if (channel) void supabase.removeChannel(channel);
     },
   });

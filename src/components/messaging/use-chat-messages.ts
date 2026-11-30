@@ -38,7 +38,7 @@ export function useChatMessages(
   const incomingRef = useRef(onIncomingSender);
   const localReadRef = useRef(onLocalRead);
 
-  const { data, isPending, isFetching } = useQuery({
+  const { data, isPending, isFetching, isFetchedAfterMount } = useQuery({
     queryKey: queryKeys.chat(conversationId),
     queryFn: () => fetchChatRoom(conversationId),
     initialData: initialCache
@@ -46,7 +46,10 @@ export function useChatMessages(
       : initialMessages
         ? () => ({ messages: initialMessages, readByUser: extractInitialReads(participants), participants })
         : undefined,
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   const resolvedParticipants = data?.participants ?? participants;
@@ -82,17 +85,31 @@ export function useChatMessages(
     clearListUnreadCache(queryClient, currentUserId, conversationId);
 
     const syncRead = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      clearListUnreadCache(queryClient, currentUserId, conversationId);
       const { lastReadAt, counts } = await postMarkRead(conversationId);
       if (!active) return;
+      clearListUnreadCache(queryClient, currentUserId, conversationId);
       if (counts) queryClient.setQueryData(queryKeys.unreadMessages(currentUserId), counts);
       if (lastReadAt) localReadRef.current?.(lastReadAt);
     };
     void syncRead();
 
+    const handleVisible = () => {
+      if (document.visibilityState === "visible") {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationId) });
+        void syncRead();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisible);
+
     const unsubscribe = subscribeChatRoomDb({
       conversationId,
       currentUserId,
       getParticipantName: (uid) => getParticipantLabel(participantsRef.current, uid),
+      onSubscribed: () => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationId) });
+      },
       onMessage: (incoming) => {
         queryClient.setQueryData<ChatRoomCache>(queryKeys.chat(conversationId), (old) => {
           const base = old ?? { messages: [], readByUser: {} };
@@ -108,6 +125,7 @@ export function useChatMessages(
 
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", handleVisible);
       if (getActiveConversationId() === conversationId) setActiveConversationId(null);
       unsubscribe();
     };
@@ -119,7 +137,7 @@ export function useChatMessages(
     readByUser: data?.readByUser ?? {},
     participants: resolvedParticipants,
     isLoading: isPending && !data,
-    isSyncing: isFetching && messages.length > 0,
+    isSyncing: isFetching && !isFetchedAfterMount && messages.length > 0,
     sendMessage,
     applyReadUpdate,
   };

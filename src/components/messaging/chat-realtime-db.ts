@@ -20,10 +20,14 @@ export function subscribeChatRoomDb(options: {
   getParticipantName: (userId: string) => string;
   onMessage: (message: ChatMessageItem) => void;
   onMemberRead: (userId: string, lastReadAt: string) => void;
+  onSubscribed?: () => void;
 }): () => void {
   let active = true;
   let channel: RealtimeChannel | null = null;
   const supabase = createClient();
+  const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.access_token) supabase.realtime.setAuth(session.access_token);
+  });
 
   void (async () => {
     const { data } = await supabase.auth.getSession();
@@ -68,11 +72,14 @@ export function subscribeChatRoomDb(options: {
           }
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") options.onSubscribed?.();
+      });
   })();
 
   return () => {
     active = false;
+    authSub.subscription.unsubscribe();
     if (channel) void supabase.removeChannel(channel);
   };
 }

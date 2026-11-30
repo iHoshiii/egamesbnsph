@@ -63,7 +63,10 @@ export async function getInitialChatCache(
           buyerAccepted: Boolean(latest.buyerAcceptedAt),
           sellerAccepted: Boolean(latest.sellerAcceptedAt),
           proposedById: latest.proposedById,
-          transactionId: latest.transaction?.id ?? null,
+          transactionId:
+            latest.transaction && !["CANCELLED", "COMPLETED"].includes(latest.transaction.status)
+              ? latest.transaction.id
+              : null,
         }
       : null,
   };
