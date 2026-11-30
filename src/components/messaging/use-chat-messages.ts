@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import {
   getActiveConversationId,
@@ -11,46 +11,62 @@ import {
 } from "./chat-sync";
 import {
   applyReadTimestamp,
+  clearListUnreadCache,
   extractInitialReads,
   fetchChatRoom,
-  mergeConfirmedMessage,
   mergeIncomingMessage,
-  postChatMessage,
   postMarkRead,
   type ChatRoomCache,
 } from "./chat-message-helpers";
+import { writeLocalChatCache } from "./chat-local-cache";
 import { getParticipantLabel, subscribeChatRoomDb } from "./chat-realtime-db";
+import { useSendChatMessage } from "./use-send-chat-message";
 
 export type { ChatMessageItem, ChatParticipant };
 
 export function useChatMessages(
   conversationId: string,
   currentUserId: string,
-  initialMessages: ChatMessageItem[],
-  participants: Record<string, ChatParticipant>,
+  initialMessages?: ChatMessageItem[],
+  participants: Record<string, ChatParticipant> = {},
   onIncomingSender?: (userId: string) => void,
   onLocalRead?: (lastReadAt: string) => void,
+  initialCache?: ChatRoomCache | null,
 ) {
   const queryClient = useQueryClient();
   const participantsRef = useRef(participants);
   const incomingRef = useRef(onIncomingSender);
   const localReadRef = useRef(onLocalRead);
 
-  useEffect(() => {
-    participantsRef.current = participants;
-    incomingRef.current = onIncomingSender;
-    localReadRef.current = onLocalRead;
-  }, [participants, onIncomingSender, onLocalRead]);
-
-  const { data } = useQuery({
+  const { data, isPending, isFetching, isFetchedAfterMount } = useQuery({
     queryKey: queryKeys.chat(conversationId),
     queryFn: () => fetchChatRoom(conversationId),
-    initialData: () => ({
-      messages: initialMessages,
-      readByUser: extractInitialReads(participants),
-    }),
-    staleTime: 60_000,
+    initialData: initialCache
+      ? () => initialCache
+      : initialMessages
+        ? () => ({ messages: initialMessages, readByUser: extractInitialReads(participants), participants })
+        : undefined,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
+
+  const resolvedParticipants = data?.participants ?? participants;
+  const sendMessage = useSendChatMessage(conversationId, currentUserId);
+
+  useEffect(() => {
+    participantsRef.current = resolvedParticipants;
+    incomingRef.current = onIncomingSender;
+    localReadRef.current = onLocalRead;
+  }, [resolvedParticipants, onIncomingSender, onLocalRead]);
+
+  // Persist latest messages in browser localStorage so reopening any chat shows old messages in 0ms
+  useEffect(() => {
+    if (data && data.messages.length > 0) {
+      writeLocalChatCache(currentUserId, conversationId, data);
+    }
+  }, [currentUserId, conversationId, data]);
 
   const applyReadUpdate = useCallback(
     (userId: string, lastReadAt: string) => {
@@ -63,70 +79,37 @@ export function useChatMessages(
     [conversationId, queryClient],
   );
 
-  const sendMutation = useMutation({
-    mutationFn: (body: string) => postChatMessage(conversationId, body),
-    onMutate: (body) => {
-      const tempId = `temp-${crypto.randomUUID()}`;
-      queryClient.setQueryData<ChatRoomCache>(queryKeys.chat(conversationId), (old) => {
-        const base = old ?? { messages: [], readByUser: {} };
-        return {
-          ...base,
-          messages: [
-            ...base.messages,
-            { id: tempId, senderId: currentUserId, senderName: "You", body, createdAt: new Date().toISOString(), status: "sending" },
-          ],
-        };
-      });
-      return { tempId };
-    },
-    onSuccess: (confirmed, _body, ctx) => {
-      if (!ctx?.tempId) return;
-      queryClient.setQueryData<ChatRoomCache>(queryKeys.chat(conversationId), (old) => {
-        if (!old) return { messages: [confirmed], readByUser: {} };
-        return { ...old, messages: mergeConfirmedMessage(old.messages, ctx.tempId, confirmed) };
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.conversations(currentUserId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
-    },
-    onError: (_err, _body, ctx) => {
-      if (!ctx?.tempId) return;
-      queryClient.setQueryData<ChatRoomCache>(queryKeys.chat(conversationId), (old) => {
-        if (!old) return old;
-        return { ...old, messages: old.messages.map((m) => (m.id === ctx.tempId ? { ...m, status: "failed" } : m)) };
-      });
-    },
-  });
-
-  const sendMessage = useCallback(
-    async (body: string): Promise<{ error?: string }> => {
-      try {
-        await sendMutation.mutateAsync(body);
-        return {};
-      } catch (err) {
-        return { error: err instanceof Error ? err.message : "Failed to send message." };
-      }
-    },
-    [sendMutation],
-  );
-
   useEffect(() => {
     let active = true;
     setActiveConversationId(conversationId);
+    clearListUnreadCache(queryClient, currentUserId, conversationId);
 
     const syncRead = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      clearListUnreadCache(queryClient, currentUserId, conversationId);
       const { lastReadAt, counts } = await postMarkRead(conversationId);
       if (!active) return;
+      clearListUnreadCache(queryClient, currentUserId, conversationId);
       if (counts) queryClient.setQueryData(queryKeys.unreadMessages(currentUserId), counts);
       if (lastReadAt) localReadRef.current?.(lastReadAt);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.conversations(currentUserId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
     };
     void syncRead();
+
+    const handleVisible = () => {
+      if (document.visibilityState === "visible") {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationId) });
+        void syncRead();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisible);
 
     const unsubscribe = subscribeChatRoomDb({
       conversationId,
       currentUserId,
       getParticipantName: (uid) => getParticipantLabel(participantsRef.current, uid),
+      onSubscribed: () => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationId) });
+      },
       onMessage: (incoming) => {
         queryClient.setQueryData<ChatRoomCache>(queryKeys.chat(conversationId), (old) => {
           const base = old ?? { messages: [], readByUser: {} };
@@ -142,10 +125,20 @@ export function useChatMessages(
 
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", handleVisible);
       if (getActiveConversationId() === conversationId) setActiveConversationId(null);
       unsubscribe();
     };
   }, [conversationId, currentUserId, queryClient, applyReadUpdate]);
 
-  return { messages: data.messages, readByUser: data.readByUser, sendMessage, applyReadUpdate };
+  const messages = data?.messages ?? [];
+  return {
+    messages,
+    readByUser: data?.readByUser ?? {},
+    participants: resolvedParticipants,
+    isLoading: isPending && !data,
+    isSyncing: isFetching && !isFetchedAfterMount && messages.length > 0,
+    sendMessage,
+    applyReadUpdate,
+  };
 }

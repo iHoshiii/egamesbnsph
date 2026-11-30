@@ -1,0 +1,137 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Plus, Save, Settings, Trash2 } from "lucide-react";
+import { updateMidmanPricingAction } from "@/app/actions/midman";
+import type { FeeTierInput } from "@/lib/utils/midman-fee";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface TierRow {
+  minPesos: string;
+  maxPesos: string;
+  feeType: "FLAT" | "PERCENT";
+  value: string;
+}
+
+function toRows(tiers: FeeTierInput[]): TierRow[] {
+  if (tiers.length === 0) {
+    return [{ minPesos: "0", maxPesos: "1000", feeType: "FLAT", value: "50" }];
+  }
+  return tiers.map((t) => ({
+    minPesos: String(t.minAmountCentavos / 100),
+    maxPesos: t.maxAmountCentavos === null ? "" : String(t.maxAmountCentavos / 100),
+    feeType: t.percentBps && t.percentBps > 0 ? "PERCENT" : "FLAT",
+    value:
+      t.percentBps && t.percentBps > 0
+        ? String(t.percentBps / 100)
+        : String((t.flatFeeCentavos ?? 0) / 100),
+  }));
+}
+
+export function MidmanPricingSettings({
+  initialTiers,
+  initialDescription,
+}: {
+  initialTiers: FeeTierInput[];
+  initialDescription: string;
+}) {
+  const [rows, setRows] = useState<TierRow[]>(() => toRows(initialTiers));
+  const [summary, setSummary] = useState(initialDescription);
+  const [saving, setSaving] = useState(false);
+
+  function updateRow(idx: number, patch: Partial<TierRow>) {
+    setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  }
+
+  function addRow() {
+    const last = rows[rows.length - 1];
+    const nextMin = last && last.maxPesos ? String(Number(last.maxPesos) + 1) : "0";
+    setRows((prev) => [...prev, { minPesos: nextMin, maxPesos: "", feeType: "FLAT", value: "100" }]);
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    const tiers = rows.map((r) => ({
+      minPesos: Number(r.minPesos || 0),
+      maxPesos: r.maxPesos.trim() === "" ? null : Number(r.maxPesos),
+      feeType: r.feeType,
+      value: Number(r.value || 0),
+    }));
+    setSaving(true);
+    const res = await updateMidmanPricingAction({ tiers });
+    setSaving(false);
+    if (res.error) { toast.error(res.error); return; }
+    if (res.feeDescription) setSummary(res.feeDescription);
+    toast.success("Midman pricing tiers saved.");
+  }
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Settings className="h-4 w-4 text-cta" />
+          Midman Pricing Settings
+        </CardTitle>
+        <CardDescription>
+          Customize your rates by price range. Buyers and sellers see your calculated fee automatically.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSave} className="space-y-3">
+          <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            Current rate table: <span className="font-medium text-foreground">{summary}</span>
+          </p>
+          <div className="space-y-2">
+            {rows.map((row, idx) => (
+              <div key={idx} className="grid grid-cols-12 items-center gap-2">
+                <Input
+                  type="number" min={0} step="1" value={row.minPesos}
+                  onChange={(e) => updateRow(idx, { minPesos: e.target.value })}
+                  placeholder="Min ₱" aria-label="Min price" className="col-span-3 h-9 text-xs" required
+                />
+                <Input
+                  type="number" min={0} step="1" value={row.maxPesos}
+                  onChange={(e) => updateRow(idx, { maxPesos: e.target.value })}
+                  placeholder="Max ₱ (blank = +)" aria-label="Max price" className="col-span-3 h-9 text-xs"
+                />
+                <select
+                  value={row.feeType}
+                  onChange={(e) => updateRow(idx, { feeType: e.target.value as "FLAT" | "PERCENT" })}
+                  className="col-span-3 h-9 rounded-md border border-input bg-card px-2 text-xs"
+                >
+                  <option value="FLAT">Fixed (₱)</option>
+                  <option value="PERCENT">Percent (%)</option>
+                </select>
+                <Input
+                  type="number" min={0} step="0.01" value={row.value}
+                  onChange={(e) => updateRow(idx, { value: e.target.value })}
+                  placeholder={row.feeType === "PERCENT" ? "%" : "₱"} aria-label="Rate value"
+                  className="col-span-2 h-9 text-xs" required
+                />
+                <Button
+                  type="button" variant="ghost" size="icon"
+                  className="col-span-1 h-9 w-9 text-muted-foreground hover:text-destructive"
+                  disabled={rows.length <= 1}
+                  onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <Button type="button" variant="outline" size="sm" onClick={addRow} disabled={rows.length >= 10} className="gap-1">
+              <Plus className="h-3.5 w-3.5" />Add Tier
+            </Button>
+            <Button type="submit" size="sm" disabled={saving} className="gap-1.5">
+              <Save className="h-3.5 w-3.5" />{saving ? "Saving..." : "Save Pricing"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

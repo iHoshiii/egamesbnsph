@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:checkpoint": "node scripts/db-checkpoint.mjs",
+    "db:checkpoints": "node scripts/db-rollback.mjs --list",
+    "db:rollback": "node scripts/db-rollback.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

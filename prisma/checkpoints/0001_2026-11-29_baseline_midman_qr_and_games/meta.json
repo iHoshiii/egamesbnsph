@@ -1,0 +1,10 @@
+{
+  "id": "0001",
+  "folder": "0001_2026-11-29_baseline_midman_qr_and_games",
+  "label": "baseline_midman_qr_and_games",
+  "createdAt": "2026-11-29T14:51:07.886Z",
+  "previousId": null,
+  "gitBranch": "feat/midman-fee-payer",
+  "gitCommit": "96acdb9",
+  "latestSupabaseSql": "0014_midman_supported_games.sql"
+}

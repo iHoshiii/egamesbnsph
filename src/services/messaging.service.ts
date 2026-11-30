@@ -126,7 +126,7 @@ export async function getConversationDetail(
       proposals: {
         orderBy: { createdAt: "desc" },
         include: {
-          transaction: { select: { id: true } },
+          transaction: { select: { id: true, status: true } },
           midmanProfile: {
             select: {
               id: true,

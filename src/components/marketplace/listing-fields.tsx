@@ -81,11 +81,12 @@ export function ListingFields(props: ListingFieldsProps) {
         <Label htmlFor="pricePesos">Price (PHP)<RequiredMark /></Label>
         <Input
           id="pricePesos"
-          type="number"
-          min={50}
-          step="0.01"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={6}
           value={props.pricePesos}
-          onChange={(e) => props.setPricePesos(e.target.value)}
+          onChange={(e) => props.setPricePesos(e.target.value.replace(/\D/g, ""))}
           placeholder="e.g. 2500"
         />
         <FieldError message={errs.pricePesos} />

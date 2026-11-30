@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getTransactionRoomState } from "@/services/transaction-room-view.service";
+import { getTransactionListItems } from "@/services/transaction-list.service";
 import { markConversationRead } from "@/services/messaging-read.service";
-import { TransactionRoomClient } from "@/components/transaction/transaction-room-client";
+import { TransactionsWorkspace } from "@/components/transaction/transactions-workspace";
 
 async function TransactionRoomContent({
   params,
@@ -14,11 +15,22 @@ async function TransactionRoomContent({
   const user = await getCurrentSessionUser();
   if (!user) redirect(`/login?next=/transactions/${id}`);
 
-  const room = await getTransactionRoomState(id, user.id);
+  const [room, initialItems] = await Promise.all([
+    getTransactionRoomState(id, user.id),
+    getTransactionListItems(user.id),
+  ]);
   if (!room) notFound();
   await markConversationRead(room.conversationId, user.id);
 
-  return <TransactionRoomClient initialData={room} currentUserId={user.id} />;
+  return (
+    <TransactionsWorkspace
+      userId={user.id}
+      initialItems={initialItems}
+      initialSelectedId={room.id}
+      initialActiveRoom={room}
+      openRoomOnMobile
+    />
+  );
 }
 
 export default function TransactionDetailPage({
@@ -27,7 +39,7 @@ export default function TransactionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><div className="h-96 animate-pulse rounded-xl bg-muted" /></div>}>
+    <Suspense fallback={<div className="h-[calc(100vh-4rem)] animate-pulse bg-muted/30" />}>
       <TransactionRoomContent params={params} />
     </Suspense>
   );

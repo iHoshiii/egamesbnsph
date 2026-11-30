@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import {
+  calculateMidmanFeeCentavos,
+  calculatePaymentBreakdown,
+  formatFeeTierSummary,
+  type FeeTierInput,
+} from "./midman-fee";
+
+const SAMPLE_TIERS: FeeTierInput[] = [
+  { minAmountCentavos: 0, maxAmountCentavos: 100000, flatFeeCentavos: 5000, percentBps: null },
+  { minAmountCentavos: 100100, maxAmountCentavos: 500000, flatFeeCentavos: 10000, percentBps: null },
+  { minAmountCentavos: 500100, maxAmountCentavos: null, flatFeeCentavos: null, percentBps: 300 },
+];
+
+describe("midman fee calculator", () => {
+  it("picks the right tier for flat and percentage rates", () => {
+    expect(calculateMidmanFeeCentavos(100000, SAMPLE_TIERS)).toBe(5000);
+    expect(calculateMidmanFeeCentavos(250000, SAMPLE_TIERS)).toBe(10000);
+    expect(calculateMidmanFeeCentavos(1000000, SAMPLE_TIERS)).toBe(30000);
+  });
+
+  it("computes buyer-pays total as item + fee", () => {
+    const res = calculatePaymentBreakdown({
+      itemPriceCentavos: 100000,
+      midmanFeeCentavos: 5000,
+      feePayer: "BUYER",
+    });
+    expect(res.buyerTotalCentavos).toBe(105000);
+    expect(res.sellerFeeDueCentavos).toBe(0);
+    expect(res.sellerPayoutCentavos).toBe(100000);
+  });
+
+  it("computes seller pay-direct vs deduct-from-payment correctly", () => {
+    const direct = calculatePaymentBreakdown({
+      itemPriceCentavos: 100000,
+      midmanFeeCentavos: 5000,
+      feePayer: "SELLER",
+      sellerFeeMode: "PAY_DIRECT",
+    });
+    expect(direct.buyerTotalCentavos).toBe(100000);
+    expect(direct.sellerFeeDueCentavos).toBe(5000);
+    expect(direct.sellerPayoutCentavos).toBe(100000);
+
+    const deduct = calculatePaymentBreakdown({
+      itemPriceCentavos: 100000,
+      midmanFeeCentavos: 5000,
+      feePayer: "SELLER",
+      sellerFeeMode: "DEDUCT_FROM_PAYMENT",
+    });
+    expect(deduct.buyerTotalCentavos).toBe(100000);
+    expect(deduct.sellerFeeDueCentavos).toBe(0);
+    expect(deduct.sellerPayoutCentavos).toBe(95000);
+  });
+
+  it("formats readable tier summaries", () => {
+    expect(formatFeeTierSummary(SAMPLE_TIERS)).toContain("3%");
+  });
+});

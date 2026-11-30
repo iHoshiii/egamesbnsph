@@ -1,47 +1,126 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import type { GameValue } from "@/lib/constants/games";
+import { pesosToCentavos } from "@/lib/utils/currency";
+import { formatFeeTierSummary, type FeeTierInput } from "@/lib/utils/midman-fee";
+import type { FeeTierFormItem, PaymentMethodFormItem } from "@/lib/validations/midman";
 
 export async function getVerifiedMidmen() {
   return prisma.midmanProfile.findMany({
     where: { verificationStatus: "VERIFIED" },
     include: {
-      user: {
-        select: {
-          profile: {
-            select: {
-              username: true,
-              avatarUrl: true,
-            },
-          },
-        },
-      },
+      user: { select: { profile: { select: { username: true, avatarUrl: true } } } },
       socials: true,
-      paymentMethods: {
-        where: { isActive: true },
-      },
+      paymentMethods: { where: { isActive: true } },
+      feeTiers: { orderBy: { sortOrder: "asc" } },
     },
     orderBy: [{ completedCount: "desc" }, { createdAt: "asc" }],
   });
 }
 
 export async function getMidmanById(id: string) {
-  return prisma.midmanProfile.findUnique({
-    where: { id },
+  return prisma.midmanProfile.findFirst({
+    where: { id, verificationStatus: "VERIFIED" },
     include: {
-      user: {
-        select: {
-          profile: {
-            select: {
-              username: true,
-              avatarUrl: true,
-            },
-          },
-        },
-      },
+      user: { select: { profile: { select: { username: true, avatarUrl: true } } } },
       socials: true,
-      paymentMethods: {
-        where: { isActive: true },
+      paymentMethods: { where: { isActive: true } },
+      feeTiers: { orderBy: { sortOrder: "asc" } },
+      reviews: {
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        include: {
+          reviewer: { select: { profile: { select: { displayName: true, username: true } } } },
+        },
       },
     },
   });
+}
+
+export async function getMidmanProfileByUserId(userId: string) {
+  return prisma.midmanProfile.findUnique({
+    where: { userId },
+    include: {
+      feeTiers: { orderBy: { sortOrder: "asc" } },
+      paymentMethods: true,
+    },
+  });
+}
+
+export async function updateMidmanFeeTiers(
+  userId: string,
+  tiers: FeeTierFormItem[],
+) {
+  const profile = await prisma.midmanProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!profile) throw new Error("Midman profile not found.");
+
+  const sorted = [...tiers].sort((a, b) => a.minPesos - b.minPesos);
+  const rows: FeeTierInput[] = sorted.map((t) => ({
+    minAmountCentavos: pesosToCentavos(t.minPesos),
+    maxAmountCentavos: t.maxPesos === null ? null : pesosToCentavos(t.maxPesos),
+    flatFeeCentavos: t.feeType === "FLAT" ? pesosToCentavos(t.value) : null,
+    percentBps: t.feeType === "PERCENT" ? Math.round(t.value * 100) : null,
+  }));
+  const feeDescription = formatFeeTierSummary(rows);
+
+  await prisma.$transaction([
+    prisma.midmanFeeTier.deleteMany({ where: { midmanProfileId: profile.id } }),
+    prisma.midmanFeeTier.createMany({
+      data: rows.map((r, idx) => ({
+        midmanProfileId: profile.id,
+        minAmountCentavos: r.minAmountCentavos,
+        maxAmountCentavos: r.maxAmountCentavos,
+        flatFeeCentavos: r.flatFeeCentavos,
+        percentBps: r.percentBps,
+        sortOrder: idx,
+      })),
+    }),
+    prisma.midmanProfile.update({ where: { id: profile.id }, data: { feeDescription } }),
+  ]);
+
+  return { feeDescription };
+}
+
+export async function updateMidmanPaymentMethods(
+  userId: string,
+  methods: PaymentMethodFormItem[],
+) {
+  const profile = await prisma.midmanProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!profile) throw new Error("Midman profile not found.");
+
+  await prisma.$transaction([
+    prisma.midmanPaymentMethod.deleteMany({ where: { midmanProfileId: profile.id } }),
+    prisma.midmanPaymentMethod.createMany({
+      data: methods.map((m) => ({
+        midmanProfileId: profile.id,
+        methodName: m.methodName,
+        accountName: m.accountName,
+        accountNumberMasked: m.accountNumberMasked,
+        qrCodeUrl: m.qrCodeUrl ?? null,
+        isActive: m.isActive ?? true,
+      })),
+    }),
+  ]);
+
+  return { ok: true };
+}
+
+export async function updateMidmanSupportedGames(userId: string, games: GameValue[]) {
+  const profile = await prisma.midmanProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!profile) throw new Error("Midman profile not found.");
+
+  await prisma.midmanProfile.update({
+    where: { id: profile.id },
+    data: { supportedGames: Array.from(new Set(games)) },
+  });
+  return { ok: true };
 }

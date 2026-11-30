@@ -61,7 +61,7 @@ export function NavLinks({
             <span>{label}</span>
             {badge > 0 && (
               <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white">
-                {badge > 99 ? "99+" : badge}
+                {badge >= 99 ? "99+" : badge}
               </span>
             )}
           </Link>

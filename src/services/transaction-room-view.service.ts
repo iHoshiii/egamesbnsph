@@ -3,11 +3,25 @@ import { getTransactionDetail } from "./transaction.service";
 import { createSignedReceiptUrl } from "./payment.service";
 import { getSignedDisputeEvidenceUrl } from "./dispute.service";
 import type { ChatMessageItem, ChatParticipant } from "@/components/messaging/chat-sync";
+import type { FeePayerValue, SellerFeeModeValue } from "@/lib/utils/midman-fee";
+import {
+  parseFeeVotes,
+  parseRoleVotes,
+  type FeeVoteChoice,
+  type RoleVoteChoice,
+  type SetupStageValue,
+} from "@/lib/utils/setup-votes";
 
 export interface TransactionRoomState {
   id: string;
   conversationId: string;
+  directConversationId: string | null;
   status: string;
+  setupStage: SetupStageValue;
+  buyerId: string;
+  sellerId: string;
+  roleVotes: Record<string, RoleVoteChoice>;
+  feeVotes: Record<string, FeeVoteChoice>;
   listingTitle: string;
   listingPriceCentavos: number;
   buyerName: string;
@@ -20,11 +34,13 @@ export interface TransactionRoomState {
   fulfillmentNotes: string | null;
   agreedAmountCentavos: number | null;
   midmanFeeCentavos: number | null;
+  feePayer: FeePayerValue;
+  sellerFeeMode: SellerFeeModeValue | null;
   termsNotes: string | null;
   buyerApproved: boolean;
   sellerApproved: boolean;
-  paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string }[];
-  payments: { id: string; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
+  paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string; qrCodeUrl: string | null; isActive: boolean }[];
+  payments: { id: string; purpose: "ESCROW" | "SELLER_FEE"; paymentMethodLabel: string | null; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
   review: { vouchSlug: string; rating: number; comment: string } | null;
   dispute: { id: string; status: string; reason: string; evidence: { id: string; notes: string | null; signedUrl: string | null }[] } | null;
   events: { id: string; summary: string; createdAt: string }[];
@@ -43,6 +59,8 @@ export async function getTransactionRoomState(
     Promise.all(
       tx.payments.map(async (p) => ({
         id: p.id,
+        purpose: p.purpose,
+        paymentMethodLabel: p.paymentMethodLabel,
         amountCentavos: p.amountCentavos,
         status: p.status,
         referenceNumber: p.referenceNumber,
@@ -76,7 +94,13 @@ export async function getTransactionRoomState(
   return {
     id: tx.id,
     conversationId: tx.conversationId,
+    directConversationId: tx.proposal?.conversationId ?? null,
     status: tx.status,
+    setupStage: tx.setupStage,
+    buyerId: tx.buyerId,
+    sellerId: tx.sellerId,
+    roleVotes: parseRoleVotes(tx.roleVotes),
+    feeVotes: parseFeeVotes(tx.feeVotes),
     listingTitle: tx.listing.title,
     listingPriceCentavos: tx.listing.priceCentavos,
     buyerName,
@@ -89,6 +113,8 @@ export async function getTransactionRoomState(
     fulfillmentNotes: tx.fulfillmentNotes,
     agreedAmountCentavos: tx.agreedAmountCentavos,
     midmanFeeCentavos: tx.midmanFeeCentavos,
+    feePayer: tx.feePayer,
+    sellerFeeMode: tx.sellerFeeMode,
     termsNotes: tx.termsNotes,
     buyerApproved: tx.agreements.some((a) => a.userId === tx.buyerId),
     sellerApproved: tx.agreements.some((a) => a.userId === tx.sellerId),
@@ -97,6 +123,8 @@ export async function getTransactionRoomState(
       methodName: pm.methodName,
       accountName: pm.accountName,
       accountNumberMasked: pm.accountNumberMasked,
+      qrCodeUrl: pm.qrCodeUrl,
+      isActive: pm.isActive,
     })),
     payments,
     review: tx.review

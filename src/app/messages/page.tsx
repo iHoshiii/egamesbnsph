@@ -2,20 +2,49 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getDirectConversationListItems } from "@/services/messaging-list.service";
-import { MessagesListClient } from "@/components/messaging/messages-list-client";
+import { getInitialChatCache } from "@/services/messaging-detail.service";
+import { getVerifiedMidmen } from "@/services/midman.service";
+import { MessagesWorkspace } from "@/components/messaging/messages-workspace";
 
-async function MessagesListContent() {
+async function MessagesContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/messages");
 
-  const initialItems = await getDirectConversationListItems(user.id);
-  return <MessagesListClient userId={user.id} initialItems={initialItems} />;
+  const [initialItems, midmen] = await Promise.all([
+    getDirectConversationListItems(user.id),
+    getVerifiedMidmen(),
+  ]);
+
+  const firstId = initialItems[0]?.id ?? null;
+  const initialActiveCache = firstId ? await getInitialChatCache(firstId, user.id) : null;
+
+  return (
+    <MessagesWorkspace
+      userId={user.id}
+      initialItems={initialItems}
+      initialSelectedId={firstId}
+      initialActiveCache={initialActiveCache}
+      midmen={midmen.map((mm) => ({
+        id: mm.id,
+        displayName: mm.displayName,
+        feeDescription: mm.feeDescription,
+        availabilityStatus: mm.availabilityStatus,
+        supportedGames: mm.supportedGames ?? [],
+        feeTiers: mm.feeTiers.map((t) => ({
+          minAmountCentavos: t.minAmountCentavos,
+          maxAmountCentavos: t.maxAmountCentavos,
+          flatFeeCentavos: t.flatFeeCentavos,
+          percentBps: t.percentBps,
+        })),
+      }))}
+    />
+  );
 }
 
 export default function MessagesPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-4xl px-4 py-8"><div className="h-72 animate-pulse rounded-xl bg-muted" /></div>}>
-      <MessagesListContent />
+    <Suspense fallback={<div className="h-[calc(100vh-4rem)] animate-pulse bg-muted/30" />}>
+      <MessagesContent />
     </Suspense>
   );
 }

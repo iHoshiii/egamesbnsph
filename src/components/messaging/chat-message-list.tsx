@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { formatChatTimestamp, MESSAGE_TIME_GAP_MS } from "@/lib/utils/relative-time";
+import { isSystemMessage } from "@/lib/utils/transaction-messages";
 import type { ChatMessageItem, ChatParticipant } from "./chat-sync";
 import { computeSeenByMessage } from "./chat-message-helpers";
-import { ChatAvatar } from "./chat-avatar";
+import { ChatMessageRow } from "./chat-message-row";
 import { ChatTypingIndicator } from "./chat-typing-indicator";
+import { SystemChatNotice } from "./system-chat-notice";
 
 interface ChatMessageListProps {
   messages: ChatMessageItem[];
@@ -13,6 +17,19 @@ interface ChatMessageListProps {
   typingUsers: string[];
 }
 
+function getStatusLabel(
+  msg: ChatMessageItem,
+  isLastMine: boolean,
+  seenCount: number,
+  readByOther: boolean,
+): string | null {
+  if (msg.status === "sending") return "Sending...";
+  if (msg.status === "failed") return "Failed to send";
+  if (isLastMine && seenCount > 0) return "Seen";
+  if (isLastMine && !readByOther) return "Delivered";
+  return null;
+}
+
 export function ChatMessageList({
   messages,
   currentUserId,
@@ -20,14 +37,22 @@ export function ChatMessageList({
   readByUser,
   typingUsers,
 }: ChatMessageListProps) {
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
   const seenByMsg = computeSeenByMessage(messages, currentUserId, participants, readByUser);
-  const lastMineIdx = messages.reduce(
-    (acc, m, idx) => (m.senderId === currentUserId ? idx : acc),
-    -1,
-  );
+  const lastMineIdx = messages.reduce((acc, m, i) => (m.senderId === currentUserId ? i : acc), -1);
   const typingList = typingUsers.map(
     (uid) => participants[uid] ?? { id: uid, name: "Someone", avatarUrl: null },
   );
+  const participantNames = Object.values(participants).map((p) => p.name);
+
+  function toggleTimestamp(id: string) {
+    setRevealedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   if (messages.length === 0 && typingList.length === 0) {
     return (
@@ -40,82 +65,51 @@ export function ChatMessageList({
   return (
     <div className="space-y-1">
       {messages.map((msg, idx) => {
-        const isMine = msg.senderId === currentUserId;
+        const isSys = isSystemMessage(msg.body);
+        const isMine = !isSys && msg.senderId === currentUserId;
         const prev = messages[idx - 1];
         const next = messages[idx + 1];
-        const isFirstInGroup = !prev || prev.senderId !== msg.senderId;
-        const isLastInGroup = !next || next.senderId !== msg.senderId;
-        const sender = participants[msg.senderId] ?? {
-          id: msg.senderId,
-          name: msg.senderName,
-          avatarUrl: null,
-        };
-        const seenHere = seenByMsg[msg.id] ?? [];
-        const isLastMine = idx === lastMineIdx;
         const msgMs = Date.parse(msg.createdAt);
+        const showDivider =
+          idx === 0 || (Boolean(prev) && msgMs - Date.parse(prev.createdAt) > MESSAGE_TIME_GAP_MS);
+        const nextHasGap = Boolean(next) && Date.parse(next.createdAt) - msgMs > MESSAGE_TIME_GAP_MS;
+        const isFirstInGroup = !prev || prev.senderId !== msg.senderId || isSystemMessage(prev.body) || showDivider;
+        const isLastInGroup = !next || next.senderId !== msg.senderId || isSystemMessage(next.body) || nextHasGap;
+        const sender = participants[msg.senderId] ?? { id: msg.senderId, name: msg.senderName, avatarUrl: null };
+        const seenHere = isSys ? [] : (seenByMsg[msg.id] ?? []);
         const readByOther = Object.entries(readByUser).some(
           ([uid, ts]) => uid !== currentUserId && Date.parse(ts) >= msgMs,
         );
-        const statusText =
-          msg.status === "sending"
-            ? "Sending..."
-            : msg.status === "failed"
-              ? "Failed to send"
-              : isLastMine && seenHere.length > 0
-                ? "Seen"
-                : isLastMine && !readByOther
-                  ? "Delivered"
-                  : null;
+        const statusText = isSys ? null : getStatusLabel(msg, idx === lastMineIdx, seenHere.length, readByOther);
+        const sentLabel = formatChatTimestamp(msg.createdAt);
+
+        if (isSys) {
+          return (
+            <SystemChatNotice
+              key={msg.id} body={msg.body} participantNames={participantNames} createdAt={msg.createdAt} sentLabel={sentLabel}
+              showDivider={showDivider} revealed={revealedIds.has(msg.id)}
+              onToggle={() => toggleTimestamp(msg.id)}
+            />
+          );
+        }
 
         return (
-          <div key={msg.id} className={isFirstInGroup && idx > 0 ? "pt-2.5" : ""}>
-            {!isMine && isFirstInGroup && (
-              <span className="mb-1 ml-9 block text-[11px] text-muted-foreground">
-                {sender.name}
-              </span>
-            )}
-            <div className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}>
-              {!isMine &&
-                (isLastInGroup ? (
-                  <ChatAvatar id={sender.id} name={sender.name} avatarUrl={sender.avatarUrl} />
-                ) : (
-                  <span className="w-7 shrink-0" />
-                ))}
-              <div
-                className={`max-w-[78%] break-words rounded-2xl px-3.5 py-2 text-sm ${
-                  isMine
-                    ? "bg-cta text-cta-foreground font-medium"
-                    : "bg-muted text-foreground"
-                } ${msg.status === "sending" ? "opacity-75" : ""}`}
-              >
-                {msg.body}
-              </div>
-            </div>
-
-            {(statusText || seenHere.length > 0) && (
-              <div className="mt-1 flex items-center justify-end gap-1.5 pr-0.5 text-[11px] text-muted-foreground">
-                {statusText && (
-                  <span className={msg.status === "failed" ? "text-destructive" : ""}>
-                    {statusText}
-                  </span>
-                )}
-                {seenHere.length > 0 && (
-                  <span className="inline-flex items-center -space-x-1">
-                    {seenHere.map((p) => (
-                      <ChatAvatar
-                        key={p.id}
-                        id={p.id}
-                        name={p.name}
-                        avatarUrl={p.avatarUrl}
-                        size="xs"
-                        title={`Seen by ${p.name}`}
-                      />
-                    ))}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+          <ChatMessageRow
+            key={msg.id}
+            msg={msg}
+            sender={sender}
+            participantNames={participantNames}
+            isMine={isMine}
+            isFirstInGroup={isFirstInGroup}
+            isLastInGroup={isLastInGroup}
+            showDivider={showDivider}
+            addGroupGap={!showDivider && isFirstInGroup && idx > 0}
+            sentLabel={sentLabel}
+            revealed={revealedIds.has(msg.id)}
+            statusText={statusText}
+            seenHere={seenHere}
+            onToggleTimestamp={() => toggleTimestamp(msg.id)}
+          />
         );
       })}
       <ChatTypingIndicator users={typingList} />

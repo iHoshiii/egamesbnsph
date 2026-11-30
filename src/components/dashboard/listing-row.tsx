@@ -27,7 +27,11 @@ export function DashboardListingRow({ listing }: { listing: ListingData }) {
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">{getGameConfig(listing.game).shortLabel}</Badge>
-          <Link href={`/listings/${listing.id}`} className="font-semibold hover:text-primary hover:underline">{listing.title}</Link>
+          {listing.status === "SOLD" ? (
+            <span className="font-semibold">{listing.title}</span>
+          ) : (
+            <Link href={`/listings/${listing.id}`} className="font-semibold hover:text-primary hover:underline">{listing.title}</Link>
+          )}
           <Badge variant={listing.status === "ACTIVE" ? "default" : "secondary"}>{listing.status}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -46,9 +50,11 @@ export function DashboardListingRow({ listing }: { listing: ListingData }) {
             </Button>
           </Link>
         )}
-        <Link href={`/listings/${listing.id}`}>
-          <Button variant="outline" size="sm" className="gap-1">View<ExternalLink className="h-3.5 w-3.5" /></Button>
-        </Link>
+        {listing.status !== "SOLD" && (
+          <Link href={`/listings/${listing.id}`}>
+            <Button variant="outline" size="sm" className="gap-1">View<ExternalLink className="h-3.5 w-3.5" /></Button>
+          </Link>
+        )}
         {listing.status === "ACTIVE" && (
           <form action={updateListingStatusAction.bind(null, listing.id, "PAUSED")}>
             <Button variant="secondary" size="sm" type="submit">Pause</Button>

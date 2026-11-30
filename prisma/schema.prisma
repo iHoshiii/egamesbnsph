@@ -94,6 +94,30 @@ enum PaymentStatus {
   REJECTED
 }
 
+enum FeePayer {
+  BUYER
+  SELLER
+}
+
+enum SellerFeeMode {
+  PAY_DIRECT
+  DEDUCT_FROM_PAYMENT
+}
+
+enum PaymentPurpose {
+  ESCROW
+  SELLER_FEE
+}
+
+enum TransactionSetupStage {
+  WAITING_MIDMAN
+  ACKNOWLEDGE_FLOW
+  ROLE_VOTE
+  FEE_PAYER_VOTE
+  READY_TO_PROCEED
+  STARTED
+}
+
 enum DisputeStatus {
   OPEN
   UNDER_REVIEW
@@ -182,6 +206,7 @@ model MidmanProfile {
   bio                String?
   verificationStatus MidmanVerificationStatus @default(PENDING) @map("verification_status")
   feeDescription     String                   @map("fee_description")
+  supportedGames     GameTitle[]              @default([MOBILE_LEGENDS]) @map("supported_games")
   availabilityStatus MidmanAvailability       @default(AVAILABLE) @map("availability_status")
   completedCount     Int                      @default(0) @map("completed_count")
   ratingAverage      Decimal                  @default(0) @map("rating_average") @db.Decimal(3, 2)
@@ -192,6 +217,7 @@ model MidmanProfile {
   user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   socials        MidmanSocial[]
   paymentMethods MidmanPaymentMethod[]
+  feeTiers       MidmanFeeTier[]
   proposals      TransactionProposal[]
   transactions   Transaction[]
   queueItems     TransactionQueue[]
@@ -220,12 +246,28 @@ model MidmanPaymentMethod {
   methodName          String  @map("method_name")
   accountName         String  @map("account_name")
   accountNumberMasked String  @map("account_number_masked")
+  qrCodeUrl           String? @map("qr_code_url")
   isActive            Boolean @default(true) @map("is_active")
 
   midmanProfile MidmanProfile @relation(fields: [midmanProfileId], references: [id], onDelete: Cascade)
 
   @@index([midmanProfileId])
   @@map("midman_payment_methods")
+}
+
+model MidmanFeeTier {
+  id                String @id @default(uuid()) @db.Uuid
+  midmanProfileId   String @map("midman_profile_id") @db.Uuid
+  minAmountCentavos Int    @map("min_amount_centavos")
+  maxAmountCentavos Int?   @map("max_amount_centavos")
+  flatFeeCentavos   Int?   @map("flat_fee_centavos")
+  percentBps        Int?   @map("percent_bps")
+  sortOrder         Int    @default(0) @map("sort_order")
+
+  midmanProfile MidmanProfile @relation(fields: [midmanProfileId], references: [id], onDelete: Cascade)
+
+  @@index([midmanProfileId, sortOrder])
+  @@map("midman_fee_tiers")
 }
 
 model ListingCategory {
@@ -375,8 +417,12 @@ model TransactionProposal {
   buyerId          String         @map("buyer_id") @db.Uuid
   sellerId         String         @map("seller_id") @db.Uuid
   proposedById     String         @map("proposed_by_id") @db.Uuid
-  midmanProfileId  String         @map("midman_profile_id") @db.Uuid
-  status           ProposalStatus @default(PENDING)
+  midmanProfileId     String         @map("midman_profile_id") @db.Uuid
+  agreedPriceCentavos Int?           @map("agreed_price_centavos")
+  midmanFeeCentavos   Int?           @map("midman_fee_centavos")
+  feePayer            FeePayer       @default(BUYER) @map("fee_payer")
+  sellerFeeMode       SellerFeeMode? @map("seller_fee_mode")
+  status              ProposalStatus @default(PENDING)
   buyerAcceptedAt  DateTime?      @map("buyer_accepted_at") @db.Timestamptz
   sellerAcceptedAt DateTime?      @map("seller_accepted_at") @db.Timestamptz
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
@@ -403,9 +449,14 @@ model Transaction {
   buyerId             String            @map("buyer_id") @db.Uuid
   sellerId            String            @map("seller_id") @db.Uuid
   midmanProfileId     String            @map("midman_profile_id") @db.Uuid
-  status              TransactionStatus @default(MIDMAN_ASSIGNED)
-  agreedAmountCentavos Int?             @map("agreed_amount_centavos")
+  status              TransactionStatus     @default(MIDMAN_ASSIGNED)
+  setupStage          TransactionSetupStage @default(WAITING_MIDMAN) @map("setup_stage")
+  roleVotes           Json                  @default("{}") @map("role_votes")
+  feeVotes            Json                  @default("{}") @map("fee_votes")
+  agreedAmountCentavos Int?                 @map("agreed_amount_centavos")
   midmanFeeCentavos   Int?              @map("midman_fee_centavos")
+  feePayer            FeePayer          @default(BUYER) @map("fee_payer")
+  sellerFeeMode       SellerFeeMode?    @map("seller_fee_mode")
   termsNotes          String?           @map("terms_notes")
   fulfillmentNotes    String?           @map("fulfillment_notes")
   buyerConfirmedAt    DateTime?         @map("buyer_confirmed_at") @db.Timestamptz
@@ -479,8 +530,10 @@ model TransactionEvent {
 model Payment {
   id              String        @id @default(uuid()) @db.Uuid
   transactionId   String        @map("transaction_id") @db.Uuid
-  payerId         String        @map("payer_id") @db.Uuid
-  amountCentavos  Int           @map("amount_centavos")
+  payerId            String         @map("payer_id") @db.Uuid
+  purpose            PaymentPurpose @default(ESCROW)
+  paymentMethodLabel String?        @map("payment_method_label")
+  amountCentavos     Int            @map("amount_centavos")
   status          PaymentStatus @default(SUBMITTED)
   referenceNumber String?       @map("reference_number")
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz

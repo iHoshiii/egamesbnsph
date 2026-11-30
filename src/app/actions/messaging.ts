@@ -13,6 +13,7 @@ import {
   respondProposalSchema,
   sendMessageSchema,
 } from "@/lib/validations/messaging";
+import { pesosToCentavos } from "@/lib/utils/currency";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export async function startConversationAction(listingId: string) {
@@ -82,26 +83,25 @@ export async function markConversationReadAction(conversationId: string) {
   return { ok: true, ...counts };
 }
 
-export async function proposeMidmanAction(
-  conversationId: string,
-  midmanProfileId: string,
-) {
+export async function proposeMidmanAction(payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) {
     return { error: "You must be signed in." };
   }
 
-  const parsed = proposeMidmanSchema.safeParse({ conversationId, midmanProfileId });
+  const parsed = proposeMidmanSchema.safeParse(payload);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid proposal." };
   }
 
   try {
-    const proposal = await proposeMidman(
-      parsed.data.conversationId,
-      user.id,
-      parsed.data.midmanProfileId,
-    );
+    const proposal = await proposeMidman({
+      conversationId: parsed.data.conversationId,
+      proposedById: user.id,
+      midmanProfileId: parsed.data.midmanProfileId,
+      agreedPriceCentavos: pesosToCentavos(parsed.data.agreedPricePesos),
+      proposerRole: parsed.data.proposerRole,
+    });
     return { proposal };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to propose midman." };

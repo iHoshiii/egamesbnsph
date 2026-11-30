@@ -1,48 +1,32 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentSessionUser } from "@/services/auth.service";
-import { getUserTransactions } from "@/services/transaction.service";
-import {
-  TransactionsListClient,
-  type TransactionListItem,
-} from "@/components/transaction/transactions-list-client";
+import { getTransactionListItems } from "@/services/transaction-list.service";
+import { getTransactionRoomState } from "@/services/transaction-room-view.service";
+import { TransactionsWorkspace } from "@/components/transaction/transactions-workspace";
 
-async function TransactionsListContent() {
+async function TransactionsContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/transactions");
 
-  const txs = await getUserTransactions(user.id);
-  const initialItems: TransactionListItem[] = txs.map((tx) => {
-    const myMember = tx.conversation.members[0];
-    const lastMsg = tx.conversation.messages[0];
-    return {
-      id: tx.id,
-      listingTitle: tx.listing.title,
-      role:
-        tx.midmanProfile.userId === user.id
-          ? "Midman"
-          : tx.sellerId === user.id
-            ? "Seller"
-            : "Buyer",
-      queuePosition: tx.queueEntry?.position ?? null,
-      midmanName: tx.midmanProfile.displayName,
-      status: tx.status,
-      priceCentavos: tx.agreedAmountCentavos ?? tx.listing.priceCentavos,
-      isUnread: Boolean(
-        lastMsg &&
-          lastMsg.senderId !== user.id &&
-          (!myMember?.lastReadAt || lastMsg.createdAt > myMember.lastReadAt),
-      ),
-    };
-  });
+  const initialItems = await getTransactionListItems(user.id);
+  const firstId = initialItems[0]?.id ?? null;
+  const initialActiveRoom = firstId ? await getTransactionRoomState(firstId, user.id) : null;
 
-  return <TransactionsListClient userId={user.id} initialItems={initialItems} />;
+  return (
+    <TransactionsWorkspace
+      userId={user.id}
+      initialItems={initialItems}
+      initialSelectedId={firstId}
+      initialActiveRoom={initialActiveRoom}
+    />
+  );
 }
 
 export default function TransactionsPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-4xl px-4 py-8"><div className="h-72 animate-pulse rounded-xl bg-muted" /></div>}>
-      <TransactionsListContent />
+    <Suspense fallback={<div className="h-[calc(100vh-4rem)] animate-pulse bg-muted/30" />}>
+      <TransactionsContent />
     </Suspense>
   );
 }

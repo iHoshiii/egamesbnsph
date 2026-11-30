@@ -71,7 +71,7 @@ export function ListingActionsPanel({
         <form action={startConversationAction.bind(null, listingId)}>
           <Button className="w-full gap-2" type="submit">
             <MessageSquare className="h-4 w-4" />
-            Message Seller / Request Purchase
+            Message Seller
           </Button>
         </form>
       )}
