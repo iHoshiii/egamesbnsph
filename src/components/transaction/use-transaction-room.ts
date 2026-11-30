@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -25,15 +25,25 @@ export function useTransactionRoom(
     queryKey: queryKeys.transaction(transactionId),
     queryFn: () => fetchTransactionRoom(transactionId),
     initialData: initialData ?? undefined,
-    staleTime: 60_000,
+    staleTime: 10_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
+  const conversationIdRef = useRef<string | null>(data?.conversationId ?? initialData?.conversationId ?? null);
+
   useEffect(() => {
-    if (data) writeLocalTxCache(currentUserId, transactionId, data);
+    if (data) {
+      conversationIdRef.current = data.conversationId;
+      writeLocalTxCache(currentUserId, transactionId, data);
+    }
   }, [currentUserId, transactionId, data]);
 
   const refreshRoom = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.transaction(transactionId) });
+    if (conversationIdRef.current) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.chat(conversationIdRef.current) });
+    }
   }, [queryClient, transactionId]);
 
   useEffect(() => {

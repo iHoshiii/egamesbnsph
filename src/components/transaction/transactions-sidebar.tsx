@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Search, ShieldCheck } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { formatShortRelativeTime } from "@/lib/utils/relative-time";
+import { stripSystemPrefix } from "@/lib/utils/transaction-messages";
+import { formatChatPreview } from "@/lib/utils/chat-image";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import type { TransactionListItem } from "@/services/transaction-list.service";
@@ -21,15 +23,19 @@ export function TransactionsSidebar({
   onSelect,
   onPrefetch,
 }: TransactionsSidebarProps) {
-  const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "UNREAD" | "COMPLETED">("ALL");
   const [search, setSearch] = useState("");
 
-  const totalUnread = items.reduce((sum, t) => sum + t.unreadCount, 0);
+  const totalUnread = items.reduce((sum, t) => sum + (t.status === "COMPLETED" ? 0 : t.unreadCount), 0);
+  const completedCount = items.filter((t) => t.status === "COMPLETED").length;
   const query = search.trim().toLowerCase();
   const filtered = items.filter((t) => {
-    if (filter === "UNREAD" && t.unreadCount === 0) return false;
+    if (filter === "COMPLETED" && t.status !== "COMPLETED") return false;
+    if (filter === "ALL" && t.status === "COMPLETED") return false;
+    if (filter === "UNREAD" && (t.status === "COMPLETED" || t.unreadCount === 0)) return false;
     if (!query) return true;
     return (
+      t.roomTitle.toLowerCase().includes(query) ||
       t.listingTitle.toLowerCase().includes(query) ||
       t.midmanName.toLowerCase().includes(query) ||
       t.status.toLowerCase().includes(query)
@@ -59,36 +65,40 @@ export function TransactionsSidebar({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setFilter("ALL")}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              filter === "ALL" ? "bg-cta text-cta-foreground font-semibold" : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("UNREAD")}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              filter === "UNREAD" ? "bg-cta text-cta-foreground font-semibold" : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            Unread
-            {totalUnread > 0 && (
-              <span className="rounded-full bg-destructive px-1.5 text-[10px] font-bold text-white">
-                {totalUnread > 99 ? "99+" : totalUnread}
-              </span>
-            )}
-          </button>
+          {(
+            [
+              { id: "ALL", label: "All", badge: null },
+              { id: "UNREAD", label: "Unread", badge: totalUnread > 0 ? (totalUnread >= 99 ? "99+" : String(totalUnread)) : null, alert: true },
+              { id: "COMPLETED", label: "Completed", badge: completedCount > 0 ? String(completedCount) : null },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                filter === tab.id ? "bg-cta text-cta-foreground font-semibold" : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              {tab.label}
+              {tab.badge && (
+                <span className={`rounded-full px-1.5 text-[10px] font-bold ${"alert" in tab ? "bg-destructive text-white" : "bg-muted-foreground/20"}`}>
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-2">
         {filtered.length === 0 ? (
           <p className="px-3 py-10 text-center text-xs text-muted-foreground">
-            {filter === "UNREAD" ? "No unread transaction messages." : "No matching transactions."}
+            {filter === "UNREAD"
+              ? "No unread transaction messages."
+              : filter === "COMPLETED"
+                ? "No completed transactions yet."
+                : "No active transactions."}
           </p>
         ) : (
           <div className="space-y-1">
@@ -114,24 +124,24 @@ export function TransactionsSidebar({
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-1.5">
                       <span className={`truncate text-sm ${isUnread ? "font-bold text-foreground" : "font-medium"}`}>
-                        {tx.listingTitle}
+                        {tx.roomTitle}
                       </span>
                       <span className="shrink-0 text-xs font-semibold text-primary">
                         {formatPhpFromCentavos(tx.priceCentavos)}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Badge variant="outline" className="h-4 px-1 text-[9px]">{tx.role}</Badge>
-                      <Badge variant="secondary" className="h-4 truncate px-1 text-[9px]">{tx.status}</Badge>
+                      <Badge variant="outline" className="h-4 shrink-0 px-1 text-[9px]">{tx.role}</Badge>
+                      <span className="truncate text-[11px] text-muted-foreground">{tx.listingTitle}</span>
                     </div>
                     <p className={`truncate text-xs ${isUnread ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                      {tx.lastMessageBody ?? `Midman: ${tx.midmanName}`}
-                      {relTime ? ` · ${relTime}` : ""}
+                      {tx.lastMessageBody ? formatChatPreview(stripSystemPrefix(tx.lastMessageBody)) : `Midman: ${tx.midmanName}`}
+                      <span suppressHydrationWarning>{relTime ? ` · ${relTime}` : ""}</span>
                     </p>
                   </div>
                   {tx.unreadCount > 0 && (
                     <span className="mt-1 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-white">
-                      {tx.unreadCount > 99 ? "99+" : tx.unreadCount}
+                      {tx.unreadCount >= 99 ? "99+" : tx.unreadCount}
                     </span>
                   )}
                 </button>
