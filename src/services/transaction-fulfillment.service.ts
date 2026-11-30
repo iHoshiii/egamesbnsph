@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { purgeListingMedia } from "./listing-media-cleanup.service";
 
 export async function markFulfillmentSubmitted(
   transactionId: string,
@@ -34,7 +35,7 @@ export async function confirmReceiptAndComplete(transactionId: string, buyerId: 
   }
 
   const now = new Date();
-  return prisma.$transaction([
+  const result = await prisma.$transaction([
     prisma.transaction.update({
       where: { id: transactionId },
       data: { status: "COMPLETED", buyerConfirmedAt: now, completedAt: now },
@@ -54,6 +55,8 @@ export async function confirmReceiptAndComplete(transactionId: string, buyerId: 
       },
     }),
   ]);
+  await purgeListingMedia(record.listingId);
+  return result;
 }
 
 export async function setTransactionTerms(

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
+import { purgeListingMedia } from "./listing-media-cleanup.service";
 
 export async function markTransactionDone(transactionId: string, userId: string) {
   const record = await prisma.transaction.findUnique({
@@ -97,7 +98,7 @@ export async function confirmSellerPayoutReceived(transactionId: string, sellerI
   const vouchLink = `/midmen/${record.midmanProfileId}#vouches`;
   const now = new Date();
 
-  return prisma.$transaction([
+  const result = await prisma.$transaction([
     prisma.transaction.update({ where: { id: transactionId }, data: { status: "COMPLETED", completedAt: now } }),
     prisma.listing.update({ where: { id: record.listingId }, data: { status: "SOLD" } }),
     prisma.transactionQueue.updateMany({ where: { transactionId }, data: { status: "COMPLETED" } }),
@@ -121,4 +122,7 @@ export async function confirmSellerPayoutReceived(transactionId: string, sellerI
     }),
     prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } }),
   ]);
+
+  await purgeListingMedia(record.listingId);
+  return result;
 }

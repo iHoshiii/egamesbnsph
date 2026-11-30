@@ -10,6 +10,7 @@ import {
 } from "@/lib/validations/listing";
 import { getListingEditWindow } from "@/lib/utils/listing-edit";
 import { pesosToCentavos } from "@/lib/utils/currency";
+import { purgeListingMedia } from "./listing-media-cleanup.service";
 import type { ListingStatus } from "@/generated/prisma/enums";
 
 function mapMediaRows(media: ListingMediaInput[]) {
@@ -146,13 +147,12 @@ export async function updateListingStatus(
     throw new Error("Listings in an active or completed transaction cannot change status.");
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     if (status === "PAUSED" || status === "REMOVED") {
-      await tx.transactionProposal.updateMany({
-        where: { listingId, status: "PENDING" },
-        data: { status: "EXPIRED" },
-      });
+      await tx.transactionProposal.updateMany({ where: { listingId, status: "PENDING" }, data: { status: "EXPIRED" } });
     }
     return tx.listing.update({ where: { id: listingId }, data: { status } });
   });
+  if (status === "REMOVED") await purgeListingMedia(listingId);
+  return updated;
 }
