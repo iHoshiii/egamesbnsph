@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
 import { getActiveConversationId } from "@/components/messaging/chat-sync";
@@ -8,19 +7,30 @@ import {
   mergeIncomingMessage,
   type ChatRoomCache,
 } from "@/components/messaging/chat-message-helpers";
+import { showNavToast } from "./realtime-toast";
 
 // Share one Realtime subscription per user across desktop sidebar and mobile nav
-const sharedRealtime = new Map<string, { refs: number; cleanup: () => void }>();
+const sharedRealtime = new Map<string, { refs: number; navigate: (url: string) => void; cleanup: () => void }>();
 
-export function attachSharedUnreadRealtime(userId: string, queryClient: QueryClient) {
+export function attachSharedUnreadRealtime(
+  userId: string,
+  queryClient: QueryClient,
+  navigate: (url: string) => void,
+) {
   const existing = sharedRealtime.get(userId);
   if (existing) {
     existing.refs += 1;
+    existing.navigate = navigate;
     return;
   }
 
   let active = true;
   let channel: RealtimeChannel | null = null;
+  const go = (url: string) => {
+    const current = sharedRealtime.get(userId);
+    if (current) current.navigate(url);
+    else navigate(url);
+  };
   const supabase = createClient();
   const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
     if (session?.access_token) supabase.realtime.setAuth(session.access_token);
@@ -66,7 +76,8 @@ export function attachSharedUnreadRealtime(userId: string, queryClient: QueryCli
           void queryClient.invalidateQueries({ queryKey: queryKeys.chat(row.conversation_id) });
         }
         if (row.status !== "PENDING" || row.proposed_by_id === userId) return;
-        toast.info("New midman proposal received. Click Check to review roles and price.");
+        const chatHref = row.conversation_id ? `/messages/${row.conversation_id}` : "/messages";
+        showNavToast("info", "New midman proposal received. Click to review.", chatHref, go);
         void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "transaction_proposals" }, (payload) => {
@@ -77,27 +88,30 @@ export function attachSharedUnreadRealtime(userId: string, queryClient: QueryCli
         }
         if (row.proposed_by_id !== userId) return;
         if (row.status === "ACCEPTED") {
-          toast.success("Midman proposal accepted! Your transaction room is ready.");
+          showNavToast("success", "Midman proposal accepted! Your transaction room is ready.", "/transactions", go);
           void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
           void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
         } else if (row.status === "REJECTED") {
-          toast.info("Your midman proposal was declined.");
+          const chatHref = row.conversation_id ? `/messages/${row.conversation_id}` : "/messages";
+          showNavToast("info", "Your midman proposal was declined.", chatHref, go);
         }
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "transactions" }, (payload) => {
-        const row = payload.new as { buyer_id?: string; seller_id?: string };
+        const row = payload.new as { id?: string; buyer_id?: string; seller_id?: string };
         void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
         void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
         if (row.buyer_id !== userId && row.seller_id !== userId) {
-          toast.info("New midman transaction assigned. Open Transactions to accept or decline.");
+          const txHref = row.id ? `/transactions/${row.id}` : "/transactions";
+          showNavToast("info", "New midman transaction assigned. Click to accept or decline.", txHref, go);
         }
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "transactions" }, (payload) => {
-        const row = payload.new as { status?: string; buyer_id?: string; seller_id?: string };
+        const row = payload.new as { id?: string; status?: string; buyer_id?: string; seller_id?: string };
         void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
         void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
         if (row.status === "CANCELLED" && (row.buyer_id === userId || row.seller_id === userId)) {
-          toast.error("The midman declined this transaction. Go back to your chat to choose another midman.");
+          const txHref = row.id ? `/transactions/${row.id}` : "/transactions";
+          showNavToast("error", "The midman declined this transaction. Go back to chat to choose another midman.", txHref, go);
           void queryClient.invalidateQueries({ queryKey: queryKeys.conversations(userId) });
         }
       })
@@ -109,7 +123,8 @@ export function attachSharedUnreadRealtime(userId: string, queryClient: QueryCli
         void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
         void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(userId) });
         if (row.payer_id && row.payer_id !== userId) {
-          toast.info("Payment receipt uploaded. Open Transactions to verify.");
+          const txHref = row.transaction_id ? `/transactions/${row.transaction_id}` : "/transactions";
+          showNavToast("info", "Payment receipt uploaded. Click to verify.", txHref, go);
         }
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "transactions" }, () => {
@@ -125,6 +140,7 @@ export function attachSharedUnreadRealtime(userId: string, queryClient: QueryCli
 
   sharedRealtime.set(userId, {
     refs: 1,
+    navigate,
     cleanup: () => {
       active = false;
       authSub.subscription.unsubscribe();
