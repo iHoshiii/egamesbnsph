@@ -11,15 +11,8 @@ import {
   MAX_VIDEO_DURATION_SECONDS,
 } from "@/lib/validations/listing";
 
-export interface PendingImage {
-  file: File;
-  previewUrl: string;
-}
-
-export interface PendingVideo {
-  file: File;
-  previewUrl: string;
-}
+import type { PendingImage, PendingVideo } from "@/types/listing";
+export type { PendingImage, PendingVideo };
 
 function getVideoDuration(file: File): Promise<number> {
   return new Promise((resolve, reject) => {

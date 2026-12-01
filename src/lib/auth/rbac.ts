@@ -1,10 +1,5 @@
-export type AppRole = "USER" | "MIDMAN" | "ADMIN";
-
-export interface RoleSubject {
-  id: string;
-  roles: string[];
-  midmanStatus?: string | null;
-}
+import type { AppRole, RoleSubject } from "@/types/auth";
+export type { AppRole, RoleSubject };
 
 export function hasRole(subject: RoleSubject | null | undefined, role: AppRole): boolean {
   if (!subject) return false;

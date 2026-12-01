@@ -2,19 +2,12 @@
 
 import { User } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
-import { getGameConfig, type GameValue } from "@/lib/constants/games";
-import type { FeeTierInput } from "@/lib/utils/midman-fee";
+import { getGameConfig } from "@/lib/constants/games";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-export interface VerifiedMidmanOption {
-  id: string;
-  displayName: string;
-  feeDescription: string;
-  availabilityStatus: string;
-  supportedGames: GameValue[];
-  feeTiers: FeeTierInput[];
-}
+import type { VerifiedMidmanOption } from "@/types/messaging";
+export type { VerifiedMidmanOption };
 
 interface SelectedMidmanCardProps {
   midman: VerifiedMidmanOption;

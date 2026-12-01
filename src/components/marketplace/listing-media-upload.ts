@@ -1,9 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import type { ListingMediaInput } from "@/lib/validations/listing";
 
-export type EditableMedia =
-  | { kind: "existing"; previewUrl: string; meta: ListingMediaInput }
-  | { kind: "new"; previewUrl: string; file: File };
+import type { EditableMedia } from "@/types/listing";
+export type { EditableMedia };
 
 export function buildEditablePreviewList(
   images: EditableMedia[],

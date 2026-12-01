@@ -1,15 +1,7 @@
 import type { FeePayerValue, SellerFeeModeValue } from "./midman-fee";
 
-export type SetupStageValue =
-  | "WAITING_MIDMAN"
-  | "ACKNOWLEDGE_FLOW"
-  | "ROLE_VOTE"
-  | "FEE_PAYER_VOTE"
-  | "READY_TO_PROCEED"
-  | "STARTED";
-
-export type RoleVoteChoice = "BUYER" | "SELLER";
-export type FeeVoteChoice = "BUYER" | "SELLER_PAY_DIRECT" | "SELLER_DEDUCT";
+import type { FeeVoteChoice, RoleVoteChoice, SetupStageValue } from "@/types/transaction";
+export type { FeeVoteChoice, RoleVoteChoice, SetupStageValue };
 
 export function parseRoleVotes(raw: unknown): Record<string, RoleVoteChoice> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};

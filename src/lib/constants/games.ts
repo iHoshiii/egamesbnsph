@@ -1,28 +1,13 @@
+import type { GameConfig, GameValue } from "@/types/game";
+export type { GameConfig, GameValue };
+
 export const GAME_VALUES = [
   "MOBILE_LEGENDS",
   "CLASH_OF_CLANS",
   "PUBG_MOBILE",
   "CODM",
   "WILD_RIFT",
-] as const;
-
-export type GameValue = (typeof GAME_VALUES)[number];
-
-export interface GameConfig {
-  value: GameValue;
-  label: string;
-  shortLabel: string;
-  logoPath: string;
-  available: boolean;
-  titlePlaceholder: string;
-  itemCountLabel: string;
-  itemCountPlaceholder: string;
-  tierLabel: string;
-  tiers: readonly string[];
-  rankLabel: string;
-  ranks: readonly string[];
-  detailsPlaceholder: string;
-}
+] as const satisfies readonly GameValue[];
 
 export const GAME_CONFIGS: Record<GameValue, GameConfig> = {
   MOBILE_LEGENDS: {

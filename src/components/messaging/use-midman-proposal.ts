@@ -6,33 +6,9 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
 import { proposeMidmanAction, respondProposalAction } from "@/app/actions/messaging";
-import type { FeePayerValue, SellerFeeModeValue } from "@/lib/utils/midman-fee";
 
-export interface ActiveProposalView {
-  id: string;
-  status: string;
-  midmanProfileId: string;
-  midmanName: string;
-  midmanFee: string;
-  agreedPriceCentavos: number | null;
-  midmanFeeCentavos: number | null;
-  feePayer: FeePayerValue;
-  sellerFeeMode: SellerFeeModeValue | null;
-  buyerId: string;
-  sellerId: string;
-  buyerName: string;
-  sellerName: string;
-  buyerAccepted: boolean;
-  sellerAccepted: boolean;
-  proposedById: string;
-  transactionId: string | null;
-}
-
-export interface ProposePayload {
-  midmanProfileId: string;
-  agreedPricePesos: number;
-  proposerRole: "BUYER" | "SELLER";
-}
+import type { ActiveProposalView, ProposePayload } from "@/types/messaging";
+export type { ActiveProposalView, ProposePayload };
 
 async function fetchLatestProposal(conversationId: string): Promise<ActiveProposalView | null> {
   const res = await fetch(`/api/messages/${conversationId}/proposal`, { cache: "no-store" });

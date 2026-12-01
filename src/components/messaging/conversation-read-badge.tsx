@@ -3,26 +3,8 @@
 import { Check } from "lucide-react";
 import { ChatAvatar } from "./chat-avatar";
 
-export type ConversationReadStatus =
-  | "none"
-  | "unread_by_me"
-  | "read_by_me"
-  | "seen_by_other"
-  | "sent_unread";
-
-export interface ConversationListItem {
-  id: string;
-  otherId: string;
-  otherName: string;
-  otherAvatarUrl: string | null;
-  listingId: string | null;
-  listingTitle: string | null;
-  listingPriceCentavos: number | null;
-  lastMessageBody: string | null;
-  lastMessageAt: string;
-  unreadCount: number;
-  readStatus: ConversationReadStatus;
-}
+import type { ConversationListItem, ConversationReadStatus } from "@/types/messaging";
+export type { ConversationListItem, ConversationReadStatus };
 
 export function ConversationReadBadge({ conv }: { conv: ConversationListItem }) {
   if (conv.unreadCount > 0) {

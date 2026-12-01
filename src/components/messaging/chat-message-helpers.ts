@@ -5,18 +5,11 @@ import type {
   ChatParticipant,
   UnreadCounts,
 } from "./chat-sync";
-import type { ActiveProposalView } from "./use-midman-proposal";
 import type { ConversationListItem } from "./conversation-read-badge";
 import type { TransactionListItem } from "@/services/transaction-list.service";
 
-export interface ChatRoomCache {
-  messages: ChatMessageItem[];
-  readByUser: Record<string, string>;
-  participants?: Record<string, ChatParticipant>;
-  isBuyer?: boolean;
-  listing?: { id: string; title: string; priceCentavos: number } | null;
-  latestProposal?: ActiveProposalView | null;
-}
+import type { ChatRoomCache } from "@/types/messaging";
+export type { ChatRoomCache };
 
 export async function fetchChatRoom(conversationId: string): Promise<ChatRoomCache> {
   const res = await fetch(`/api/messages/${conversationId}`, { cache: "no-store" });

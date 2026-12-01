@@ -7,11 +7,8 @@ interface RateEntry {
 const MAX_STORE_ENTRIES = 500;
 const store = new Map<string, RateEntry>();
 
-export interface RateLimitResult {
-  allowed: boolean;
-  remaining: number;
-  resetAt: number;
-}
+import type { RateLimitResult } from "@/types/auth";
+export type { RateLimitResult };
 
 export function pruneExpiredEntries(now = Date.now()) {
   for (const [k, v] of store.entries()) {
