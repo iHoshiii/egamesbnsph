@@ -97,8 +97,8 @@ export function MessagesWorkspace({
   const activeConv = items.find((c) => c.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden border-t border-border">
-      <div className={`${mobileShowChat ? "hidden md:block" : "block"} w-full shrink-0 md:w-80 lg:w-96`}>
+    <div className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] overflow-hidden border-t border-border md:h-[calc(100dvh-4rem)]">
+      <div className={`${mobileShowChat ? "hidden md:block" : "block"} w-full shrink-0 md:w-72 lg:w-80 xl:w-96`}>
         <MessagesSidebar
           items={items}
           selectedId={selectedId}

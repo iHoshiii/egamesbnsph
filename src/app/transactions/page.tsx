@@ -25,7 +25,7 @@ async function TransactionsContent() {
 
 export default function TransactionsPage() {
   return (
-    <Suspense fallback={<div className="h-[calc(100vh-4rem)] animate-pulse bg-muted/30" />}>
+    <Suspense fallback={<div className="h-[calc(100dvh-8rem)] animate-pulse bg-muted/30 md:h-[calc(100dvh-4rem)]" />}>
       <TransactionsContent />
     </Suspense>
   );

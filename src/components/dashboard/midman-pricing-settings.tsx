@@ -78,47 +78,49 @@ export function MidmanPricingSettings({
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-3">
-          <div className="space-y-2">
-            <div className="grid grid-cols-12 gap-2 px-1 text-[11px] font-medium text-muted-foreground">
+          <div className="space-y-2.5 sm:space-y-2">
+            <div className="hidden grid-cols-12 gap-2 px-1 text-[11px] font-medium text-muted-foreground sm:grid">
               <span className="col-span-3">Min (₱)</span>
               <span className="col-span-3">Max (₱ / blank=UP)</span>
               <span className="col-span-3">Type</span>
               <span className="col-span-2">Fee</span>
             </div>
             {rows.map((row, idx) => (
-              <div key={idx} className="grid grid-cols-12 items-center gap-2">
+              <div key={idx} className="grid grid-cols-2 items-center gap-2 rounded-lg border border-border p-2.5 sm:grid-cols-12 sm:rounded-none sm:border-0 sm:p-0">
                 <Input
                   type="number" min={0} step="1" value={row.minPesos}
                   onChange={(e) => updateRow(idx, { minPesos: e.target.value })}
-                  placeholder="Min ₱" aria-label="Min price" className="col-span-3 h-9 text-xs" required
+                  placeholder="Min ₱" aria-label="Min price" className="h-9 text-xs sm:col-span-3" required
                 />
                 <Input
                   type="number" min={0} step="1" value={row.maxPesos}
                   onChange={(e) => updateRow(idx, { maxPesos: e.target.value })}
-                  placeholder="Max ₱ (blank = +)" aria-label="Max price" className="col-span-3 h-9 text-xs"
+                  placeholder="Max ₱ (blank = +)" aria-label="Max price" className="h-9 text-xs sm:col-span-3"
                 />
                 <select
                   value={row.feeType}
                   onChange={(e) => updateRow(idx, { feeType: e.target.value as "FLAT" | "PERCENT" })}
-                  className="col-span-3 h-9 rounded-md border border-input bg-card px-2 text-xs"
+                  className="h-9 rounded-md border border-input bg-card px-2 text-xs sm:col-span-3"
                 >
                   <option value="FLAT">Fixed (₱)</option>
                   <option value="PERCENT">Percent (%)</option>
                 </select>
-                <Input
-                  type="number" min={0} step="0.01" value={row.value}
-                  onChange={(e) => updateRow(idx, { value: e.target.value })}
-                  placeholder={row.feeType === "PERCENT" ? "%" : "₱"} aria-label="Rate value"
-                  className="col-span-2 h-9 text-xs" required
-                />
-                <Button
-                  type="button" variant="ghost" size="icon"
-                  className="col-span-1 h-9 w-9 text-muted-foreground hover:text-destructive"
-                  disabled={rows.length <= 1}
-                  onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center gap-1.5 sm:col-span-3 sm:grid sm:grid-cols-3 sm:gap-2">
+                  <Input
+                    type="number" min={0} step="0.01" value={row.value}
+                    onChange={(e) => updateRow(idx, { value: e.target.value })}
+                    placeholder={row.feeType === "PERCENT" ? "%" : "₱"} aria-label="Rate value"
+                    className="h-9 flex-1 text-xs sm:col-span-2" required
+                  />
+                  <Button
+                    type="button" variant="ghost" size="icon"
+                    className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive sm:col-span-1"
+                    disabled={rows.length <= 1}
+                    onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>

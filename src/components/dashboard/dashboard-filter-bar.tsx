@@ -55,13 +55,13 @@ export function DashboardFilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/30 p-0.5">
+        <div className="grid w-full grid-cols-4 items-center gap-1 rounded-lg border border-border bg-muted/30 p-0.5 sm:flex sm:w-auto sm:flex-wrap">
           {DATE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => onDateRangeChange(opt.id)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-md px-2 py-1.5 text-center text-xs font-medium transition-colors sm:px-2.5 sm:py-1 ${
                 dateRange === opt.id
                   ? "bg-cta text-cta-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -76,7 +76,7 @@ export function DashboardFilterBar({
           aria-label="Filter by game"
           value={game}
           onChange={(e) => onGameChange(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-2.5 text-xs text-foreground"
+          className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground sm:w-auto"
         >
           <option value="ALL">All Games</option>
           {GAME_VALUES.map((val) => (
