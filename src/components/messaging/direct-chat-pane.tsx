@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowLeftRight, Handshake } from "lucide-react";
+import { ArrowLeft, Handshake } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { ChatRoom } from "./chat-room";
 import { fetchChatRoom, type ChatRoomCache } from "./chat-message-helpers";
 import { useMidmanProposal } from "./use-midman-proposal";
 import { ChooseMidmanDialog, type VerifiedMidmanOption } from "./choose-midman-dialog";
+import { DeleteConversationButton } from "./delete-conversation-button";
 import { ProposalBanner } from "./proposal-banner";
 import type { ProposalChangeFocus } from "./proposal-review-dialog";
 import type { ConversationListItem } from "./conversation-read-badge";
@@ -96,26 +97,13 @@ export function DirectChatPane({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {latestProposal?.status === "ACCEPTED" && latestProposal.transactionId ? (
-            <Link href={`/transactions/${latestProposal.transactionId}`}>
-              <Button size="sm" className="gap-1.5">
-                <ArrowLeftRight className="h-4 w-4" />Open Transaction Room
-              </Button>
-            </Link>
-          ) : !canRespond ? (
-            <Button
-              type="button"
-              size="sm"
-              variant={latestProposal?.status === "PENDING" ? "secondary" : "default"}
-              disabled={busy || midmen.length === 0}
-              onClick={() => { setChangeFocus(null); setDialogOpen(true); }}
-              className="gap-1.5"
-            >
-              <Handshake className="h-4 w-4" />
-              {latestProposal?.status === "PENDING" ? "Change Midman" : "Choose a Midman"}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!acceptedTxId && !canRespond && (
+            <Button type="button" size="sm" variant={latestProposal?.status === "PENDING" ? "secondary" : "default"} disabled={busy || midmen.length === 0} onClick={() => { setChangeFocus(null); setDialogOpen(true); }} className="gap-1.5">
+              <Handshake className="h-4 w-4" />{latestProposal?.status === "PENDING" ? "Change Midman" : "Choose a Midman"}
             </Button>
-          ) : null}
+          )}
+          <DeleteConversationButton conversationId={conversation.id} currentUserId={currentUserId} onDeleted={onMobileBack} />
         </div>
       </div>
 
@@ -148,8 +136,7 @@ export function DirectChatPane({
           listingPriceCentavos={dialogPrice}
           defaultRole={dialogRole}
           originalRole={pendingProposal ? (pendingProposal.buyerId === currentUserId ? "BUYER" : "SELLER") : undefined}
-          initialMidmanId={pendingProposal?.midmanProfileId}
-          initialFocus={changeFocus}
+          initialMidmanId={pendingProposal?.midmanProfileId} initialType={pendingProposal?.transactionType} initialFocus={changeFocus}
           midmen={midmen} busy={busy} isUpdating={Boolean(pendingProposal)}
           onBack={changeFocus ? () => { setDialogOpen(false); setChangeFocus(null); setReviewOpen(true); } : undefined}
           onPropose={propose}

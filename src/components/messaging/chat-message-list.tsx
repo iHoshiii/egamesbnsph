@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { formatChatTimestamp, MESSAGE_TIME_GAP_MS } from "@/lib/utils/relative-time";
+import { isAutomatedMessage } from "@/lib/utils/automated-message";
 import { isSystemMessage } from "@/lib/utils/transaction-messages";
 import type { ChatMessageItem, ChatParticipant } from "./chat-sync";
 import { computeSeenByMessage } from "./chat-message-helpers";
 import { ChatMessageRow } from "./chat-message-row";
 import { ChatTypingIndicator } from "./chat-typing-indicator";
+import { RemoveMessageDialog } from "./remove-message-dialog";
 import { SystemChatNotice } from "./system-chat-notice";
 
 interface ChatMessageListProps {
+  conversationId: string;
   messages: ChatMessageItem[];
   currentUserId: string;
   participants: Record<string, ChatParticipant>;
@@ -31,6 +34,7 @@ function getStatusLabel(
 }
 
 export function ChatMessageList({
+  conversationId,
   messages,
   currentUserId,
   participants,
@@ -38,6 +42,7 @@ export function ChatMessageList({
   typingUsers,
 }: ChatMessageListProps) {
   const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
+  const [removingMsg, setRemovingMsg] = useState<ChatMessageItem | null>(null);
   const seenByMsg = computeSeenByMessage(messages, currentUserId, participants, readByUser);
   const lastMineIdx = messages.reduce((acc, m, i) => (m.senderId === currentUserId ? i : acc), -1);
   const typingList = typingUsers.map(
@@ -111,10 +116,17 @@ export function ChatMessageList({
             statusText={statusText}
             seenHere={seenHere}
             onToggleTimestamp={() => toggleTimestamp(msg.id)}
+            onRequestRemove={isAutomatedMessage(msg.body) ? undefined : () => setRemovingMsg(msg)}
           />
         );
       })}
       <ChatTypingIndicator users={typingList} />
+      <RemoveMessageDialog
+        message={removingMsg}
+        conversationId={conversationId}
+        currentUserId={currentUserId}
+        onClose={() => setRemovingMsg(null)}
+      />
     </div>
   );
 }

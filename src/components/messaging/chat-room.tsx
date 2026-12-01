@@ -118,6 +118,7 @@ export function ChatRoom({
           </div>
         ) : (
           <ChatMessageList
+            conversationId={conversationId}
             messages={chat.messages}
             currentUserId={currentUserId}
             participants={chat.participants}

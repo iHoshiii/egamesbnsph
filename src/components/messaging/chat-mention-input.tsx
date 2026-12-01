@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChatAvatar } from "./chat-avatar";
+import { ChatMentionMenu, type MentionOption } from "./chat-mention-menu";
 import { ChatPhotoButtons } from "./chat-photo-buttons";
 import type { ChatParticipant } from "./chat-sync";
 
@@ -40,8 +40,23 @@ export function ChatMentionInput({
   const [mention, setMention] = useState<MentionMatch | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
 
+  // Include @everyone in multi-party rooms (mentionable already excludes the current user)
+  const allOptions: MentionOption[] =
+    mentionable.length >= 2
+      ? [
+          {
+            id: "__everyone__",
+            name: "everyone",
+            avatarUrl: null,
+            isEveryone: true,
+            subtitle: mentionable.map((p) => p.name).join(", "),
+          },
+          ...mentionable,
+        ]
+      : mentionable;
+
   const candidates = mention
-    ? mentionable.filter((p) => p.name.toLowerCase().includes(mention.query.toLowerCase()))
+    ? allOptions.filter((p) => p.name.toLowerCase().includes(mention.query.toLowerCase()))
     : [];
   const showMenu = Boolean(mention && candidates.length > 0);
   const safeIdx = candidates.length > 0 ? activeIdx % candidates.length : 0;
@@ -112,21 +127,7 @@ export function ChatMentionInput({
 
       <form onSubmit={onSubmit} className="relative flex items-center gap-1.5 p-3">
         {showMenu && (
-          <div className="absolute bottom-full left-3 right-14 z-20 mb-1.5 overflow-hidden rounded-xl border border-border bg-popover p-1 shadow-lg">
-            {candidates.map((person, idx) => (
-              <button
-                key={person.id}
-                type="button"
-                onMouseDown={(e) => { e.preventDefault(); insertMention(person); }}
-                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
-                  idx === safeIdx ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                }`}
-              >
-                <ChatAvatar id={person.id} name={person.name} avatarUrl={person.avatarUrl} size="xs" />
-                <span className="truncate">{person.name}</span>
-              </button>
-            ))}
-          </div>
+          <ChatMentionMenu candidates={candidates} activeIdx={safeIdx} onSelect={insertMention} />
         )}
 
         {onSelectPhoto && <ChatPhotoButtons disabled={uploadingPhoto} onSelectPhoto={onSelectPhoto} />}

@@ -23,7 +23,9 @@ export function MessagesSidebar({
   onSelect,
   onPrefetch,
 }: MessagesSidebarProps) {
-  const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "UNREAD">(() =>
+    items.some((c) => c.unreadCount > 0) ? "UNREAD" : "ALL",
+  );
   const [search, setSearch] = useState("");
 
   const totalUnread = items.reduce((sum, c) => sum + c.unreadCount, 0);
@@ -129,7 +131,7 @@ export function MessagesSidebar({
                           ? `You: ${conv.lastMessageBody}`
                           : conv.lastMessageBody
                         : "No messages yet"}
-                      {relTime ? ` · ${relTime}` : ""}
+                      <span suppressHydrationWarning>{relTime ? ` · ${relTime}` : ""}</span>
                     </p>
                   </div>
                   <div className="shrink-0">
