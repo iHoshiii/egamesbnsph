@@ -110,14 +110,16 @@ export async function confirmSellerPayoutReceived(transactionId: string, sellerI
       data: {
         conversationId: record.conversationId,
         senderId: record.midmanProfile.userId,
-        body: `Thank you for trusting ${record.midmanProfile.displayName} and egamesbnsph! Consider rating and leaving a comment here: ${vouchLink}`,
+        body: `${SYSTEM_MESSAGE_PREFIX}Seller confirmed payment received! Transaction completed. Both parties can now leave a review.`,
+        createdAt: now,
       },
     }),
     prisma.message.create({
       data: {
         conversationId: record.conversationId,
         senderId: record.midmanProfile.userId,
-        body: `${SYSTEM_MESSAGE_PREFIX}Seller confirmed payment received! Transaction completed. Both parties can now leave a review.`,
+        body: `Thank you for trusting ${record.midmanProfile.displayName} and egamesbnsph! Consider rating and leaving a comment here: ${vouchLink}`,
+        createdAt: new Date(now.getTime() + 10),
       },
     }),
     prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } }),

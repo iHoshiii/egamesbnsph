@@ -69,7 +69,7 @@ export function BuyerReceiptForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-3">
       <Input value={refNo} onChange={(e) => setRefNo(e.target.value)} placeholder="Reference No. (optional)" className="h-9 text-xs" />
       <ReceiptFilePicker file={file} onChange={setFile} />
       <Button type="submit" className="w-full gap-1.5" disabled={busy}>

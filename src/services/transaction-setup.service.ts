@@ -48,7 +48,7 @@ export async function acknowledgeTransactionFlow(transactionId: string, userId: 
       data: {
         conversationId: record.conversationId,
         senderId: record.midmanProfile.userId,
-        body: `Both parties confirmed!\n**Who will pay the midman fee (${feeLabel})?**\nBoth parties must choose the same option above.`,
+        body: `Both parties confirmed!\n**Who will pay the midman fee (${feeLabel})?**\nBoth parties must choose the same option below.`,
       },
     });
     await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date() } });

@@ -25,8 +25,9 @@ export function BuyerPaymentBar({
   onSubmitted,
 }: BuyerPaymentBarProps) {
   const [selectedId, setSelectedId] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
-  if (methods.length === 0) return null;
+  if (methods.length === 0 || submitted) return null;
 
   const sorted = sortPaymentMethods(methods);
   const labels = formatPaymentMethodLabels(sorted);
@@ -71,7 +72,7 @@ export function BuyerPaymentBar({
         currentUserId={currentUserId}
         expectedAmountCentavos={expectedAmountCentavos}
         onClose={() => setSelectedId("")}
-        onSubmitted={onSubmitted}
+        onSubmitted={() => { setSubmitted(true); onSubmitted(); }}
       />
     </div>
   );

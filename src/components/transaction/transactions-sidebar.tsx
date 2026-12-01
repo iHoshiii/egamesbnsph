@@ -23,16 +23,17 @@ export function TransactionsSidebar({
   onSelect,
   onPrefetch,
 }: TransactionsSidebarProps) {
-  const [filter, setFilter] = useState<"ALL" | "UNREAD" | "COMPLETED">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "UNREAD" | "PENDING" | "COMPLETED">("ALL");
   const [search, setSearch] = useState("");
 
-  const totalUnread = items.reduce((sum, t) => sum + (t.status === "COMPLETED" ? 0 : t.unreadCount), 0);
+  const totalUnread = items.reduce((sum, t) => sum + t.unreadCount, 0);
+  const pendingCount = items.filter((t) => t.status !== "COMPLETED").length;
   const completedCount = items.filter((t) => t.status === "COMPLETED").length;
   const query = search.trim().toLowerCase();
   const filtered = items.filter((t) => {
     if (filter === "COMPLETED" && t.status !== "COMPLETED") return false;
-    if (filter === "ALL" && t.status === "COMPLETED") return false;
-    if (filter === "UNREAD" && (t.status === "COMPLETED" || t.unreadCount === 0)) return false;
+    if (filter === "PENDING" && t.status === "COMPLETED") return false;
+    if (filter === "UNREAD" && t.unreadCount === 0) return false;
     if (!query) return true;
     return (
       t.roomTitle.toLowerCase().includes(query) ||
@@ -64,11 +65,12 @@ export function TransactionsSidebar({
           />
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {(
             [
               { id: "ALL", label: "All", badge: null },
               { id: "UNREAD", label: "Unread", badge: totalUnread > 0 ? (totalUnread >= 99 ? "99+" : String(totalUnread)) : null, alert: true },
+              { id: "PENDING", label: "Pending", badge: pendingCount > 0 ? String(pendingCount) : null },
               { id: "COMPLETED", label: "Completed", badge: completedCount > 0 ? String(completedCount) : null },
             ] as const
           ).map((tab) => (
@@ -76,7 +78,7 @@ export function TransactionsSidebar({
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                 filter === tab.id ? "bg-cta text-cta-foreground font-semibold" : "text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -96,9 +98,11 @@ export function TransactionsSidebar({
           <p className="px-3 py-10 text-center text-xs text-muted-foreground">
             {filter === "UNREAD"
               ? "No unread transaction messages."
-              : filter === "COMPLETED"
-                ? "No completed transactions yet."
-                : "No active transactions."}
+              : filter === "PENDING"
+                ? "No pending transactions."
+                : filter === "COMPLETED"
+                  ? "No completed transactions yet."
+                  : "No transactions yet."}
           </p>
         ) : (
           <div className="space-y-1">
