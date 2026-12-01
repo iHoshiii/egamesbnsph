@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, ShieldCheck, X } from "lucide-react";
+import { ClipboardCheck, Handshake, X } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,7 @@ export function ProposalBanner({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+          <Handshake className="h-3.5 w-3.5 text-cta" />
           <span className="font-semibold">{proposal.midmanName}</span>
           <Badge variant={proposal.status === "ACCEPTED" ? "default" : "secondary"} className="text-[10px]">
             {proposal.status === "REJECTED" ? "DECLINED" : proposal.status}

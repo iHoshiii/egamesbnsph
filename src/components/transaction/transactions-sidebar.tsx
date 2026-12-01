@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, Search } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { formatShortRelativeTime } from "@/lib/utils/relative-time";
 import { stripSystemPrefix } from "@/lib/utils/transaction-messages";
@@ -122,8 +122,8 @@ export function TransactionsSidebar({
                     isSelected ? "bg-secondary ring-1 ring-cta/50" : "hover:bg-muted/60"
                   }`}
                 >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
-                    <ShieldCheck className="h-4 w-4" />
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cta/15 text-cta">
+                    <ArrowLeftRight className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-1.5">

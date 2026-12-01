@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +26,7 @@ export async function HomeMidmen() {
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-1.5 text-base">
                   {mm.displayName}
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <BadgeCheck className="h-4 w-4 text-emerald-500" />
                 </CardTitle>
                 <Badge variant={mm.availabilityStatus === "AVAILABLE" ? "default" : "secondary"}>{mm.availabilityStatus}</Badge>
               </div>

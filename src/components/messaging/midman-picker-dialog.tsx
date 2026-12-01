@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Gamepad2, Search, ShieldCheck, User } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Gamepad2, Search, User } from "lucide-react";
 import { getGameConfig } from "@/lib/constants/games";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { calculateMidmanFeeCentavos } from "@/lib/utils/midman-fee";
@@ -50,10 +50,7 @@ export function MidmanPickerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[85vh] flex-col p-5 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
-            Available Midman ({availableMidmen.length})
-          </DialogTitle>
+          <DialogTitle>Available Midman ({availableMidmen.length})</DialogTitle>
           <DialogDescription>
             Rates shown are calculated for {formatPhpFromCentavos(priceCentavos)}.
           </DialogDescription>

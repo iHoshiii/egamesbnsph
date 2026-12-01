@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ChevronRight, Handshake } from "lucide-react";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { calculateMidmanFeeCentavos } from "@/lib/utils/midman-fee";
 import { Button } from "@/components/ui/button";
@@ -114,7 +114,7 @@ export function ChooseMidmanDialog({
                   className="flex h-11 w-full items-center justify-between px-3 text-sm"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                    <Handshake className="h-4 w-4 text-cta" />
                     {initialFocus === "midman" ? "Choose a Different Midman" : "Choose a Midman"}
                   </span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />

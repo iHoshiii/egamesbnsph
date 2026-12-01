@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Gamepad2, ShieldCheck, Star, Wallet } from "lucide-react";
+import { BadgeCheck, ExternalLink, Gamepad2, Star, Wallet } from "lucide-react";
 import { getGameConfig } from "@/lib/constants/games";
 import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
 import { formatFeeTierLine } from "@/lib/utils/midman-fee";
@@ -45,9 +45,7 @@ export function MidmanProfileDialog({ midmanId, onOpenChange }: { midmanId: stri
     <Dialog open={Boolean(midmanId)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto p-5 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />Midman Profile
-          </DialogTitle>
+          <DialogTitle className="text-base">Midman Profile</DialogTitle>
         </DialogHeader>
 
         {isLoading && <div className="h-56 animate-pulse rounded-lg bg-muted/50" />}
@@ -59,7 +57,7 @@ export function MidmanProfileDialog({ midmanId, onOpenChange }: { midmanId: stri
               <ChatAvatar id={data.userId} name={data.displayName} avatarUrl={data.avatarUrl} />
               <div>
                 <p className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-                  {data.displayName}<ShieldCheck className="h-4 w-4 text-emerald-500" />
+                  {data.displayName}<BadgeCheck className="h-4 w-4 text-emerald-500" />
                 </p>
                 <p className="text-muted-foreground">@{data.username}</p>
               </div>

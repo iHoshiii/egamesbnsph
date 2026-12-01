@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
+  Handshake,
   Home,
   LayoutDashboard,
   MessageSquare,
   ShieldAlert,
-  ShieldCheck,
   Store,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function NavLinks({
   const links = [
     { href: "/", label: "Home", icon: Home, show: true, badge: 0 },
     { href: "/marketplace", label: "Marketplace", icon: Store, show: true, badge: 0 },
-    { href: "/midmen", label: "Midman", icon: ShieldCheck, show: true, badge: 0 },
+    { href: "/midmen", label: "Midman", icon: Handshake, show: true, badge: 0 },
     { href: "/messages", label: "Messages", icon: MessageSquare, show: isAuthenticated, badge: unread.direct },
     { href: "/transactions", label: "Transactions", icon: ArrowLeftRight, show: isAuthenticated, badge: unread.transaction },
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, show: isAuthenticated, badge: 0 },

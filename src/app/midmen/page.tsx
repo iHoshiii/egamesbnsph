@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Gamepad2, ShieldCheck, Star, ExternalLink, Wallet } from "lucide-react";
+import { BadgeCheck, Gamepad2, Star, ExternalLink, Wallet } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { getGameConfig } from "@/lib/constants/games";
 import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
@@ -37,7 +37,7 @@ async function MidmenDirectoryContent() {
                   <div>
                     <CardTitle className="flex items-center gap-1.5 text-lg">
                       {mm.displayName}
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      <BadgeCheck className="h-4 w-4 text-emerald-500" />
                     </CardTitle>
                     <CardDescription>
                       @{mm.user.profile?.username ?? "midman"}

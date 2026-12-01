@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, PanelRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, PanelRight } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Button } from "@/components/ui/button";
 import { ChatRoom } from "@/components/messaging/chat-room";
@@ -110,7 +110,7 @@ export function TransactionChatPane({
               />
             ) : (
               <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 animate-pulse text-emerald-500" />
+                <Loader2 className="h-4 w-4 animate-spin text-cta" />
                 Loading deal details...
               </div>
             )}
