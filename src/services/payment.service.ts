@@ -33,7 +33,10 @@ export async function submitPayment(
     if (record.sellerId !== userId) {
       throw new Error("Only the seller can submit the midman fee payment.");
     }
-    if (record.feePayer !== "SELLER" || record.sellerFeeMode !== "PAY_DIRECT") {
+    const allowsSellerFee =
+      (record.transactionType === "ACCOUNT_SWAP" && record.feePayer === "SPLIT") ||
+      (record.feePayer === "SELLER" && record.sellerFeeMode === "PAY_DIRECT");
+    if (!allowsSellerFee) {
       throw new Error("This transaction does not require a direct seller fee payment.");
     }
   }

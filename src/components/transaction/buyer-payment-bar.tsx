@@ -13,6 +13,7 @@ interface BuyerPaymentBarProps {
   transactionId: string;
   currentUserId: string;
   expectedAmountCentavos: number;
+  purpose?: "ESCROW" | "SELLER_FEE";
   methods: PaymentMethodItem[];
   onSubmitted: () => void;
 }
@@ -21,6 +22,7 @@ export function BuyerPaymentBar({
   transactionId,
   currentUserId,
   expectedAmountCentavos,
+  purpose = "ESCROW",
   methods,
   onSubmitted,
 }: BuyerPaymentBarProps) {
@@ -71,6 +73,7 @@ export function BuyerPaymentBar({
         transactionId={transactionId}
         currentUserId={currentUserId}
         expectedAmountCentavos={expectedAmountCentavos}
+        purpose={purpose}
         onClose={() => setSelectedId("")}
         onSubmitted={() => { setSubmitted(true); onSubmitted(); }}
       />

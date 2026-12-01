@@ -7,7 +7,7 @@ export function buildAccountBindingGuideMessage(): string {
       "**Account Binding Guide (Gmail / Moonton)**",
       "",
       "**Surrender Gmail / Gmail Binding**",
-      "1. The seller MUST remove all recovery emails, phone numbers, and authentication methods from the Gmail account.",
+      "1. The seller **MUST** remove all recovery emails, phone numbers, and authentication methods from the Gmail account.",
       "2. The seller sends the email address to the buyer. The buyer resets the password using Forgot Password on Gmail. [Click here](/guides/binding#gmail-forgot-password) on how.",
       "3. A verification code will be sent to the email. The seller gives the verification code to the buyer.",
       "4. The seller can now click **Transaction Done** below.",

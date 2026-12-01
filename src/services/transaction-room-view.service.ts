@@ -14,11 +14,15 @@ export async function getTransactionRoomState(
   const tx = await getTransactionDetail(transactionId, userId);
   if (!tx) return null;
 
+  const buyerName = tx.buyer.profile?.displayName ?? tx.buyer.profile?.username ?? "Buyer";
+  const sellerName = tx.seller.profile?.displayName ?? tx.seller.profile?.username ?? "Seller";
+
   const [payments, dispute] = await Promise.all([
     Promise.all(
       tx.payments.map(async (p) => ({
         id: p.id,
         purpose: p.purpose,
+        payerName: p.payerId === tx.sellerId ? sellerName : p.payerId === tx.buyerId ? buyerName : "User",
         paymentMethodLabel: p.paymentMethodLabel,
         amountCentavos: p.amountCentavos,
         status: p.status,
@@ -47,13 +51,12 @@ export async function getTransactionRoomState(
   const readMap = Object.fromEntries(
     tx.conversation.members.map((m) => [m.userId, m.lastReadAt?.toISOString() ?? null]),
   );
-  const buyerName = tx.buyer.profile?.displayName ?? tx.buyer.profile?.username ?? "Buyer";
-  const sellerName = tx.seller.profile?.displayName ?? tx.seller.profile?.username ?? "Seller";
 
   return {
     id: tx.id,
     conversationId: tx.conversationId,
     directConversationId: tx.proposal?.conversationId ?? null,
+    transactionType: tx.transactionType,
     status: tx.status,
     setupStage: tx.setupStage,
     buyerId: tx.buyerId,
@@ -100,12 +103,15 @@ export async function getTransactionRoomState(
       [tx.sellerId]: { id: tx.sellerId, name: sellerName, avatarUrl: tx.seller.profile?.avatarUrl ?? null, lastReadAt: readMap[tx.sellerId] ?? null },
       [tx.midmanProfile.userId]: { id: tx.midmanProfile.userId, name: tx.midmanProfile.displayName, avatarUrl: tx.midmanProfile.user.profile?.avatarUrl ?? null, lastReadAt: readMap[tx.midmanProfile.userId] ?? null },
     },
-    initialMessages: tx.conversation.messages.map((m) => ({
-      id: m.id,
-      senderId: m.senderId,
-      senderName: m.sender.profile?.displayName ?? m.sender.profile?.username ?? "User",
-      body: m.body,
-      createdAt: m.createdAt.toISOString(),
-    })),
+    initialMessages: tx.conversation.messages
+      .filter((m) => !m.deletedForUserIds.includes(userId))
+      .map((m) => ({
+        id: m.id,
+        senderId: m.senderId,
+        senderName: m.sender.profile?.displayName ?? m.sender.profile?.username ?? "User",
+        body: m.unsentAt ? "Message unsent" : m.body,
+        createdAt: m.createdAt.toISOString(),
+        unsent: Boolean(m.unsentAt),
+      })),
   };
 }

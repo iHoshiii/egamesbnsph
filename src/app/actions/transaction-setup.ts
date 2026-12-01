@@ -10,7 +10,7 @@ import {
 
 const feeVoteSchema = z.object({
   transactionId: z.string().uuid(),
-  choice: z.enum(["BUYER", "SELLER_PAY_DIRECT", "SELLER_DEDUCT"]),
+  choice: z.enum(["BUYER", "SELLER_PAY_DIRECT", "SELLER_DEDUCT", "SPLIT"]),
 });
 
 export async function acknowledgeFlowAction(transactionId: string) {

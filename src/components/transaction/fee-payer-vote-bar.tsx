@@ -37,10 +37,34 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
   const myVote = room.feeVotes[currentUserId] ?? null;
   const buyerTotal = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "BUYER" }).buyerTotalCentavos;
   const deductPayout = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "SELLER", sellerFeeMode: "DEDUCT_FROM_PAYMENT" }).sellerPayoutCentavos;
-  const opts: { id: FeeVoteChoice; title: string; sub: string }[] = [
-    { id: "BUYER", title: "Buyer Pays MM Fee", sub: `Adds fee: Buyer sends ${formatPhpFromCentavos(buyerTotal)}` },
-    { id: "SELLER_DEDUCT", title: "Seller Pays MM Fee", sub: `Deducted: Seller gets ${formatPhpFromCentavos(deductPayout)}` },
-  ];
+  const splitBd = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "SPLIT" });
+  const splitHalf = formatPhpFromCentavos(Math.ceil(fee / 2));
+  const isSwapOnly = room.transactionType === "ACCOUNT_SWAP";
+  const isSwapCash = room.transactionType === "SWAP_WITH_CASH";
+
+  const opts: { id: FeeVoteChoice; title: string; sub: string }[] = isSwapOnly
+    ? [
+        { id: "BUYER", title: `${room.buyerName} Pays`, sub: `Full ${formatPhpFromCentavos(fee)} fee` },
+        { id: "SELLER_PAY_DIRECT", title: `${room.sellerName} Pays`, sub: `Full ${formatPhpFromCentavos(fee)} fee` },
+        { id: "SPLIT", title: "50/50 Split", sub: `${splitHalf} each` },
+      ]
+    : [
+        {
+          id: "BUYER",
+          title: isSwapCash ? "Cash Adder Pays" : "Buyer Pays MM Fee",
+          sub: `Adds fee: sends ${formatPhpFromCentavos(buyerTotal)}`,
+        },
+        {
+          id: "SELLER_DEDUCT",
+          title: isSwapCash ? "Cash Receiver Pays" : "Seller Pays MM Fee",
+          sub: `Deducted: receives ${formatPhpFromCentavos(deductPayout)}`,
+        },
+        {
+          id: "SPLIT",
+          title: "50/50 Split",
+          sub: `${isSwapCash ? "Adder" : "Buyer"} sends ${formatPhpFromCentavos(splitBd.buyerTotalCentavos)} · ${isSwapCash ? "Receiver" : "Seller"} gets ${formatPhpFromCentavos(splitBd.sellerPayoutCentavos)}`,
+        },
+      ];
 
   return (
     <div className="space-y-2.5 border-t border-border bg-card/95 px-4 py-3 text-xs">
@@ -60,7 +84,7 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
         </p>
       )}
       {canAct ? (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`grid gap-2 ${opts.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`}>
           {opts.map((o) => (
             <Button
               key={o.id} size="sm" disabled={busy}
