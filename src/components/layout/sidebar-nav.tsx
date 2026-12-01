@@ -4,9 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
+  HelpCircle,
   Home,
   LayoutDashboard,
+  Mail,
   MessageSquare,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Store,
@@ -96,6 +99,39 @@ export function SidebarNav({
             );
           })}
         </nav>
+
+        <div className="mt-auto flex flex-col items-center gap-1.5 border-t border-border pt-3 group-hover/sidebar:flex-row group-hover/sidebar:justify-between group-hover/sidebar:gap-1">
+          {[
+            { href: isAuthenticated ? "/settings" : "/login", label: "Settings", icon: Settings, external: false },
+            { href: "/guides/binding", label: "Help", icon: HelpCircle, external: false },
+            { href: "mailto:aldwinloreto690@gmail.com", label: "Contact Us", icon: Mail, external: true },
+          ].map(({ href, label, icon: Icon, external }) => {
+            const isActive = !external && (pathname === href || pathname.startsWith(`${href}/`));
+            const cls = cn(
+              "flex h-9 w-9 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg transition-colors group-hover/sidebar:h-auto group-hover/sidebar:w-auto group-hover/sidebar:flex-1 group-hover/sidebar:px-1 group-hover/sidebar:py-1.5",
+              isActive
+                ? "bg-cta text-cta-foreground font-semibold shadow-xs"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+            );
+            const content = (
+              <>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="hidden whitespace-nowrap text-[10px] font-medium group-hover/sidebar:block">
+                  {label}
+                </span>
+              </>
+            );
+            return external ? (
+              <a key={label} href={href} title={label} aria-label={label} className={cls}>
+                {content}
+              </a>
+            ) : (
+              <Link key={label} href={href} title={label} aria-label={label} className={cls}>
+                {content}
+              </Link>
+            );
+          })}
+        </div>
       </aside>
     </div>
   );

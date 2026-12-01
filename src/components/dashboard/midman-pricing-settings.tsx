@@ -33,13 +33,11 @@ function toRows(tiers: FeeTierInput[]): TierRow[] {
 
 export function MidmanPricingSettings({
   initialTiers,
-  initialDescription,
 }: {
   initialTiers: FeeTierInput[];
-  initialDescription: string;
+  initialDescription?: string;
 }) {
   const [rows, setRows] = useState<TierRow[]>(() => toRows(initialTiers));
-  const [summary, setSummary] = useState(initialDescription);
   const [saving, setSaving] = useState(false);
 
   function updateRow(idx: number, patch: Partial<TierRow>) {
@@ -64,7 +62,6 @@ export function MidmanPricingSettings({
     const res = await updateMidmanPricingAction({ tiers });
     setSaving(false);
     if (res.error) { toast.error(res.error); return; }
-    if (res.feeDescription) setSummary(res.feeDescription);
     toast.success("Midman pricing tiers saved.");
   }
 
@@ -81,10 +78,13 @@ export function MidmanPricingSettings({
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-3">
-          <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            Current rate table: <span className="font-medium text-foreground">{summary}</span>
-          </p>
           <div className="space-y-2">
+            <div className="grid grid-cols-12 gap-2 px-1 text-[11px] font-medium text-muted-foreground">
+              <span className="col-span-3">Min (₱)</span>
+              <span className="col-span-3">Max (₱ / blank=UP)</span>
+              <span className="col-span-3">Type</span>
+              <span className="col-span-2">Fee</span>
+            </div>
             {rows.map((row, idx) => (
               <div key={idx} className="grid grid-cols-12 items-center gap-2">
                 <Input
@@ -124,7 +124,7 @@ export function MidmanPricingSettings({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Button type="button" variant="outline" size="sm" onClick={addRow} disabled={rows.length >= 10} className="gap-1">
-              <Plus className="h-3.5 w-3.5" />Add Tier
+              <Plus className="h-3.5 w-3.5" />Add Pricing
             </Button>
             <Button type="submit" size="sm" disabled={saving} className="gap-1.5">
               <Save className="h-3.5 w-3.5" />{saving ? "Saving..." : "Save Pricing"}
