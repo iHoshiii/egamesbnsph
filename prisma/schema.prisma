@@ -97,6 +97,13 @@ enum PaymentStatus {
 enum FeePayer {
   BUYER
   SELLER
+  SPLIT
+}
+
+enum TransactionType {
+  DIRECT_BUY
+  ACCOUNT_SWAP
+  SWAP_WITH_CASH
 }
 
 enum SellerFeeMode {
@@ -208,7 +215,9 @@ model MidmanProfile {
   displayName        String                   @map("display_name")
   bio                String?
   verificationStatus MidmanVerificationStatus @default(PENDING) @map("verification_status")
-  feeDescription     String                   @map("fee_description")
+  feeDescription          String                   @map("fee_description")
+  swapFeeCentavos         Int                      @default(15000) @map("swap_fee_centavos")
+  swapWithCashFeeCentavos Int                      @default(20000) @map("swap_with_cash_fee_centavos")
   supportedGames     GameTitle[]              @default([MOBILE_LEGENDS]) @map("supported_games")
   availabilityStatus MidmanAvailability       @default(AVAILABLE) @map("availability_status")
   completedCount     Int                      @default(0) @map("completed_count")
@@ -359,6 +368,7 @@ model ConversationMember {
   userId         String    @map("user_id") @db.Uuid
   joinedAt       DateTime  @default(now()) @map("joined_at") @db.Timestamptz
   lastReadAt     DateTime? @map("last_read_at") @db.Timestamptz
+  hiddenAt       DateTime? @map("hidden_at") @db.Timestamptz
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -372,8 +382,10 @@ model Message {
   id             String   @id @default(uuid()) @db.Uuid
   conversationId String   @map("conversation_id") @db.Uuid
   senderId       String   @map("sender_id") @db.Uuid
-  body           String
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  body              String
+  unsentAt          DateTime? @map("unsent_at") @db.Timestamptz
+  deletedForUserIds String[]  @default([]) @map("deleted_for_user_ids") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User                @relation(fields: [senderId], references: [id], onDelete: Cascade)
@@ -420,8 +432,9 @@ model TransactionProposal {
   buyerId          String         @map("buyer_id") @db.Uuid
   sellerId         String         @map("seller_id") @db.Uuid
   proposedById     String         @map("proposed_by_id") @db.Uuid
-  midmanProfileId     String         @map("midman_profile_id") @db.Uuid
-  agreedPriceCentavos Int?           @map("agreed_price_centavos")
+  midmanProfileId     String          @map("midman_profile_id") @db.Uuid
+  transactionType     TransactionType @default(DIRECT_BUY) @map("transaction_type")
+  agreedPriceCentavos Int?            @map("agreed_price_centavos")
   midmanFeeCentavos   Int?           @map("midman_fee_centavos")
   feePayer            FeePayer       @default(BUYER) @map("fee_payer")
   sellerFeeMode       SellerFeeMode? @map("seller_fee_mode")
@@ -452,6 +465,7 @@ model Transaction {
   buyerId             String            @map("buyer_id") @db.Uuid
   sellerId            String            @map("seller_id") @db.Uuid
   midmanProfileId     String            @map("midman_profile_id") @db.Uuid
+  transactionType     TransactionType   @default(DIRECT_BUY) @map("transaction_type")
   status              TransactionStatus     @default(MIDMAN_ASSIGNED)
   setupStage          TransactionSetupStage @default(WAITING_MIDMAN) @map("setup_stage")
   roleVotes           Json                  @default("{}") @map("role_votes")
