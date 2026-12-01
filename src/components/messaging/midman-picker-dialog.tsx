@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Gamepad2, Search, User } from "lucide-react";
 import { getGameConfig } from "@/lib/constants/games";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
-import { calculateMidmanFeeCentavos } from "@/lib/utils/midman-fee";
+import { calculateTransactionFeeCentavos, formatTransactionTypeLabel, type TransactionTypeValue } from "@/lib/utils/midman-fee";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,12 +20,13 @@ interface MidmanPickerDialogProps {
   midmen: VerifiedMidmanOption[];
   selectedId: string;
   excludedMidmanId?: string;
+  transactionType: TransactionTypeValue;
   priceCentavos: number;
   onSelect: (midmanId: string) => void;
 }
 
 export function MidmanPickerDialog({
-  open, onOpenChange, midmen, selectedId, excludedMidmanId, priceCentavos, onSelect,
+  open, onOpenChange, midmen, selectedId, excludedMidmanId, transactionType, priceCentavos, onSelect,
 }: MidmanPickerDialogProps) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -52,7 +53,9 @@ export function MidmanPickerDialog({
         <DialogHeader>
           <DialogTitle>Available Midman ({availableMidmen.length})</DialogTitle>
           <DialogDescription>
-            Rates shown are calculated for {formatPhpFromCentavos(priceCentavos)}.
+            {transactionType === "ACCOUNT_SWAP"
+              ? "Account Swap fixed rates for each available midman."
+              : `${formatTransactionTypeLabel(transactionType)} rates for ${formatPhpFromCentavos(priceCentavos)}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -71,7 +74,13 @@ export function MidmanPickerDialog({
             <p className="py-8 text-center text-xs text-muted-foreground">No available midman found.</p>
           ) : (
             visible.map((mm) => {
-              const rate = calculateMidmanFeeCentavos(priceCentavos, mm.feeTiers);
+              const rate = calculateTransactionFeeCentavos({
+                transactionType,
+                priceCentavos,
+                tiers: mm.feeTiers,
+                swapFeeCentavos: mm.swapFeeCentavos,
+                swapWithCashFeeCentavos: mm.swapWithCashFeeCentavos,
+              });
               const isSelected = mm.id === selectedId;
               const isExcluded = Boolean(excludedMidmanId && mm.id === excludedMidmanId);
               return (

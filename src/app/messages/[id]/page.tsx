@@ -43,6 +43,8 @@ async function ConversationDetailContent({
           flatFeeCentavos: t.flatFeeCentavos,
           percentBps: t.percentBps,
         })),
+        swapFeeCentavos: mm.swapFeeCentavos,
+        swapWithCashFeeCentavos: mm.swapWithCashFeeCentavos,
       }))}
     />
   );
@@ -50,7 +52,7 @@ async function ConversationDetailContent({
 
 export default function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="h-[calc(100vh-4rem)] animate-pulse bg-muted/30" />}>
+    <Suspense fallback={<div className="h-[calc(100dvh-8rem)] animate-pulse bg-muted/30 md:h-[calc(100dvh-4rem)]" />}>
       <ConversationDetailContent params={params} />
     </Suspense>
   );

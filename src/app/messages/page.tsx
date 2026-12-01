@@ -36,6 +36,8 @@ async function MessagesContent() {
           flatFeeCentavos: t.flatFeeCentavos,
           percentBps: t.percentBps,
         })),
+        swapFeeCentavos: mm.swapFeeCentavos,
+        swapWithCashFeeCentavos: mm.swapWithCashFeeCentavos,
       }))}
     />
   );

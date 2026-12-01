@@ -103,7 +103,7 @@ export async function midmanRespondAssignment(
       data: {
         conversationId: record.conversationId,
         senderId: midmanUserId,
-        body: buildMidmanAcceptedMessage(record.midmanProfile.displayName),
+        body: buildMidmanAcceptedMessage(record.midmanProfile.displayName, record.transactionType),
       },
     });
     await tx.conversation.update({

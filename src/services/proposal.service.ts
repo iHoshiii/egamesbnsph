@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { calculateMidmanFeeCentavos } from "@/lib/utils/midman-fee";
+import { calculateTransactionFeeCentavos } from "@/lib/utils/midman-fee";
 import { buildProposalChatMessage } from "@/lib/utils/transaction-messages";
 
 export { respondToProposal } from "./proposal-response.service";
@@ -9,7 +9,8 @@ import type { ProposeMidmanInput } from "@/types/messaging";
 export type { ProposeMidmanInput };
 
 export async function proposeMidman(input: ProposeMidmanInput) {
-  const { conversationId, proposedById, midmanProfileId, agreedPriceCentavos, proposerRole } = input;
+  const { conversationId, proposedById, midmanProfileId, transactionType, proposerRole } = input;
+  const agreedPriceCentavos = transactionType === "ACCOUNT_SWAP" ? 0 : input.agreedPriceCentavos;
 
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
@@ -52,7 +53,13 @@ export async function proposeMidman(input: ProposeMidmanInput) {
     throw new Error("Selected midman is not currently verified.");
   }
 
-  const midmanFeeCentavos = calculateMidmanFeeCentavos(agreedPriceCentavos, midman.feeTiers);
+  const midmanFeeCentavos = calculateTransactionFeeCentavos({
+    transactionType,
+    priceCentavos: agreedPriceCentavos,
+    tiers: midman.feeTiers,
+    swapFeeCentavos: midman.swapFeeCentavos,
+    swapWithCashFeeCentavos: midman.swapWithCashFeeCentavos,
+  });
   const now = new Date();
   const isBuyerProposing = proposerRole === "BUYER";
 
@@ -92,6 +99,7 @@ export async function proposeMidman(input: ProposeMidmanInput) {
         sellerId,
         proposedById,
         midmanProfileId,
+        transactionType,
         agreedPriceCentavos,
         midmanFeeCentavos,
         status: "PENDING",

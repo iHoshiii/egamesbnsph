@@ -40,6 +40,7 @@ export async function GET(
         ? {
             id: latest.id,
             status: latest.status,
+            transactionType: latest.transactionType,
             midmanProfileId: latest.midmanProfileId,
             midmanName: latest.midmanProfile.displayName,
             midmanFee: latest.midmanProfile.feeDescription,

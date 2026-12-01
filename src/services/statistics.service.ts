@@ -52,7 +52,7 @@ export async function getUserStatistics(
     const buyerName = r.buyer.profile?.displayName ?? r.buyer.profile?.username ?? "Buyer";
     const sellerName = r.seller.profile?.displayName ?? r.seller.profile?.username ?? "Seller";
 
-    if (r.sellerId === userId) {
+    if (r.transactionType !== "ACCOUNT_SWAP" && r.sellerId === userId) {
       entries.push({
         id: `${r.id}-sale`,
         transactionId: r.id,
@@ -65,7 +65,7 @@ export async function getUserStatistics(
       });
     }
 
-    if (r.buyerId === userId) {
+    if (r.transactionType !== "ACCOUNT_SWAP" && r.buyerId === userId) {
       entries.push({
         id: `${r.id}-expense`,
         transactionId: r.id,

@@ -1,5 +1,10 @@
 import type { GameValue } from "./game";
-import type { FeePayerValue, FeeTierInput, SellerFeeModeValue } from "./payment";
+import type {
+  FeePayerValue,
+  FeeTierInput,
+  SellerFeeModeValue,
+  TransactionTypeValue,
+} from "./payment";
 
 export interface UnreadCounts {
   direct: number;
@@ -22,11 +27,13 @@ export interface ChatMessageItem {
   body: string;
   createdAt: string;
   status?: MessageDeliveryStatus;
+  unsent?: boolean;
 }
 
 export interface ActiveProposalView {
   id: string;
   status: string;
+  transactionType: TransactionTypeValue;
   midmanProfileId: string;
   midmanName: string;
   midmanFee: string;
@@ -46,6 +53,7 @@ export interface ActiveProposalView {
 
 export interface ProposePayload {
   midmanProfileId: string;
+  transactionType: TransactionTypeValue;
   agreedPricePesos: number;
   proposerRole: "BUYER" | "SELLER";
 }
@@ -54,11 +62,12 @@ export interface ProposeMidmanInput {
   conversationId: string;
   proposedById: string;
   midmanProfileId: string;
+  transactionType: TransactionTypeValue;
   agreedPriceCentavos: number;
   proposerRole: "BUYER" | "SELLER";
 }
 
-export type ProposalChangeFocus = "midman" | "price" | "role";
+export type ProposalChangeFocus = "midman" | "price" | "role" | "type";
 
 export interface ChatRoomCache {
   messages: ChatMessageItem[];
@@ -106,4 +115,6 @@ export interface VerifiedMidmanOption {
   availabilityStatus: string;
   supportedGames: GameValue[];
   feeTiers: FeeTierInput[];
+  swapFeeCentavos: number;
+  swapWithCashFeeCentavos: number;
 }

@@ -99,7 +99,9 @@ export async function proposeMidmanAction(payload: unknown) {
       conversationId: parsed.data.conversationId,
       proposedById: user.id,
       midmanProfileId: parsed.data.midmanProfileId,
-      agreedPriceCentavos: pesosToCentavos(parsed.data.agreedPricePesos),
+      transactionType: parsed.data.transactionType,
+      agreedPriceCentavos:
+        parsed.data.transactionType === "ACCOUNT_SWAP" ? 0 : pesosToCentavos(parsed.data.agreedPricePesos),
       proposerRole: parsed.data.proposerRole,
     });
     return { proposal };
