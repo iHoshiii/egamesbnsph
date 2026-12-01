@@ -46,5 +46,16 @@ export const updateMidmanGamesSchema = z.object({
   games: z.array(z.enum(GAME_VALUES)).min(1, "Select at least one game."),
 });
 
+export const socialLinkItemSchema = z.object({
+  platform: z.string().trim().min(2).max(40),
+  url: z.string().trim().url("Enter a valid URL starting with https://").max(300),
+  handle: z.string().trim().max(80).optional().default(""),
+});
+
+export const updateMidmanSocialsSchema = z.object({
+  socials: z.array(socialLinkItemSchema).max(8),
+});
+
 export type FeeTierFormItem = z.infer<typeof feeTierItemSchema>;
 export type PaymentMethodFormItem = z.infer<typeof paymentMethodItemSchema>;
+export type SocialLinkFormItem = z.infer<typeof socialLinkItemSchema>;

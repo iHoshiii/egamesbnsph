@@ -32,7 +32,6 @@ export async function HomeMidmen() {
               </div>
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-muted-foreground">
-              <p>{mm.feeDescription}</p>
               <p className="font-medium text-foreground">{mm.completedCount} completed trades · ★ {Number(mm.ratingAverage).toFixed(2)}</p>
             </CardContent>
           </Card>

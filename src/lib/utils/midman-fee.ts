@@ -1,22 +1,17 @@
 import { formatPhpFromCentavos } from "./currency";
 
-export type FeePayerValue = "BUYER" | "SELLER";
-export type SellerFeeModeValue = "PAY_DIRECT" | "DEDUCT_FROM_PAYMENT";
-
-export interface FeeTierInput {
-  minAmountCentavos: number;
-  maxAmountCentavos: number | null;
-  flatFeeCentavos: number | null;
-  percentBps: number | null;
-}
-
-export interface PaymentBreakdown {
-  itemPriceCentavos: number;
-  midmanFeeCentavos: number;
-  buyerTotalCentavos: number;
-  sellerFeeDueCentavos: number;
-  sellerPayoutCentavos: number;
-}
+import type {
+  FeePayerValue,
+  FeeTierInput,
+  PaymentBreakdown,
+  SellerFeeModeValue,
+} from "@/types/payment";
+export type {
+  FeePayerValue,
+  FeeTierInput,
+  PaymentBreakdown,
+  SellerFeeModeValue,
+};
 
 export function calculateMidmanFeeCentavos(
   priceCentavos: number,
@@ -81,21 +76,24 @@ export function calculatePaymentBreakdown(params: {
   };
 }
 
+export function formatFeeTierLine(t: FeeTierInput): string {
+  const minStr = Math.round(t.minAmountCentavos / 100).toLocaleString("en-PH");
+  const range =
+    t.maxAmountCentavos === null
+      ? `${minStr} UP`
+      : `${minStr}-${Math.round(t.maxAmountCentavos / 100).toLocaleString("en-PH")}`;
+  const rate =
+    t.percentBps && t.percentBps > 0
+      ? `${t.percentBps / 100}%`
+      : formatPhpFromCentavos(t.flatFeeCentavos ?? 0);
+  return `${range} = ${rate}`;
+}
+
 export function formatFeeTierSummary(tiers: FeeTierInput[]): string {
   if (tiers.length === 0) return "Custom rate";
-  const sorted = [...tiers].sort((a, b) => a.minAmountCentavos - b.minAmountCentavos);
-  return sorted
-    .map((t) => {
-      const range =
-        t.maxAmountCentavos === null
-          ? `${formatPhpFromCentavos(t.minAmountCentavos)}+`
-          : `${formatPhpFromCentavos(t.minAmountCentavos)} to ${formatPhpFromCentavos(t.maxAmountCentavos)}`;
-      const rate =
-        t.percentBps && t.percentBps > 0
-          ? `${t.percentBps / 100}%`
-          : formatPhpFromCentavos(t.flatFeeCentavos ?? 0);
-      return `${range}: ${rate}`;
-    })
+  return [...tiers]
+    .sort((a, b) => a.minAmountCentavos - b.minAmountCentavos)
+    .map(formatFeeTierLine)
     .join(" · ");
 }
 

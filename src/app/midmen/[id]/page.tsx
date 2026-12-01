@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, Gamepad2, ShieldCheck, Star, Wallet } from "lucide-react";
 import { getMidmanById } from "@/services/midman.service";
 import { getGameConfig } from "@/lib/constants/games";
+import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { ChatAvatar } from "@/components/messaging/chat-avatar";
 import { MidmanVouchesCard } from "@/components/midman/midman-vouches-card";
+import { SocialBrandIcon } from "@/components/midman/social-brand-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -69,7 +71,7 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base">Fee Schedule</CardTitle></CardHeader>
+          <CardHeader className="pb-3"><CardTitle className="text-base">Fees</CardTitle></CardHeader>
           <CardContent className="space-y-2 text-sm">
             {mm.feeTiers.length > 0 ? (
               mm.feeTiers.map((t) => (
@@ -93,28 +95,36 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-1.5 text-base">
-              <Wallet className="h-4 w-4" />Payment Channels &amp; Socials
+              <Wallet className="h-4 w-4" />Payment Methods &amp; Socials
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {mm.paymentMethods.length > 0 ? (
-                mm.paymentMethods.map((pm) => (
-                  <Badge key={pm.id} variant="outline" className="font-normal">
-                    {pm.methodName} ({pm.accountNumberMasked})
+                summarizePaymentChannels(mm.paymentMethods).map((channel) => (
+                  <Badge key={channel} variant="outline" className="justify-center py-1 font-normal">
+                    {channel}
                   </Badge>
                 ))
               ) : (
-                <span className="text-muted-foreground">No payment methods listed yet.</span>
+                <span className="col-span-2 text-muted-foreground">No payment methods listed yet.</span>
               )}
             </div>
             {mm.socials.length > 0 && (
               <div className="space-y-1.5 border-t pt-3">
-                <p className="font-medium text-foreground">Official Socials</p>
-                <div className="flex flex-wrap gap-3">
+                <p className="font-medium text-foreground">Social Links</p>
+                <div className="grid grid-cols-2 gap-1.5">
                   {mm.socials.map((s) => (
-                    <a key={s.id} href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-                      {s.platform}{s.handle ? ` (${s.handle})` : ""}<ExternalLink className="h-3 w-3" />
+                    <a
+                      key={s.id}
+                      href={s.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:border-cta"
+                    >
+                      <SocialBrandIcon platform={s.platform} size="sm" />
+                      <span className="truncate">{s.handle || s.platform}</span>
+                      <ExternalLink className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" />
                     </a>
                   ))}
                 </div>

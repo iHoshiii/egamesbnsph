@@ -2,11 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Gamepad2, ShieldCheck, Star, Wallet } from "lucide-react";
-import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { getGameConfig } from "@/lib/constants/games";
+import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
+import { formatFeeTierLine } from "@/lib/utils/midman-fee";
 import { ChatAvatar } from "@/components/messaging/chat-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SocialBrandIcon } from "./social-brand-icon";
 
 interface MidmanProfileData {
   id: string;
@@ -84,18 +86,11 @@ export function MidmanProfileDialog({ midmanId, onOpenChange }: { midmanId: stri
             <div className="space-y-1.5 rounded-lg border bg-muted/20 p-3">
               <p className="font-semibold text-foreground">Fee Schedule</p>
               {data.feeTiers.length > 0 ? (
-                data.feeTiers.map((t) => (
-                  <div key={t.id} className="flex items-center justify-between text-muted-foreground">
-                    <span>
-                      {t.maxAmountCentavos === null
-                        ? `${formatPhpFromCentavos(t.minAmountCentavos)}+`
-                        : `${formatPhpFromCentavos(t.minAmountCentavos)} to ${formatPhpFromCentavos(t.maxAmountCentavos)}`}
-                    </span>
-                    <span className="font-semibold text-cta">
-                      {t.percentBps && t.percentBps > 0 ? `${t.percentBps / 100}%` : formatPhpFromCentavos(t.flatFeeCentavos ?? 0)}
-                    </span>
-                  </div>
-                ))
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+                  {data.feeTiers.map((t) => (
+                    <li key={t.id} className="truncate">{formatFeeTierLine(t)}</li>
+                  ))}
+                </ul>
               ) : (
                 <p className="text-muted-foreground">{data.feeDescription}</p>
               )}
@@ -104,30 +99,40 @@ export function MidmanProfileDialog({ midmanId, onOpenChange }: { midmanId: stri
             {data.paymentMethods.length > 0 && (
               <div className="space-y-1.5">
                 <p className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <Wallet className="h-3.5 w-3.5" />Payment Channels
+                  <Wallet className="h-3.5 w-3.5" />Payment Methods
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {data.paymentMethods.map((pm) => (
-                    <Badge key={pm.id} variant="outline" className="font-normal">
-                      {pm.methodName} ({pm.accountNumberMasked})
+                <div className="grid grid-cols-2 gap-1.5">
+                  {summarizePaymentChannels(data.paymentMethods).map((channel) => (
+                    <Badge key={channel} variant="outline" className="justify-center py-1 font-normal">
+                      {channel}
                     </Badge>
                   ))}
                 </div>
               </div>
             )}
 
-            {data.socials.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="font-semibold text-foreground">Official Socials</p>
-                <div className="flex flex-wrap gap-3">
+            <div className="space-y-2 border-t pt-3">
+              <p className="font-semibold text-foreground">Social Links</p>
+              {data.socials.length === 0 ? (
+                <p className="text-muted-foreground">No social links added yet.</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
                   {data.socials.map((s) => (
-                    <a key={s.id} href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-                      {s.platform}{s.handle ? ` (${s.handle})` : ""}<ExternalLink className="h-3 w-3" />
+                    <a
+                      key={s.id}
+                      href={s.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-2 text-xs font-medium text-foreground transition hover:border-cta hover:bg-muted/60"
+                    >
+                      <SocialBrandIcon platform={s.platform} size="sm" />
+                      <span className="truncate">{s.handle || s.platform}</span>
+                      <ExternalLink className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" />
                     </a>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             <div className="space-y-1.5 border-t pt-3">
               <p className="font-semibold text-foreground">Recent Vouches</p>
