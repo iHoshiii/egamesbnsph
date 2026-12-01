@@ -8,6 +8,7 @@ interface ChatImageBubbleProps {
   imageUrl: string;
   caption: string;
   participantNames: string[];
+  currentUserName?: string | null;
   isMine: boolean;
   sending?: boolean;
 }
@@ -16,6 +17,7 @@ export function ChatImageBubble({
   imageUrl,
   caption,
   participantNames,
+  currentUserName,
   isMine,
   sending = false,
 }: ChatImageBubbleProps) {
@@ -42,7 +44,7 @@ export function ChatImageBubble({
         </button>
         {caption && (
           <p className="whitespace-pre-wrap break-words px-3 py-1.5 text-left text-sm">
-            <ChatMentionText text={caption} participantNames={participantNames} onYellowBubble={isMine} />
+            <ChatMentionText text={caption} participantNames={participantNames} currentUserName={currentUserName} onYellowBubble={isMine} />
           </p>
         )}
       </div>

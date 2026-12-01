@@ -6,6 +6,7 @@ import Link from "next/link";
 interface ChatMentionTextProps {
   text: string;
   participantNames: string[];
+  currentUserName?: string | null;
   onYellowBubble?: boolean;
 }
 
@@ -34,28 +35,33 @@ function renderLinks(segment: string, onYellowBubble: boolean) {
   });
 }
 
-function renderMentions(segment: string, pattern: RegExp | null, onYellowBubble: boolean) {
+function renderMentions(
+  segment: string,
+  pattern: RegExp | null,
+  onYellowBubble: boolean,
+  meKey: string | null,
+) {
   if (!pattern || !segment.includes("@")) return renderLinks(segment, onYellowBubble);
   const parts = segment.split(pattern);
-  return parts.map((part, idx) =>
-    idx % 2 === 1 ? (
-      <span
-        key={idx}
-        className={
-          onYellowBubble
-            ? "rounded bg-black/15 px-1 font-bold"
-            : "rounded bg-cta/15 px-1 font-semibold text-cta"
-        }
-      >
-        {part}
-      </span>
-    ) : (
-      <Fragment key={idx}>{renderLinks(part, onYellowBubble)}</Fragment>
-    ),
-  );
+  return parts.map((part, idx) => {
+    if (idx % 2 !== 1) return <Fragment key={idx}>{renderLinks(part, onYellowBubble)}</Fragment>;
+    const isMe = Boolean(meKey && part.slice(1).trim().toLowerCase() === meKey);
+    const mentionClass = onYellowBubble
+      ? "rounded bg-black/15 px-1 font-bold"
+      : isMe
+        ? "rounded bg-cta/15 px-1 font-semibold text-cta"
+        : "font-semibold text-foreground";
+    return <span key={idx} className={mentionClass}>{part}</span>;
+  });
 }
 
-export function ChatMentionText({ text, participantNames, onYellowBubble = false }: ChatMentionTextProps) {
+export function ChatMentionText({
+  text,
+  participantNames,
+  currentUserName,
+  onYellowBubble = false,
+}: ChatMentionTextProps) {
+  const meKey = currentUserName?.trim().toLowerCase() || null;
   const uniqueNames = [...new Set(participantNames.map((n) => n.trim()).filter(Boolean))]
     .sort((a, b) => b.length - a.length);
   const mentionPattern =
@@ -64,7 +70,7 @@ export function ChatMentionText({ text, participantNames, onYellowBubble = false
       : null;
 
   if (!text.includes("**")) {
-    return <>{renderMentions(text, mentionPattern, onYellowBubble)}</>;
+    return <>{renderMentions(text, mentionPattern, onYellowBubble, meKey)}</>;
   }
 
   const boldParts = text.split(/(\*\*[^*]+\*\*)/g);
@@ -72,11 +78,11 @@ export function ChatMentionText({ text, participantNames, onYellowBubble = false
     <>
       {boldParts.map((part, idx) =>
         part.startsWith("**") && part.endsWith("**") ? (
-          <strong key={idx} className="font-bold text-foreground">
-            {renderMentions(part.slice(2, -2), mentionPattern, onYellowBubble)}
+          <strong key={idx} className={onYellowBubble ? "font-bold text-cta-foreground" : "font-bold text-foreground"}>
+            {renderMentions(part.slice(2, -2), mentionPattern, onYellowBubble, meKey)}
           </strong>
         ) : (
-          <Fragment key={idx}>{renderMentions(part, mentionPattern, onYellowBubble)}</Fragment>
+          <Fragment key={idx}>{renderMentions(part, mentionPattern, onYellowBubble, meKey)}</Fragment>
         ),
       )}
     </>

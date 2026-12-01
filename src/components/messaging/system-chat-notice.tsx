@@ -6,6 +6,7 @@ import { ChatMentionText } from "./chat-mention-text";
 interface SystemChatNoticeProps {
   body: string;
   participantNames?: string[];
+  currentUserName?: string | null;
   createdAt: string;
   sentLabel: string;
   showDivider: boolean;
@@ -16,6 +17,7 @@ interface SystemChatNoticeProps {
 export function SystemChatNotice({
   body,
   participantNames = [],
+  currentUserName,
   createdAt,
   sentLabel,
   showDivider,
@@ -46,7 +48,7 @@ export function SystemChatNotice({
           System
         </span>
         <span className="whitespace-pre-wrap">
-          <ChatMentionText text={cleanBody} participantNames={participantNames} />
+          <ChatMentionText text={cleanBody} participantNames={participantNames} currentUserName={currentUserName} />
         </span>
       </button>
       {revealed && sentLabel && (

@@ -33,6 +33,7 @@ export function DirectChatPane({
   onMobileBack,
 }: DirectChatPaneProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [changeFocus, setChangeFocus] = useState<ProposalChangeFocus | null>(null);
   const { data: chatData } = useQuery({
     queryKey: queryKeys.chat(conversation.id),
@@ -124,6 +125,8 @@ export function DirectChatPane({
           currentUserId={currentUserId}
           canRespond={canRespond}
           busy={busy}
+          reviewOpen={reviewOpen}
+          onReviewOpenChange={setReviewOpen}
           onRespond={handleRespond}
           onRequestChange={(focus) => { setChangeFocus(focus); setDialogOpen(true); }}
         />
@@ -147,7 +150,9 @@ export function DirectChatPane({
           originalRole={pendingProposal ? (pendingProposal.buyerId === currentUserId ? "BUYER" : "SELLER") : undefined}
           initialMidmanId={pendingProposal?.midmanProfileId}
           initialFocus={changeFocus}
-          midmen={midmen} busy={busy} isUpdating={Boolean(pendingProposal)} onPropose={propose}
+          midmen={midmen} busy={busy} isUpdating={Boolean(pendingProposal)}
+          onBack={changeFocus ? () => { setDialogOpen(false); setChangeFocus(null); setReviewOpen(true); } : undefined}
+          onPropose={propose}
         />
       )}
     </div>

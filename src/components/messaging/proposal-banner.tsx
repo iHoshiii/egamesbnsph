@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ClipboardCheck, ShieldCheck, X } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +12,8 @@ interface ProposalBannerProps {
   currentUserId: string;
   canRespond: boolean;
   busy: boolean;
+  reviewOpen: boolean;
+  onReviewOpenChange: (open: boolean) => void;
   onRespond: (decision: "ACCEPT" | "REJECT") => Promise<void>;
   onRequestChange: (focus: ProposalChangeFocus) => void;
 }
@@ -22,10 +23,11 @@ export function ProposalBanner({
   currentUserId,
   canRespond,
   busy,
+  reviewOpen,
+  onReviewOpenChange,
   onRespond,
   onRequestChange,
 }: ProposalBannerProps) {
-  const [reviewOpen, setReviewOpen] = useState(false);
   const myRole = proposal.buyerId === currentUserId ? "Buyer" : "Seller";
 
   return (
@@ -53,7 +55,7 @@ export function ProposalBanner({
               size="sm"
               className="h-7 gap-1 px-2.5 text-xs"
               disabled={busy}
-              onClick={() => setReviewOpen(true)}
+              onClick={() => onReviewOpenChange(true)}
             >
               <ClipboardCheck className="h-3.5 w-3.5" />Check
             </Button>
@@ -73,7 +75,7 @@ export function ProposalBanner({
       {canRespond && (
         <ProposalReviewDialog
           open={reviewOpen}
-          onOpenChange={setReviewOpen}
+          onOpenChange={onReviewOpenChange}
           proposal={proposal}
           currentUserId={currentUserId}
           busy={busy}
