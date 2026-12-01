@@ -20,6 +20,8 @@ export const updateMidmanFeeTiersSchema = z.object({
     .array(feeTierItemSchema)
     .min(1, "Add at least one pricing tier.")
     .max(10, "Maximum of 10 pricing tiers."),
+  swapFeePesos: z.number().min(0, "Swap fee cannot be negative.").max(100000).optional(),
+  swapWithCashFeePesos: z.number().min(0, "Swap + add cash fee cannot be negative.").max(100000).optional(),
 });
 
 export const paymentMethodItemSchema = z

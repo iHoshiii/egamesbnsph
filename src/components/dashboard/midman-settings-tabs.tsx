@@ -29,6 +29,8 @@ interface MidmanSettingsData {
   games: GameValue[];
   tiers: FeeTierInput[];
   feeDescription: string;
+  swapFeeCentavos: number;
+  swapWithCashFeeCentavos: number;
   methods: PaymentMethodRowData[];
   socials: { platform: string; handle: string | null; url: string }[];
 }
@@ -134,7 +136,12 @@ export function MidmanSettingsTabs({ userId, profile, midman }: MidmanSettingsTa
       {midman && activeTab === "games-fee" && (
         <div className="space-y-6">
           <MidmanGamesSettings initialGames={midman.games} />
-          <MidmanPricingSettings initialTiers={midman.tiers} initialDescription={midman.feeDescription} />
+          <MidmanPricingSettings
+            initialTiers={midman.tiers}
+            initialDescription={midman.feeDescription}
+            initialSwapFeeCentavos={midman.swapFeeCentavos}
+            initialSwapWithCashFeeCentavos={midman.swapWithCashFeeCentavos}
+          />
         </div>
       )}
 

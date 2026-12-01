@@ -52,6 +52,26 @@ describe("midman fee calculator", () => {
     expect(deduct.sellerPayoutCentavos).toBe(95000);
   });
 
+  it("computes 50/50 split for direct buy and account swap", () => {
+    const directBuySplit = calculatePaymentBreakdown({
+      itemPriceCentavos: 100000,
+      midmanFeeCentavos: 10000,
+      feePayer: "SPLIT",
+    });
+    expect(directBuySplit.buyerTotalCentavos).toBe(105000);
+    expect(directBuySplit.sellerFeeDueCentavos).toBe(0);
+    expect(directBuySplit.sellerPayoutCentavos).toBe(95000);
+
+    const swapSplit = calculatePaymentBreakdown({
+      itemPriceCentavos: 0,
+      midmanFeeCentavos: 10000,
+      feePayer: "SPLIT",
+    });
+    expect(swapSplit.buyerTotalCentavos).toBe(5000);
+    expect(swapSplit.sellerFeeDueCentavos).toBe(5000);
+    expect(swapSplit.sellerPayoutCentavos).toBe(0);
+  });
+
   it("formats readable tier summaries", () => {
     expect(formatFeeTierSummary(SAMPLE_TIERS)).toContain("3%");
   });

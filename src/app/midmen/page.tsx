@@ -3,6 +3,7 @@ import { BadgeCheck, Gamepad2, Star, ExternalLink, Wallet } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { getGameConfig } from "@/lib/constants/games";
 import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
+import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { formatFeeTierLine } from "@/lib/utils/midman-fee";
 import { Badge } from "@/components/ui/badge";
 import { MidmanViewProfileButton } from "@/components/midman/midman-view-profile-button";
@@ -88,6 +89,10 @@ async function MidmenDirectoryContent() {
                   ) : (
                     <p className="mt-0.5 text-muted-foreground">{mm.feeDescription}</p>
                   )}
+                  <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
+                    <span>Swap = {formatPhpFromCentavos(mm.swapFeeCentavos)}</span>
+                    <span>Swap+Cash = {formatPhpFromCentavos(mm.swapWithCashFeeCentavos)}</span>
+                  </div>
                 </div>
 
                 {mm.paymentMethods.length > 0 && (

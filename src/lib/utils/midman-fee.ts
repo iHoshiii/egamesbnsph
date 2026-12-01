@@ -5,13 +5,33 @@ import type {
   FeeTierInput,
   PaymentBreakdown,
   SellerFeeModeValue,
+  TransactionTypeValue,
 } from "@/types/payment";
 export type {
   FeePayerValue,
   FeeTierInput,
   PaymentBreakdown,
   SellerFeeModeValue,
+  TransactionTypeValue,
 };
+
+export function formatTransactionTypeLabel(type: TransactionTypeValue): string {
+  if (type === "ACCOUNT_SWAP") return "Account Swap";
+  if (type === "SWAP_WITH_CASH") return "Swap + Add Cash";
+  return "Direct Buy";
+}
+
+export function calculateTransactionFeeCentavos(params: {
+  transactionType: TransactionTypeValue;
+  priceCentavos: number;
+  tiers: FeeTierInput[];
+  swapFeeCentavos: number;
+  swapWithCashFeeCentavos: number;
+}): number {
+  if (params.transactionType === "ACCOUNT_SWAP") return Math.max(0, params.swapFeeCentavos);
+  if (params.transactionType === "SWAP_WITH_CASH") return Math.max(0, params.swapWithCashFeeCentavos);
+  return calculateMidmanFeeCentavos(params.priceCentavos, params.tiers);
+}
 
 export function calculateMidmanFeeCentavos(
   priceCentavos: number,
@@ -46,6 +66,18 @@ export function calculatePaymentBreakdown(params: {
 }): PaymentBreakdown {
   const item = Math.max(0, params.itemPriceCentavos);
   const fee = Math.max(0, params.midmanFeeCentavos);
+
+  if (params.feePayer === "SPLIT") {
+    const buyerShare = Math.ceil(fee / 2);
+    const sellerShare = fee - buyerShare;
+    return {
+      itemPriceCentavos: item,
+      midmanFeeCentavos: fee,
+      buyerTotalCentavos: item + buyerShare,
+      sellerFeeDueCentavos: item > 0 ? 0 : sellerShare,
+      sellerPayoutCentavos: item > 0 ? Math.max(0, item - sellerShare) : 0,
+    };
+  }
 
   if (params.feePayer === "BUYER") {
     return {
@@ -101,40 +133,13 @@ export function formatFeePayerLabel(
   feePayer: FeePayerValue,
   sellerFeeMode?: SellerFeeModeValue | null,
 ): string {
+  if (feePayer === "SPLIT") return "50/50 split fee";
   if (feePayer === "BUYER") return "Buyer pays fee";
   if (sellerFeeMode === "PAY_DIRECT") return "Seller pays fee directly";
   return "Seller pays fee (deducted from payment)";
 }
 
-const PAYMENT_BRAND_ORDER = ["gcash", "maribank", "gotyme", "maya", "bdo", "bpi"];
-
-function paymentBrandRank(name: string): number {
-  const normalized = name.trim().toLowerCase();
-  const idx = PAYMENT_BRAND_ORDER.findIndex((kw) => normalized.includes(kw));
-  return idx === -1 ? PAYMENT_BRAND_ORDER.length : idx;
-}
-
-// Group identical payment brands together in fixed order: GCash, MariBank, GoTyme, Maya, BDO, BPI.
-export function sortPaymentMethods<T extends { methodName: string }>(methods: T[]): T[] {
-  return [...methods].sort((a, b) => paymentBrandRank(a.methodName) - paymentBrandRank(b.methodName));
-}
-
-export function formatPaymentMethodLabels(
-  methods: { id: string; methodName: string }[],
-): Map<string, string> {
-  const totals = new Map<string, number>();
-  for (const m of methods) {
-    const key = m.methodName.trim().toLowerCase();
-    totals.set(key, (totals.get(key) ?? 0) + 1);
-  }
-  const seen = new Map<string, number>();
-  const labels = new Map<string, string>();
-  for (const m of methods) {
-    const key = m.methodName.trim().toLowerCase();
-    const count = totals.get(key) ?? 1;
-    const idx = (seen.get(key) ?? 0) + 1;
-    seen.set(key, idx);
-    labels.set(m.id, count > 1 ? `${m.methodName.trim()} ${idx}` : m.methodName.trim());
-  }
-  return labels;
-}
+export {
+  formatPaymentMethodLabels,
+  sortPaymentMethods,
+} from "@/lib/constants/payment-brands";

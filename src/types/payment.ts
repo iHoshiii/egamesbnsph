@@ -5,7 +5,8 @@ export interface PaymentBrand {
   includesWordmark?: boolean;
 }
 
-export type FeePayerValue = "BUYER" | "SELLER";
+export type TransactionTypeValue = "DIRECT_BUY" | "ACCOUNT_SWAP" | "SWAP_WITH_CASH";
+export type FeePayerValue = "BUYER" | "SELLER" | "SPLIT";
 export type SellerFeeModeValue = "PAY_DIRECT" | "DEDUCT_FROM_PAYMENT";
 
 export interface FeeTierInput {
@@ -42,6 +43,7 @@ export interface PaymentMethodItem extends PaymentMethodSummary {
 export interface PaymentItem {
   id: string;
   purpose: "ESCROW" | "SELLER_FEE";
+  payerName?: string;
   paymentMethodLabel: string | null;
   amountCentavos: number;
   status: string;
