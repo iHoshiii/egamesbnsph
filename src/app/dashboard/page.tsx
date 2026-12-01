@@ -38,12 +38,6 @@ async function DashboardContent() {
             <span className="font-medium text-foreground">
               {user.profile?.displayName ?? user.email}
             </span>
-            <span>@{user.profile?.username}</span>
-            {user.roles.map((r) => (
-              <Badge key={r.id} variant="secondary" className="text-xs">
-                {r.role}
-              </Badge>
-            ))}
             <Badge variant="outline" className="text-xs">
               {soldCount} sold
             </Badge>
