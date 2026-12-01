@@ -11,16 +11,8 @@ export async function getListingCategories() {
   });
 }
 
-export interface ListingFilters {
-  query?: string;
-  game?: string;
-  categorySlug?: string;
-  collectorLevel?: string;
-  minSkins?: number;
-  highestRank?: string;
-  minPriceCentavos?: number;
-  maxPriceCentavos?: number;
-}
+import type { ListingFilters } from "@/types/listing";
+export type { ListingFilters };
 
 export async function getActiveListings(filters: ListingFilters = {}) {
   const where: Record<string, unknown> = { status: "ACTIVE" };
@@ -107,5 +99,11 @@ export async function getUserListings(sellerId: string) {
 export async function getUserVerifiedSoldCount(userId: string) {
   return prisma.transaction.count({
     where: { sellerId: userId, status: "COMPLETED" },
+  });
+}
+
+export async function getUserVerifiedBoughtCount(userId: string) {
+  return prisma.transaction.count({
+    where: { buyerId: userId, status: "COMPLETED" },
   });
 }
