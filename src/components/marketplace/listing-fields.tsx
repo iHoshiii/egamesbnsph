@@ -3,7 +3,13 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getGameConfig, type GameValue } from "@/lib/constants/games";
-import { MAX_DESCRIPTION_CHARS } from "@/lib/validations/listing";
+import {
+  countListingTitleWords,
+  MAX_DESCRIPTION_CHARS,
+  MAX_PRICE_DIGITS,
+  MAX_SKINS_DIGITS,
+  MAX_TITLE_WORDS,
+} from "@/lib/validations/listing";
 
 interface CategoryOption {
   id: string;
@@ -48,31 +54,25 @@ function FieldError({ message }: { message?: string }) {
 export function ListingFields(props: ListingFieldsProps) {
   const gameCfg = getGameConfig(props.game);
   const errs = props.errors ?? {};
+  const titleWords = countListingTitleWords(props.title);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor="title">Listing Title<RequiredMark /></Label>
-        <Input
-          id="title"
-          value={props.title}
-          onChange={(e) => props.setTitle(e.target.value)}
-          placeholder={gameCfg.titlePlaceholder}
-        />
+        <div className="flex items-center justify-between">
+          <Label htmlFor="title">Listing Title<RequiredMark /></Label>
+          <span className={`text-xs ${titleWords > MAX_TITLE_WORDS ? "text-destructive" : "text-muted-foreground"}`}>
+            {titleWords}/{MAX_TITLE_WORDS} words
+          </span>
+        </div>
+        <Input id="title" value={props.title} onChange={(e) => props.setTitle(e.target.value)} placeholder={gameCfg.titlePlaceholder} />
         <FieldError message={errs.title} />
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="categoryId">Category<RequiredMark /></Label>
-        <select
-          id="categoryId"
-          value={props.categoryId}
-          onChange={(e) => props.setCategoryId(e.target.value)}
-          className={selectClass}
-        >
-          {props.categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>{cat.name}</option>
-          ))}
+        <select id="categoryId" value={props.categoryId} onChange={(e) => props.setCategoryId(e.target.value)} className={selectClass}>
+          {props.categories.map((cat) => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
         </select>
         <FieldError message={errs.categoryId} />
       </div>
@@ -80,13 +80,9 @@ export function ListingFields(props: ListingFieldsProps) {
       <div className="space-y-2">
         <Label htmlFor="pricePesos">Price (PHP)<RequiredMark /></Label>
         <Input
-          id="pricePesos"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          maxLength={6}
+          id="pricePesos" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={MAX_PRICE_DIGITS}
           value={props.pricePesos}
-          onChange={(e) => props.setPricePesos(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => props.setPricePesos(e.target.value.replace(/\D/g, "").slice(0, MAX_PRICE_DIGITS))}
           placeholder="e.g. 2500"
         />
         <FieldError message={errs.pricePesos} />
@@ -95,12 +91,9 @@ export function ListingFields(props: ListingFieldsProps) {
       <div className="space-y-2">
         <Label htmlFor="skinsCount">{gameCfg.itemCountLabel}</Label>
         <Input
-          id="skinsCount"
-          type="number"
-          min={0}
-          max={2000}
+          id="skinsCount" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={MAX_SKINS_DIGITS}
           value={props.skinsCount}
-          onChange={(e) => props.setSkinsCount(e.target.value)}
+          onChange={(e) => props.setSkinsCount(e.target.value.replace(/\D/g, "").slice(0, MAX_SKINS_DIGITS))}
           placeholder={gameCfg.itemCountPlaceholder}
         />
         <FieldError message={errs.skinsCount} />

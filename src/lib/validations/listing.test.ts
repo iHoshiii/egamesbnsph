@@ -75,4 +75,17 @@ describe("createListingSchema", () => {
     });
     expect(res.success).toBe(false);
   });
+
+  it("enforces 20-word title max, 7-digit price max, and 5-digit skins max", () => {
+    const twentyWords = Array.from({ length: 20 }, (_, i) => `w${i}`).join(" ");
+    const twentyOneWords = `${twentyWords} extra`;
+    expect(createListingSchema.safeParse({ ...baseInput, title: twentyWords }).success).toBe(true);
+    expect(createListingSchema.safeParse({ ...baseInput, title: twentyOneWords }).success).toBe(false);
+
+    expect(createListingSchema.safeParse({ ...baseInput, pricePesos: 9_999_999 }).success).toBe(true);
+    expect(createListingSchema.safeParse({ ...baseInput, pricePesos: 10_000_000 }).success).toBe(false);
+
+    expect(createListingSchema.safeParse({ ...baseInput, skinsCount: 99_999 }).success).toBe(true);
+    expect(createListingSchema.safeParse({ ...baseInput, skinsCount: 100_000 }).success).toBe(false);
+  });
 });

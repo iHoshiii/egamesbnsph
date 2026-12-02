@@ -33,7 +33,9 @@ export async function HomeListings() {
               skinsCount={item.skinsCount} collectorLevel={item.collectorLevel} highestRank={item.highestRank}
               midmanPreference={item.midmanPreference} categoryName={item.category.name}
               sellerName={item.seller.profile?.displayName ?? item.seller.profile?.username ?? "Seller"}
+              sellerIsMidman={item.seller.midmanProfile?.verificationStatus === "VERIFIED"}
               sellerSoldCount={item.seller._count.sellerTransactions}
+              createdAt={item.createdAt}
               media={item.media.map((m) => ({ id: m.id, mediaType: m.mediaType, publicUrl: m.publicUrl }))}
             />
           ))}

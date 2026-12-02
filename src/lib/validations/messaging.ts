@@ -17,7 +17,7 @@ export const proposeMidmanSchema = z
     agreedPricePesos: z
       .number()
       .min(0, "Price cannot be negative.")
-      .max(500000, "Maximum agreed price is ₱500,000."),
+      .max(9_999_999, "Maximum agreed price is ₱9,999,999."),
     proposerRole: z.enum(["BUYER", "SELLER"]),
   })
   .refine(

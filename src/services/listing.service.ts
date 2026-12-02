@@ -51,6 +51,15 @@ export async function getActiveListings(filters: ListingFilters = {}) {
     };
   }
 
+  const orderBy =
+    filters.sort === "oldest"
+      ? { createdAt: "asc" as const }
+      : filters.sort === "price_asc"
+        ? [{ priceCentavos: "asc" as const }, { createdAt: "desc" as const }]
+        : filters.sort === "price_desc"
+          ? [{ priceCentavos: "desc" as const }, { createdAt: "desc" as const }]
+          : { createdAt: "desc" as const };
+
   return prisma.listing.findMany({
     where,
     include: {
@@ -60,11 +69,12 @@ export async function getActiveListings(filters: ListingFilters = {}) {
         select: {
           id: true,
           profile: { select: { username: true, displayName: true, avatarUrl: true } },
+          midmanProfile: { select: { id: true, verificationStatus: true } },
           _count: { select: { sellerTransactions: { where: { status: "COMPLETED" } } } },
         },
       },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy,
   });
 }
 
@@ -78,6 +88,7 @@ export async function getListingById(id: string) {
         select: {
           id: true,
           profile: { select: { username: true, displayName: true, avatarUrl: true, bio: true } },
+          midmanProfile: { select: { id: true, verificationStatus: true } },
           _count: { select: { sellerTransactions: { where: { status: "COMPLETED" } } } },
         },
       },

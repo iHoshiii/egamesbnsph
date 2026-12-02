@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Sparkles, Trophy, User } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Sparkles, Trophy, User } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getListingById } from "@/services/listing.service";
 import { ListingActionsPanel } from "@/components/marketplace/listing-actions-panel";
@@ -26,6 +26,10 @@ async function ListingDetailContent({ params }: { params: Promise<{ id: string }
   const gameCfg = getGameConfig(listing.game);
   const sellerName =
     listing.seller.profile?.displayName ?? listing.seller.profile?.username ?? "Seller";
+  const sellerMidmanId =
+    listing.seller.midmanProfile?.verificationStatus === "VERIFIED"
+      ? listing.seller.midmanProfile.id
+      : null;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
@@ -104,7 +108,16 @@ async function ListingDetailContent({ params }: { params: Promise<{ id: string }
                   {listing.seller._count.sellerTransactions} sold
                 </Badge>
               </div>
-              <CardDescription>{sellerName}</CardDescription>
+              <CardDescription className="flex flex-wrap items-center gap-1.5">
+                <span>{sellerName}</span>
+                {sellerMidmanId && (
+                  <Link href={`/midmen/${sellerMidmanId}`}>
+                    <Badge variant="secondary" className="gap-1 border border-emerald-500/30 bg-emerald-500/10 text-[11px] font-medium text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400">
+                      <ShieldCheck className="h-3 w-3" />Midman
+                    </Badge>
+                  </Link>
+                )}
+              </CardDescription>
             </CardHeader>
             {listing.seller.profile?.bio && (
               <CardContent className="text-xs text-muted-foreground">

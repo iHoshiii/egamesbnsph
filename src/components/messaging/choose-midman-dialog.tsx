@@ -112,7 +112,7 @@ export function ChooseMidmanDialog({
             {!isSwapOnly && (
               <div className="space-y-1.5">
                 <Label className="text-xs">{txType === "SWAP_WITH_CASH" ? "Add Cash (PHP)" : "Agreed Price (PHP)"}</Label>
-                <Input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={6} autoFocus={initialFocus === "price"} disabled={priceLocked} value={pricePesos} onChange={(e) => setPricePesos(e.target.value.replace(/\D/g, ""))} placeholder={txType === "SWAP_WITH_CASH" ? "e.g. 500" : "e.g. 1500"} required />
+                <Input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={7} autoFocus={initialFocus === "price"} disabled={priceLocked} value={pricePesos} onChange={(e) => setPricePesos(e.target.value.replace(/\D/g, "").slice(0, 7))} placeholder={txType === "SWAP_WITH_CASH" ? "e.g. 500" : "e.g. 1500"} required />
               </div>
             )}
 
