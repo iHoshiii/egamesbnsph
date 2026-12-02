@@ -43,7 +43,7 @@ export async function getAdminDashboardData() {
         actor: { select: { profile: { select: { displayName: true } } } },
       },
       orderBy: { createdAt: "desc" },
-      take: 30,
+      take: 200,
     }),
   ]);
 

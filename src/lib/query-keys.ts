@@ -6,4 +6,5 @@ export const queryKeys = {
   chatMeta: (conversationId: string) => ["chat-meta", conversationId] as const,
   proposal: (conversationId: string) => ["proposal", conversationId] as const,
   transaction: (transactionId: string) => ["transaction", transactionId] as const,
+  adminOpenReports: () => ["admin-open-reports"] as const,
 };
