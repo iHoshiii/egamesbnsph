@@ -4,7 +4,6 @@ import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import type { StatsLedgerEntry, UserStatisticsData } from "@/types/statistics";
 
 interface StatisticsOptions {
-  isAdmin: boolean;
   midmanProfileId: string | null;
 }
 
@@ -12,7 +11,7 @@ export async function getUserStatistics(
   userId: string,
   options: StatisticsOptions,
 ): Promise<UserStatisticsData> {
-  const showMidmanRevenue = options.isAdmin || Boolean(options.midmanProfileId);
+  const showMidmanRevenue = Boolean(options.midmanProfileId);
 
   const orFilters: Record<string, unknown>[] = [
     { sellerId: userId },
@@ -22,10 +21,7 @@ export async function getUserStatistics(
     orFilters.push({ midmanProfileId: options.midmanProfileId });
   }
 
-  // Admins without a personal midman profile see platform-wide midmanship fees
-  const where = options.isAdmin && !options.midmanProfileId
-    ? { status: "COMPLETED" as const }
-    : { status: "COMPLETED" as const, OR: orFilters };
+  const where = { status: "COMPLETED" as const, OR: orFilters };
 
   const rows = await prisma.transaction.findMany({
     where,
@@ -78,9 +74,9 @@ export async function getUserStatistics(
       });
     }
 
-    const countsAsMidman =
-      (options.midmanProfileId && r.midmanProfileId === options.midmanProfileId) ||
-      (options.isAdmin && !options.midmanProfileId);
+    const countsAsMidman = Boolean(
+      options.midmanProfileId && r.midmanProfileId === options.midmanProfileId,
+    );
 
     if (showMidmanRevenue && countsAsMidman && fee > 0) {
       entries.push({

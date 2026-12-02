@@ -67,7 +67,9 @@ export function Navbar() {
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta text-xs font-black tracking-tighter text-cta-foreground md:hidden">
             EG
           </span>
-          <span className="truncate text-sm font-bold tracking-tight sm:text-lg">egamesbnsph</span>
+          <span className="truncate text-sm font-bold tracking-tight sm:text-lg">
+            egamesbnsph<span className="hidden font-normal text-muted-foreground sm:inline">: Gaming Marketplace</span>
+          </span>
         </Link>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">

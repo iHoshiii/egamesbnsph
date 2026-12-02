@@ -18,9 +18,9 @@ import { StatsLedgerTable } from "./stats-ledger-table";
 
 export function StatisticsClient({ data }: { data: UserStatisticsData }) {
   const [tab, setTab] = useState<"overview" | "ledger">("overview");
-  const [period, setPeriod] = useState<StatsPeriod>("MONTH");
+  const [period, setPeriod] = useState<StatsPeriod>("TODAY");
   const nowMs = data.generatedAtMs;
-  const activePeriod = TIME_PERIOD_OPTIONS.find((p) => p.id === period) ?? TIME_PERIOD_OPTIONS[2];
+  const activePeriod = TIME_PERIOD_OPTIONS.find((p) => p.id === period) ?? TIME_PERIOD_OPTIONS[0];
 
   const filtered = useMemo(
     () => filterEntriesByPeriod(data.entries, period, nowMs),

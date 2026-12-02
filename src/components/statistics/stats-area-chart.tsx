@@ -10,10 +10,10 @@ interface StatsAreaChartProps {
   showMidmanRevenue: boolean;
 }
 
-const W = 640;
-const H = 230;
-const PAD_X = 16;
-const PAD_Y = 18;
+const W = 1000;
+const H = 220;
+const PAD_X = 0;
+const PAD_Y = 16;
 
 export function StatsAreaChart({ series, showMidmanRevenue }: StatsAreaChartProps) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -31,13 +31,22 @@ export function StatsAreaChart({ series, showMidmanRevenue }: StatsAreaChartProp
   const midmanPath = buildSmoothAreaPath(series.map((p) => p.midman), maxVal, W, H, PAD_X, PAD_Y);
 
   const activePoint = hoverIdx !== null ? series[hoverIdx] : null;
-  const activeX = hoverIdx !== null ? (sellingPath.coords[hoverIdx]?.x ?? 0) : 0;
+  const activePctX = hoverIdx !== null ? ((sellingPath.coords[hoverIdx]?.x ?? 0) / W) * 100 : 0;
 
   const toggles = [
     { key: "selling" as const, label: "Selling Revenue", dot: "bg-emerald-400" },
     { key: "expenses" as const, label: "Expenses", dot: "bg-rose-400" },
     ...(showMidmanRevenue ? [{ key: "midman" as const, label: "Midmanship", dot: "bg-cta" }] : []),
   ];
+
+  const hoverDots =
+    hoverIdx === null
+      ? []
+      : [
+          visible.selling && { y: sellingPath.coords[hoverIdx]?.y ?? H, color: "bg-emerald-400" },
+          visible.expenses && { y: expensePath.coords[hoverIdx]?.y ?? H, color: "bg-rose-400" },
+          showMidmanRevenue && visible.midman && { y: midmanPath.coords[hoverIdx]?.y ?? H, color: "bg-cta" },
+        ].filter((d): d is { y: number; color: string } => Boolean(d));
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
@@ -63,8 +72,8 @@ export function StatsAreaChart({ series, showMidmanRevenue }: StatsAreaChartProp
         </div>
       </div>
 
-      <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-56 w-full overflow-visible" onMouseLeave={() => setHoverIdx(null)}>
+      <div className="relative h-56 w-full" onMouseLeave={() => setHoverIdx(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
           <defs>
             {[
               { id: "grad-selling", color: "#34d399", op: 0.3 },
@@ -79,34 +88,39 @@ export function StatsAreaChart({ series, showMidmanRevenue }: StatsAreaChartProp
           </defs>
 
           {[0, 0.25, 0.5, 0.75, 1].map((r) => (
-            <line key={r} x1={PAD_X} x2={W - PAD_X} y1={PAD_Y + (H - PAD_Y * 2) * r} y2={PAD_Y + (H - PAD_Y * 2) * r} stroke="currentColor" strokeOpacity="0.09" strokeDasharray="3 4" />
+            <line key={r} x1={0} x2={W} y1={PAD_Y + (H - PAD_Y * 2) * r} y2={PAD_Y + (H - PAD_Y * 2) * r} stroke="currentColor" strokeOpacity="0.09" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
           ))}
 
-          {visible.expenses && (<><path d={expensePath.areaPath} fill="url(#grad-expenses)" /><path d={expensePath.linePath} fill="none" stroke="#fb7185" strokeWidth="2.2" strokeLinecap="round" /></>)}
-          {showMidmanRevenue && visible.midman && (<><path d={midmanPath.areaPath} fill="url(#grad-midman)" /><path d={midmanPath.linePath} fill="none" stroke="#facc15" strokeWidth="2.2" strokeLinecap="round" /></>)}
-          {visible.selling && (<><path d={sellingPath.areaPath} fill="url(#grad-selling)" /><path d={sellingPath.linePath} fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" /></>)}
-
-          {hoverIdx !== null && (
-            <line x1={activeX} x2={activeX} y1={PAD_Y} y2={H - PAD_Y} stroke="currentColor" strokeOpacity="0.28" strokeDasharray="3 3" />
-          )}
+          {visible.expenses && (<><path d={expensePath.areaPath} fill="url(#grad-expenses)" /><path d={expensePath.linePath} fill="none" stroke="#fb7185" strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
+          {showMidmanRevenue && visible.midman && (<><path d={midmanPath.areaPath} fill="url(#grad-midman)" /><path d={midmanPath.linePath} fill="none" stroke="#facc15" strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
+          {visible.selling && (<><path d={sellingPath.areaPath} fill="url(#grad-selling)" /><path d={sellingPath.linePath} fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
 
           {sellingPath.coords.map((pt, i) => (
-            <g key={series[i]?.label ?? i}>
-              <rect
-                x={pt.x - (W / Math.max(series.length, 1)) / 2}
-                y={0}
-                width={W / Math.max(series.length, 1)}
-                height={H}
-                fill="transparent"
-                onMouseEnter={() => setHoverIdx(i)}
-                onClick={() => setHoverIdx((prev) => (prev === i ? null : i))}
-              />
-              {hoverIdx === i && visible.selling && <circle cx={pt.x} cy={pt.y} r="4.5" fill="#34d399" stroke="#18181b" strokeWidth="2" />}
-              {hoverIdx === i && visible.expenses && <circle cx={expensePath.coords[i].x} cy={expensePath.coords[i].y} r="4.5" fill="#fb7185" stroke="#18181b" strokeWidth="2" />}
-              {hoverIdx === i && showMidmanRevenue && visible.midman && <circle cx={midmanPath.coords[i].x} cy={midmanPath.coords[i].y} r="4.5" fill="#facc15" stroke="#18181b" strokeWidth="2" />}
-            </g>
+            <rect
+              key={`${series[i]?.label ?? i}-${i}`}
+              x={pt.x - W / Math.max(series.length, 1) / 2}
+              y={0}
+              width={W / Math.max(series.length, 1)}
+              height={H}
+              fill="transparent"
+              onMouseEnter={() => setHoverIdx(i)}
+              onClick={() => setHoverIdx((prev) => (prev === i ? null : i))}
+            />
           ))}
         </svg>
+
+        {hoverIdx !== null && (
+          <>
+            <div className="pointer-events-none absolute inset-y-3 border-l border-dashed border-foreground/30" style={{ left: `${activePctX}%` }} />
+            {hoverDots.map((dot, idx) => (
+              <span
+                key={idx}
+                className={`pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background ${dot.color}`}
+                style={{ left: `${activePctX}%`, top: `${(dot.y / H) * 100}%` }}
+              />
+            ))}
+          </>
+        )}
 
         {activePoint && hoverIdx !== null && (
           <div
@@ -115,31 +129,19 @@ export function StatsAreaChart({ series, showMidmanRevenue }: StatsAreaChartProp
           >
             <p className="mb-1.5 font-semibold text-foreground">{activePoint.label}</p>
             <div className="space-y-1 tabular-nums">
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-emerald-400">Selling</span>
-                <span className="font-medium text-foreground">{formatPhpFromCentavos(activePoint.selling)}</span>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-rose-400">Expenses</span>
-                <span className="font-medium text-foreground">{formatPhpFromCentavos(activePoint.expenses)}</span>
-              </div>
+              <div className="flex items-center justify-between gap-4"><span className="text-emerald-400">Selling</span><span className="font-medium text-foreground">{formatPhpFromCentavos(activePoint.selling)}</span></div>
+              <div className="flex items-center justify-between gap-4"><span className="text-rose-400">Expenses</span><span className="font-medium text-foreground">{formatPhpFromCentavos(activePoint.expenses)}</span></div>
               {showMidmanRevenue && (
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-cta">Midmanship</span>
-                  <span className="font-medium text-foreground">{formatPhpFromCentavos(activePoint.midman)}</span>
-                </div>
+                <div className="flex items-center justify-between gap-4"><span className="text-cta">Midmanship</span><span className="font-medium text-foreground">{formatPhpFromCentavos(activePoint.midman)}</span></div>
               )}
             </div>
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-1 px-1 text-[10px] text-muted-foreground sm:text-[11px]">
+      <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground sm:text-[11px]">
         {series.map((p, i) => (
-          <span
-            key={`${p.label}-${i}`}
-            className={`truncate ${series.length > 6 && i % 2 === 1 ? "hidden sm:inline" : ""}`}
-          >
+          <span key={`${p.label}-${i}`} className={`truncate ${series.length > 6 && i % 2 === 1 ? "hidden sm:inline" : ""}`}>
             {p.label}
           </span>
         ))}
