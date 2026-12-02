@@ -1,4 +1,6 @@
-export type StatsPeriod = "7D" | "30D" | "90D" | "ALL";
+import type { TimePeriod } from "@/lib/utils/time-periods";
+
+export type StatsPeriod = TimePeriod;
 
 export type StatsEntryType = "SALE" | "EXPENSE" | "MIDMAN_FEE";
 
@@ -6,6 +8,7 @@ export interface StatsLedgerEntry {
   id: string;
   transactionId: string;
   type: StatsEntryType;
+  transactionType?: string;
   title: string;
   game: string;
   counterparty: string;

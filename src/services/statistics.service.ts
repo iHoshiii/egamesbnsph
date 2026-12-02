@@ -87,6 +87,7 @@ export async function getUserStatistics(
         id: `${r.id}-midman`,
         transactionId: r.id,
         type: "MIDMAN_FEE",
+        transactionType: r.transactionType,
         title: r.listing.title,
         game: r.listing.game,
         counterparty: `${buyerName} & ${sellerName}`,

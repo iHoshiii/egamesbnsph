@@ -4,25 +4,18 @@ import type {
   StatsPeriod,
   StatsSummary,
 } from "@/types/statistics";
-
-const DAY_MS = 86_400_000;
-
-export function getPeriodDays(period: StatsPeriod): number | null {
-  if (period === "7D") return 7;
-  if (period === "30D") return 30;
-  if (period === "90D") return 90;
-  return null;
-}
+import { buildTimePeriodWindow } from "@/lib/utils/time-periods";
 
 export function filterEntriesByPeriod(
   entries: StatsLedgerEntry[],
   period: StatsPeriod,
   nowMs = Date.now(),
 ): StatsLedgerEntry[] {
-  const days = getPeriodDays(period);
-  if (!days) return entries;
-  const cutoff = nowMs - days * DAY_MS;
-  return entries.filter((e) => Date.parse(e.date) >= cutoff);
+  const { startMs, endMs } = buildTimePeriodWindow(period, new Date(nowMs));
+  return entries.filter((e) => {
+    const ts = Date.parse(e.date);
+    return !Number.isNaN(ts) && ts >= startMs && ts < endMs;
+  });
 }
 
 export function computeStatsSummary(entries: StatsLedgerEntry[]): StatsSummary {
@@ -57,33 +50,14 @@ export function computeStatsSummary(entries: StatsLedgerEntry[]): StatsSummary {
   };
 }
 
-function formatBucketLabel(ms: number, monthly: boolean): string {
-  const d = new Date(ms);
-  return monthly
-    ? d.toLocaleDateString("en-PH", { month: "short", year: "2-digit" })
-    : d.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
-}
-
 export function buildChartSeries(
   entries: StatsLedgerEntry[],
   period: StatsPeriod,
   nowMs = Date.now(),
 ): StatsChartPoint[] {
-  const bucketCount = period === "7D" ? 7 : period === "30D" ? 10 : period === "90D" ? 9 : 6;
-  const days = getPeriodDays(period);
-
-  const earliest = entries.reduce((min, e) => {
-    const t = Date.parse(e.date);
-    return Number.isNaN(t) ? min : Math.min(min, t);
-  }, nowMs - 150 * DAY_MS);
-
-  const startMs = days ? nowMs - days * DAY_MS : Math.min(earliest, nowMs - 150 * DAY_MS);
-  const span = Math.max(DAY_MS, nowMs - startMs);
-  const step = span / bucketCount;
-  const monthly = !days || days >= 90;
-
-  const buckets: StatsChartPoint[] = Array.from({ length: bucketCount }, (_, i) => ({
-    label: formatBucketLabel(startMs + (i + 1) * step, monthly),
+  const { buckets: specs } = buildTimePeriodWindow(period, new Date(nowMs));
+  const buckets: StatsChartPoint[] = specs.map((b) => ({
+    label: b.label,
     selling: 0,
     expenses: 0,
     midman: 0,
@@ -91,10 +65,10 @@ export function buildChartSeries(
 
   for (const e of entries) {
     const ts = Date.parse(e.date);
-    if (Number.isNaN(ts) || ts < startMs) continue;
-    const idx = Math.min(bucketCount - 1, Math.max(0, Math.floor((ts - startMs) / step)));
+    if (Number.isNaN(ts)) continue;
+    const idx = specs.findIndex((b) => ts >= b.startMs && ts < b.endMs);
+    if (idx < 0) continue;
     const bucket = buckets[idx];
-    if (!bucket) continue;
     if (e.type === "SALE") bucket.selling += e.amountCentavos;
     else if (e.type === "EXPENSE") bucket.expenses += e.amountCentavos;
     else if (e.type === "MIDMAN_FEE") bucket.midman += e.amountCentavos;

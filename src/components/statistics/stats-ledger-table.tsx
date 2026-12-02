@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getGameConfig } from "@/lib/constants/games";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ListPagination, paginateList } from "@/components/ui/list-pagination";
 import type { StatsEntryType, StatsLedgerEntry } from "@/types/statistics";
 
 interface StatsLedgerTableProps {
@@ -14,7 +13,7 @@ interface StatsLedgerTableProps {
   showMidmanRevenue: boolean;
 }
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 const TYPE_META: Record<StatsEntryType, { label: string; sign: string; color: string; badge: string }> = {
   SALE: { label: "Sold", sign: "+", color: "text-emerald-400", badge: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
@@ -27,9 +26,7 @@ export function StatsLedgerTable({ entries, showMidmanRevenue }: StatsLedgerTabl
   const [page, setPage] = useState(1);
 
   const filtered = filter === "ALL" ? entries : entries.filter((e) => e.type === filter);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const { items: visible, safePage } = paginateList(filtered, page, PAGE_SIZE);
 
   const tabs: { id: "ALL" | StatsEntryType; label: string }[] = [
     { id: "ALL", label: "All Activity" },
@@ -98,19 +95,9 @@ export function StatsLedgerTable({ entries, showMidmanRevenue }: StatsLedgerTabl
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-          <span>Page {safePage} of {totalPages}</span>
-          <div className="flex items-center gap-1.5">
-            <Button type="button" variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="h-7 px-2 text-xs">
-              <ChevronLeft className="h-3.5 w-3.5" />Prev
-            </Button>
-            <Button type="button" variant="outline" size="sm" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="h-7 px-2 text-xs">
-              Next<ChevronRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <div className="mt-4">
+        <ListPagination page={safePage} totalItems={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      </div>
     </div>
   );
 }
