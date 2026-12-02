@@ -5,13 +5,19 @@ import { getCurrentSessionUser } from "@/services/auth.service";
 import { getMidmanProfileByUserId } from "@/services/midman.service";
 import { parseUserSocialLinks } from "@/lib/validations/profile";
 import { MidmanSettingsTabs } from "@/components/dashboard/midman-settings-tabs";
-import { MfaSecurityCard } from "@/components/settings/mfa-security-card";
 
-async function SettingsContent() {
+async function SettingsContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/settings");
 
-  const midmanProfile = await getMidmanProfileByUserId(user.id);
+  const [{ tab }, midmanProfile] = await Promise.all([
+    searchParams,
+    getMidmanProfileByUserId(user.id),
+  ]);
   const isPrivileged = Boolean(midmanProfile) || user.roles.some((r) => r.role === "ADMIN");
 
   return (
@@ -21,14 +27,14 @@ async function SettingsContent() {
           <Settings className="h-6 w-6 text-cta" />Settings
         </h1>
         <p className="text-sm text-muted-foreground">
-          Manage your profile{midmanProfile ? " and midman settings" : ""}.
+          Manage your profile, security{midmanProfile ? ", and midman settings" : ""}.
         </p>
       </div>
 
-      <MfaSecurityCard isPrivileged={isPrivileged} />
-
       <MidmanSettingsTabs
         userId={user.id}
+        isPrivileged={isPrivileged}
+        initialTab={tab}
         profile={{
           displayName: user.profile?.displayName ?? "Not set",
           username: user.profile?.username ?? "user",
@@ -72,7 +78,11 @@ async function SettingsContent() {
   );
 }
 
-export default function SettingsPage() {
+export default function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -81,7 +91,7 @@ export default function SettingsPage() {
         </div>
       }
     >
-      <SettingsContent />
+      <SettingsContent searchParams={searchParams} />
     </Suspense>
   );
 }

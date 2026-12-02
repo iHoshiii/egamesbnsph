@@ -35,7 +35,7 @@ async function DashboardContent() {
   ]);
   const isPrivileged = isAdmin || Boolean(midmanProfile);
   if (isPrivileged && process.env.REQUIRE_ADMIN_MIDMAN_MFA === "true" && !mfa.hasVerifiedTotp) {
-    redirect("/settings#security-2fa");
+    redirect("/settings?tab=security#security-2fa");
   }
 
   const completedTransactions = midmanProfile
