@@ -3,6 +3,7 @@ import { LayoutDashboard, MessageSquare, Pencil } from "lucide-react";
 import { startConversationAction } from "@/app/actions/messaging";
 import { updateListingStatusAction } from "@/app/actions/listing";
 import { getListingEditWindow } from "@/lib/utils/listing-edit";
+import { BookmarkListingButton } from "@/components/marketplace/bookmark-listing-button";
 import { ReportListingButton } from "@/components/marketplace/report-listing-button";
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +12,8 @@ interface ListingActionsPanelProps {
   status: string;
   createdAt: Date | string;
   isOwner: boolean;
+  isSignedIn?: boolean;
+  isBookmarked?: boolean;
 }
 
 export function ListingActionsPanel({
@@ -18,6 +21,8 @@ export function ListingActionsPanel({
   status,
   createdAt,
   isOwner,
+  isSignedIn = false,
+  isBookmarked = false,
 }: ListingActionsPanelProps) {
   if (isOwner) {
     const editWindow = getListingEditWindow(createdAt, status);
@@ -75,11 +80,11 @@ export function ListingActionsPanel({
           </Button>
         </form>
       )}
-      <Link href="/midmen" className="block">
-        <Button className="w-full" variant="outline">
-          View Verified Midman
-        </Button>
-      </Link>
+      <BookmarkListingButton
+        listingId={listingId}
+        initialBookmarked={isBookmarked}
+        isSignedIn={isSignedIn}
+      />
       <ReportListingButton listingId={listingId} />
     </div>
   );

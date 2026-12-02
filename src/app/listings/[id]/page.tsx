@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ShieldCheck, Sparkles, Trophy, User } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
+import { isListingBookmarked } from "@/services/bookmark.service";
 import { getListingById } from "@/services/listing.service";
 import { ListingActionsPanel } from "@/components/marketplace/listing-actions-panel";
 import { ListingMediaGallery } from "@/components/marketplace/listing-media-gallery";
@@ -23,6 +24,8 @@ async function ListingDetailContent({ params }: { params: Promise<{ id: string }
   }
 
   const isOwner = currentUser?.id === listing.sellerId;
+  const isBookmarked =
+    currentUser && !isOwner ? await isListingBookmarked(currentUser.id, listing.id) : false;
   const gameCfg = getGameConfig(listing.game);
   const sellerName =
     listing.seller.profile?.displayName ?? listing.seller.profile?.username ?? "Seller";
@@ -93,6 +96,8 @@ async function ListingDetailContent({ params }: { params: Promise<{ id: string }
                 status={listing.status}
                 createdAt={listing.createdAt}
                 isOwner={isOwner}
+                isSignedIn={Boolean(currentUser)}
+                isBookmarked={isBookmarked}
               />
             </CardContent>
           </Card>

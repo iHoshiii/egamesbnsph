@@ -1,63 +1,56 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, LayoutList } from "lucide-react";
+import { Bookmark, CheckCircle2, LayoutList } from "lucide-react";
 import type { MidmanCompletedTxItem } from "@/services/midman-dashboard.service";
+import { DashboardBookmarksTab, type BookmarkedListingItem } from "./dashboard-bookmarks-tab";
 import { DashboardListingsTab, type DashboardListingItem } from "./dashboard-listings-tab";
 import { DashboardCompletedTab } from "./dashboard-completed-tab";
 
 interface DashboardTabsProps {
   isMidman: boolean;
   listings: DashboardListingItem[];
+  bookmarks: BookmarkedListingItem[];
   completedTransactions: MidmanCompletedTxItem[];
 }
 
-export function DashboardTabs({ isMidman, listings, completedTransactions }: DashboardTabsProps) {
-  const [tab, setTab] = useState<"listings" | "completed">("listings");
+export function DashboardTabs({
+  isMidman,
+  listings,
+  bookmarks,
+  completedTransactions,
+}: DashboardTabsProps) {
+  const [tab, setTab] = useState<"listings" | "bookmarks" | "completed">("listings");
 
-  if (!isMidman) {
-    return (
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold">My Listings ({listings.length})</h2>
-        <DashboardListingsTab listings={listings} />
-      </div>
-    );
-  }
+  const tabs = [
+    { id: "listings" as const, label: `My Listings (${listings.length})`, icon: LayoutList, show: true },
+    { id: "bookmarks" as const, label: `Bookmarks (${bookmarks.length})`, icon: Bookmark, show: true },
+    { id: "completed" as const, label: `Completed (${completedTransactions.length})`, icon: CheckCircle2, show: isMidman },
+  ].filter((t) => t.show);
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 border-b border-border pb-3">
-        <button
-          type="button"
-          onClick={() => setTab("listings")}
-          className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
-            tab === "listings"
-              ? "bg-cta text-cta-foreground font-semibold shadow-xs"
-              : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
-        >
-          <LayoutList className="h-4 w-4 shrink-0" />
-          <span className="truncate">My Listings ({listings.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("completed")}
-          className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
-            tab === "completed"
-              ? "bg-cta text-cta-foreground font-semibold shadow-xs"
-              : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span className="truncate">Completed ({completedTransactions.length})</span>
-        </button>
+      <div className={`grid gap-2 border-b border-border pb-3 ${isMidman ? "grid-cols-3" : "grid-cols-2"}`}>
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
+              tab === id
+                ? "bg-cta font-semibold text-cta-foreground shadow-xs"
+                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{label}</span>
+          </button>
+        ))}
       </div>
 
-      {tab === "listings" ? (
-        <DashboardListingsTab listings={listings} />
-      ) : (
-        <DashboardCompletedTab items={completedTransactions} />
-      )}
+      {tab === "listings" && <DashboardListingsTab listings={listings} />}
+      {tab === "bookmarks" && <DashboardBookmarksTab items={bookmarks} />}
+      {tab === "completed" && <DashboardCompletedTab items={completedTransactions} />}
     </div>
   );
 }
