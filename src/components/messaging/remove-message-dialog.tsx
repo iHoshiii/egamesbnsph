@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { queryKeys } from "@/lib/query-keys";
+import { canUnsendMessage } from "@/lib/utils/automated-message";
 import { removeMessageAction } from "@/app/actions/messaging-delete";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import type { ChatMessageItem, ChatRoomCache } from "@/types/messaging";
 
 interface RemoveMessageDialogProps {
   message: ChatMessageItem | null;
+  openedAtMs: number;
   conversationId: string;
   currentUserId: string;
   onClose: () => void;
@@ -24,6 +26,7 @@ interface RemoveMessageDialogProps {
 
 export function RemoveMessageDialog({
   message,
+  openedAtMs,
   conversationId,
   currentUserId,
   onClose,
@@ -32,7 +35,9 @@ export function RemoveMessageDialog({
   const [busy, setBusy] = useState(false);
 
   const isMine = Boolean(message && message.senderId === currentUserId);
-  const canUnsend = Boolean(isMine && message && !message.unsent);
+  const withinWindow = Boolean(message && canUnsendMessage(message.createdAt, openedAtMs));
+  const canUnsend = Boolean(isMine && message && !message.unsent && withinWindow);
+  const unsendExpired = Boolean(isMine && message && !message.unsent && !withinWindow);
 
   async function handleRemove(mode: "FOR_ME" | "FOR_EVERYONE") {
     if (!message || busy) return;
@@ -66,8 +71,10 @@ export function RemoveMessageDialog({
           <DialogTitle>Remove Message</DialogTitle>
           <DialogDescription>
             {canUnsend
-              ? "Choose whether to unsend this message for everyone or remove it only for yourself."
-              : "This message will be removed from your view only. Other participants can still see it."}
+              ? "Unsend for everyone (available within 15 minutes), or permanently remove this message for yourself anytime."
+              : unsendExpired
+                ? "The 15-minute window to unsend for everyone has passed. You can still permanently remove this message for yourself anytime."
+                : "This message will be permanently removed from your view only. Other participants can still see it."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2 pt-2">

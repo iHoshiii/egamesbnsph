@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAutomatedMessage } from "./automated-message";
+import { canUnsendMessage, isAutomatedMessage, MESSAGE_UNSEND_WINDOW_MS } from "./automated-message";
 import { buildPaymentStartMessage, buildProposalChatMessage } from "./transaction-messages";
 
 describe("buildPaymentStartMessage", () => {
@@ -121,5 +121,11 @@ describe("isAutomatedMessage", () => {
     expect(isAutomatedMessage("Uploaded payment receipt via GCash. Waiting for midman verification.")).toBe(true);
     expect(isAutomatedMessage("Transaction started!\n@Alice, please choose a payment method below.")).toBe(true);
     expect(isAutomatedMessage("Hey bro are you ready?")).toBe(false);
+  });
+
+  it("enforces the 15-minute unsend window", () => {
+    const base = Date.parse("2026-12-01T12:00:00Z");
+    expect(canUnsendMessage(new Date(base), base + MESSAGE_UNSEND_WINDOW_MS)).toBe(true);
+    expect(canUnsendMessage(new Date(base), base + MESSAGE_UNSEND_WINDOW_MS + 1)).toBe(false);
   });
 });

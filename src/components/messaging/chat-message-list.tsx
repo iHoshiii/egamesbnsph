@@ -42,7 +42,7 @@ export function ChatMessageList({
   typingUsers,
 }: ChatMessageListProps) {
   const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
-  const [removingMsg, setRemovingMsg] = useState<ChatMessageItem | null>(null);
+  const [removing, setRemoving] = useState<{ msg: ChatMessageItem; openedAtMs: number } | null>(null);
   const seenByMsg = computeSeenByMessage(messages, currentUserId, participants, readByUser);
   const lastMineIdx = messages.reduce((acc, m, i) => (m.senderId === currentUserId ? i : acc), -1);
   const typingList = typingUsers.map(
@@ -116,16 +116,17 @@ export function ChatMessageList({
             statusText={statusText}
             seenHere={seenHere}
             onToggleTimestamp={() => toggleTimestamp(msg.id)}
-            onRequestRemove={isAutomatedMessage(msg.body) ? undefined : () => setRemovingMsg(msg)}
+            onRequestRemove={isAutomatedMessage(msg.body) ? undefined : () => setRemoving({ msg, openedAtMs: Date.now() })}
           />
         );
       })}
       <ChatTypingIndicator users={typingList} />
       <RemoveMessageDialog
-        message={removingMsg}
+        message={removing?.msg ?? null}
+        openedAtMs={removing?.openedAtMs ?? 0}
         conversationId={conversationId}
         currentUserId={currentUserId}
-        onClose={() => setRemovingMsg(null)}
+        onClose={() => setRemoving(null)}
       />
     </div>
   );

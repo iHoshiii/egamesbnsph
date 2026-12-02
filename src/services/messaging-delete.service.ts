@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { isAutomatedMessage } from "@/lib/utils/automated-message";
+import { canUnsendMessage, isAutomatedMessage } from "@/lib/utils/automated-message";
 
 export async function deleteConversationForUser(conversationId: string, userId: string) {
   const conv = await prisma.conversation.findUnique({
@@ -35,6 +35,7 @@ export async function removeMessageForUser(
       conversationId: true,
       senderId: true,
       body: true,
+      createdAt: true,
       unsentAt: true,
       deletedForUserIds: true,
     },
@@ -54,6 +55,9 @@ export async function removeMessageForUser(
   if (mode === "FOR_EVERYONE") {
     if (msg.senderId !== userId) {
       throw new Error("Only the sender can unsend a message for everyone.");
+    }
+    if (!canUnsendMessage(msg.createdAt)) {
+      throw new Error("Messages can only be unsent for everyone within 15 minutes.");
     }
     const now = new Date();
     await prisma.message.update({

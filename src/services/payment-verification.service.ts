@@ -65,8 +65,8 @@ export async function verifyPayment(
   const payerName = payment.payerId === tx.sellerId ? sellerName : buyerName;
   const summary =
     decision === "VERIFIED"
-      ? `Midman verified payment from @${payerName}.`
-      : `Midman rejected payment from @${payerName}${notes ? `: ${notes}` : "."}`;
+      ? `Payment from @${payerName} has been verified.`
+      : `Payment from @${payerName} has been rejected${notes ? `: ${notes}` : "."}`;
 
   const now = new Date();
   const verifiedMessages =

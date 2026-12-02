@@ -2,6 +2,7 @@ import { parseChatImageMessage } from "./chat-image";
 import { isSystemMessage } from "./transaction-messages";
 
 const AUTOMATED_PREFIXES = [
+  "Payment from ",
   "Midman verified ",
   "Midman rejected ",
   "Uploaded payment receipt",
@@ -22,6 +23,14 @@ const AUTOMATED_SNIPPETS = [
   "and egamesbnsph! Consider rating and leaving a comment here:",
   ". Click Check above to ",
 ];
+
+export const MESSAGE_UNSEND_WINDOW_MS = 15 * 60 * 1000;
+
+export function canUnsendMessage(createdAt: Date | string, nowMs: number = Date.now()): boolean {
+  const sentMs = typeof createdAt === "string" ? Date.parse(createdAt) : createdAt.getTime();
+  if (Number.isNaN(sentMs)) return false;
+  return nowMs - sentMs <= MESSAGE_UNSEND_WINDOW_MS;
+}
 
 export function isAutomatedMessage(body: string): boolean {
   if (isSystemMessage(body)) return true;

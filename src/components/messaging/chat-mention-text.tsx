@@ -29,7 +29,7 @@ export function ChatMentionText({
   const uniqueNames = [...new Set([...participantNames.map((n) => n.trim()).filter(Boolean), "everyone"])]
     .sort((a, b) => b.length - a.length);
   const mentionPattern = new RegExp(
-    `(@(?:${uniqueNames.map(escapeRegex).join("|")}))(?=$|[\\s.,!?:;)])`,
+    `(@(?:${uniqueNames.map(escapeRegex).join("|")}))(?=$|'s|[\\s.,!?:;)])`,
     "gi",
   );
 

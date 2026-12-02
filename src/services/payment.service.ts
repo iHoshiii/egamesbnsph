@@ -19,7 +19,10 @@ export async function submitPayment(
 ) {
   const record = await prisma.transaction.findUnique({
     where: { id: transactionId },
-    include: { payments: { select: { purpose: true, status: true } } },
+    include: {
+      payments: { select: { purpose: true, status: true } },
+      midmanProfile: { select: { displayName: true } },
+    },
   });
   if (!record) throw new Error("Transaction not found.");
   if (!["PAYMENT_PENDING", "PAYMENT_SUBMITTED"].includes(record.status)) {
@@ -84,7 +87,7 @@ export async function submitPayment(
       data: {
         conversationId: record.conversationId,
         senderId: userId,
-        body: `Uploaded ${purposeLabel} receipt${via}${refSuffix}. Waiting for midman verification.`,
+        body: `Uploaded ${purposeLabel} receipt${via}${refSuffix}. Waiting for @${record.midmanProfile.displayName} verification.`,
       },
     });
     await tx.conversation.update({
