@@ -35,7 +35,7 @@ export function AdminKpiGrid({ metrics }: { metrics: AdminMetrics }) {
       tone: "text-primary bg-primary/10",
     },
     {
-      label: "Verified Midmen",
+      label: "Midman",
       value: `${metrics.verifiedMidmen}/${metrics.totalMidmen}`,
       sub: `Midman earnings: ${formatPhpFromCentavos(metrics.totalMidmanEarningsCentavos)}`,
       icon: Handshake,

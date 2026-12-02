@@ -8,10 +8,10 @@ interface AdminUsageChartProps {
   series: AdminUsagePoint[];
 }
 
-const W = 640;
+const W = 1000;
 const H = 200;
-const PAD_X = 16;
-const PAD_Y = 16;
+const PAD_X = 0;
+const PAD_Y = 14;
 
 export function AdminUsageChart({ series }: AdminUsageChartProps) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -29,13 +29,22 @@ export function AdminUsageChart({ series }: AdminUsageChartProps) {
   const dealsPath = buildSmoothAreaPath(series.map((p) => p.deals), maxVal, W, H, PAD_X, PAD_Y);
 
   const activePoint = hoverIdx !== null ? series[hoverIdx] : null;
-  const activeX = hoverIdx !== null ? (activePath.coords[hoverIdx]?.x ?? 0) : 0;
+  const activePctX = hoverIdx !== null ? ((activePath.coords[hoverIdx]?.x ?? 0) / W) * 100 : 0;
 
   const toggles = [
     { key: "activeUsers" as const, label: "Active Users", dot: "bg-sky-400" },
     { key: "newUsers" as const, label: "New Signups", dot: "bg-emerald-400" },
     { key: "deals" as const, label: "Deals", dot: "bg-cta" },
   ];
+
+  const hoverDots =
+    hoverIdx === null
+      ? []
+      : [
+          visible.activeUsers && { y: activePath.coords[hoverIdx]?.y ?? H, color: "bg-sky-400" },
+          visible.newUsers && { y: newPath.coords[hoverIdx]?.y ?? H, color: "bg-emerald-400" },
+          visible.deals && { y: dealsPath.coords[hoverIdx]?.y ?? H, color: "bg-cta" },
+        ].filter((d): d is { y: number; color: string } => Boolean(d));
 
   return (
     <div className="space-y-3">
@@ -58,8 +67,9 @@ export function AdminUsageChart({ series }: AdminUsageChartProps) {
         </div>
       </div>
 
-      <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-48 w-full overflow-visible" onMouseLeave={() => setHoverIdx(null)}>
+      <div className="relative h-48 w-full" onMouseLeave={() => setHoverIdx(null)}>
+        {/* Stretch viewBox across full container width so curves align with edge-to-edge axis labels */}
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
           <defs>
             {[
               { id: "adm-active", color: "#38bdf8", op: 0.28 },
@@ -74,34 +84,39 @@ export function AdminUsageChart({ series }: AdminUsageChartProps) {
           </defs>
 
           {[0, 0.25, 0.5, 0.75, 1].map((r) => (
-            <line key={r} x1={PAD_X} x2={W - PAD_X} y1={PAD_Y + (H - PAD_Y * 2) * r} y2={PAD_Y + (H - PAD_Y * 2) * r} stroke="currentColor" strokeOpacity="0.09" strokeDasharray="3 4" />
+            <line key={r} x1={0} x2={W} y1={PAD_Y + (H - PAD_Y * 2) * r} y2={PAD_Y + (H - PAD_Y * 2) * r} stroke="currentColor" strokeOpacity="0.09" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
           ))}
 
-          {visible.deals && (<><path d={dealsPath.areaPath} fill="url(#adm-deals)" /><path d={dealsPath.linePath} fill="none" stroke="#facc15" strokeWidth="2.2" strokeLinecap="round" /></>)}
-          {visible.newUsers && (<><path d={newPath.areaPath} fill="url(#adm-new)" /><path d={newPath.linePath} fill="none" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" /></>)}
-          {visible.activeUsers && (<><path d={activePath.areaPath} fill="url(#adm-active)" /><path d={activePath.linePath} fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" /></>)}
-
-          {hoverIdx !== null && (
-            <line x1={activeX} x2={activeX} y1={PAD_Y} y2={H - PAD_Y} stroke="currentColor" strokeOpacity="0.28" strokeDasharray="3 3" />
-          )}
+          {visible.deals && (<><path d={dealsPath.areaPath} fill="url(#adm-deals)" /><path d={dealsPath.linePath} fill="none" stroke="#facc15" strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
+          {visible.newUsers && (<><path d={newPath.areaPath} fill="url(#adm-new)" /><path d={newPath.linePath} fill="none" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
+          {visible.activeUsers && (<><path d={activePath.areaPath} fill="url(#adm-active)" /><path d={activePath.linePath} fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></>)}
 
           {activePath.coords.map((pt, i) => (
-            <g key={`${series[i]?.label ?? i}-${i}`}>
-              <rect
-                x={pt.x - W / Math.max(series.length, 1) / 2}
-                y={0}
-                width={W / Math.max(series.length, 1)}
-                height={H}
-                fill="transparent"
-                onMouseEnter={() => setHoverIdx(i)}
-                onClick={() => setHoverIdx((prev) => (prev === i ? null : i))}
-              />
-              {hoverIdx === i && visible.activeUsers && <circle cx={pt.x} cy={pt.y} r="4.5" fill="#38bdf8" stroke="#18181b" strokeWidth="2" />}
-              {hoverIdx === i && visible.newUsers && <circle cx={newPath.coords[i].x} cy={newPath.coords[i].y} r="4.5" fill="#34d399" stroke="#18181b" strokeWidth="2" />}
-              {hoverIdx === i && visible.deals && <circle cx={dealsPath.coords[i].x} cy={dealsPath.coords[i].y} r="4.5" fill="#facc15" stroke="#18181b" strokeWidth="2" />}
-            </g>
+            <rect
+              key={`${series[i]?.label ?? i}-${i}`}
+              x={pt.x - W / Math.max(series.length, 1) / 2}
+              y={0}
+              width={W / Math.max(series.length, 1)}
+              height={H}
+              fill="transparent"
+              onMouseEnter={() => setHoverIdx(i)}
+              onClick={() => setHoverIdx((prev) => (prev === i ? null : i))}
+            />
           ))}
         </svg>
+
+        {hoverIdx !== null && (
+          <>
+            <div className="pointer-events-none absolute inset-y-3 border-l border-dashed border-foreground/30" style={{ left: `${activePctX}%` }} />
+            {hoverDots.map((dot, idx) => (
+              <span
+                key={idx}
+                className={`pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background ${dot.color}`}
+                style={{ left: `${activePctX}%`, top: `${(dot.y / H) * 100}%` }}
+              />
+            ))}
+          </>
+        )}
 
         {activePoint && hoverIdx !== null && (
           <div
@@ -119,7 +134,7 @@ export function AdminUsageChart({ series }: AdminUsageChartProps) {
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-1 px-1 text-[10px] text-muted-foreground sm:text-[11px]">
+      <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground sm:text-[11px]">
         {series.map((p, i) => (
           <span key={`${p.label}-${i}`} className={`truncate ${series.length > 8 && i % 2 === 1 ? "hidden sm:inline" : ""}`}>
             {p.label}

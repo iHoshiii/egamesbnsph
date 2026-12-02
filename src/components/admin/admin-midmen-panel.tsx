@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, ShieldCheck, Star } from "lucide-react";
+import { ExternalLink, Star } from "lucide-react";
 import { toast } from "sonner";
 import { moderateMidmanStatusAction } from "@/app/actions/admin";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListPagination, paginateList } from "@/components/ui/list-pagination";
-import { AdminMidmenEarningsSection } from "./admin-midmen-earnings-section";
+import { AdminMidmanEarningModal } from "./admin-midman-earning-modal";
 
 const MIDMEN_PAGE_SIZE = 10;
 
@@ -38,6 +38,7 @@ export function AdminMidmenPanel({
 }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedMidman, setSelectedMidman] = useState<AdminMidmanRow | null>(null);
   const [page, setPage] = useState(1);
   const totalEarningsCentavos = midmen.reduce((sum, m) => sum + m.earningsCentavos, 0);
   const paged = paginateList(midmen, page, MIDMEN_PAGE_SIZE);
@@ -52,14 +53,10 @@ export function AdminMidmenPanel({
   }
 
   return (
-    <div className="space-y-5">
-      <AdminMidmenEarningsSection midmen={midmen} completedFees={completedFees} />
+    <>
       <Card className="rounded-2xl">
         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-          <CardTitle className="flex items-center gap-1.5 text-base">
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
-            Midman Roster ({midmen.length})
-          </CardTitle>
+          <CardTitle className="text-base">Midman ({midmen.length})</CardTitle>
           <span className="rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
             Total Earnings: {formatPhpFromCentavos(totalEarningsCentavos)}
           </span>
@@ -97,6 +94,9 @@ export function AdminMidmenPanel({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
+                    <Button size="sm" variant="secondary" className="h-7 text-[11px]" onClick={() => setSelectedMidman(m)}>
+                      Earning
+                    </Button>
                     {m.verificationStatus !== "VERIFIED" && (
                       <Button size="sm" variant="default" className="h-7 text-[11px]" disabled={busy} onClick={() => updateStatus(m.userId, "VERIFIED", m.displayName)}>Verify</Button>
                     )}
@@ -114,6 +114,12 @@ export function AdminMidmenPanel({
           <ListPagination page={paged.safePage} totalItems={midmen.length} pageSize={MIDMEN_PAGE_SIZE} onPageChange={setPage} />
         </CardContent>
       </Card>
-    </div>
+
+      <AdminMidmanEarningModal
+        midman={selectedMidman}
+        completedFees={completedFees}
+        onClose={() => setSelectedMidman(null)}
+      />
+    </>
   );
 }

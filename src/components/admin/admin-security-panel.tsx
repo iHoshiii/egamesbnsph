@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldAlert, Trash2, Wrench } from "lucide-react";
+import { Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import {
   addBlacklistEntryAction,
@@ -88,10 +88,7 @@ export function AdminSecurityPanel({ entries }: { entries: BlacklistRow[] }) {
 
       <Card className="rounded-2xl">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-1.5 text-base">
-            <ShieldAlert className="h-4 w-4 text-destructive" />
-            Scam Blacklist ({entries.length})
-          </CardTitle>
+          <CardTitle className="text-base">Scam Blacklist ({entries.length})</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-xs">
           <form onSubmit={handleAdd} className="grid gap-2 sm:grid-cols-4">

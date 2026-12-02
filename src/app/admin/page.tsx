@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getAdminDashboardData, isAdminUser } from "@/services/admin.service";
 import { getAdminOverviewData } from "@/services/admin-overview.service";
+import { listAdminSurrenders } from "@/services/admin-surrender.service";
 import { getAdminUsageStats } from "@/services/admin-usage.service";
 import { listScamBlacklist } from "@/services/blacklist.service";
 import { getMidmanProfileByUserId } from "@/services/midman.service";
@@ -19,16 +19,17 @@ async function AdminContent() {
   if (!user) redirect("/login?next=/admin");
   if (!(await isAdminUser(user.id))) redirect("/dashboard");
 
-  const [{ disputes, reports, auditLogs }, overview, usage, midmanProfile, blacklist, mfa] = await Promise.all([
+  const [{ disputes, reports, auditLogs }, overview, usage, surrenderRecords, midmanProfile, blacklist, mfa] = await Promise.all([
     getAdminDashboardData(),
     getAdminOverviewData(),
     getAdminUsageStats(),
+    listAdminSurrenders(),
     getMidmanProfileByUserId(user.id),
     listScamBlacklist(),
     getServerMfaStatus(),
   ]);
   if (process.env.REQUIRE_ADMIN_MIDMAN_MFA === "true" && !mfa.hasVerifiedTotp) {
-    redirect("/settings#security-2fa");
+    redirect("/settings?tab=security#security-2fa");
   }
 
   const [targetLabels, reportProofUrls, disputesWithUrls] = await Promise.all([
@@ -82,10 +83,7 @@ async function AdminContent() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="h-6 w-6 text-destructive" />
-            <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
           <p className="text-xs text-muted-foreground">
             Platform metrics, user control, midman verification, reports, disputes, and audit trail.
           </p>
@@ -104,6 +102,7 @@ async function AdminContent() {
         }}
         usage={usage}
         completedMidmanFees={overview.completedMidmanFees}
+        surrenderRecords={surrenderRecords}
         reports={reportRows}
         disputes={disputesWithUrls}
         users={overview.users}

@@ -17,6 +17,9 @@ interface MidmanEarningsExportCardProps {
   fileSlug: string;
   breakdown: MidmanEarningsBreakdown;
   perMidmanRows?: MidmanSummaryExportRow[];
+  deductionLabel?: string;
+  revenueLabel?: string;
+  deductionAsRevenue?: boolean;
   headerControls?: React.ReactNode;
 }
 
@@ -27,10 +30,16 @@ export function MidmanEarningsExportCard({
   fileSlug,
   breakdown,
   perMidmanRows,
+  deductionLabel = "Platform Deduction (10%)",
+  revenueLabel = "Revenue",
+  deductionAsRevenue = false,
   headerControls,
 }: MidmanEarningsExportCardProps) {
   function handleExportCsv() {
-    const csv = buildMidmanEarningsCsv(breakdown, scopeLabel, perMidmanRows);
+    const csv = buildMidmanEarningsCsv(breakdown, scopeLabel, perMidmanRows, {
+      deductionLabel,
+      revenueLabel,
+    });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -85,13 +94,14 @@ export function MidmanEarningsExportCard({
             </span>
           </div>
           <div className="flex items-center justify-between px-3.5 py-2.5">
-            <span className="text-muted-foreground">Platform Deduction (10%)</span>
-            <span className="font-medium tabular-nums text-destructive">
-              -{formatPhpFromCentavos(breakdown.platformDeductionCentavos)}
+            <span className="text-muted-foreground">{deductionLabel}</span>
+            <span className={`font-medium tabular-nums ${deductionAsRevenue ? "text-cta" : "text-destructive"}`}>
+              {deductionAsRevenue ? "" : "-"}
+              {formatPhpFromCentavos(breakdown.platformDeductionCentavos)}
             </span>
           </div>
           <div className="flex items-center justify-between bg-emerald-500/10 px-3.5 py-3 text-sm font-bold">
-            <span className="text-emerald-600 dark:text-emerald-400">Revenue</span>
+            <span className="text-emerald-600 dark:text-emerald-400">{revenueLabel}</span>
             <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
               {formatPhpFromCentavos(breakdown.netRevenueCentavos)}
             </span>

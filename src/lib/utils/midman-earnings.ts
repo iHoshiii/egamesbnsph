@@ -59,11 +59,19 @@ function escapeCsvCell(value: string): string {
   return value;
 }
 
+export interface MidmanEarningsCsvLabels {
+  deductionLabel?: string;
+  revenueLabel?: string;
+}
+
 export function buildMidmanEarningsCsv(
   breakdown: MidmanEarningsBreakdown,
   scopeLabel: string,
   perMidmanRows?: MidmanSummaryExportRow[],
+  labels?: MidmanEarningsCsvLabels,
 ): string {
+  const deductionLabel = labels?.deductionLabel ?? "Platform Deduction (10%)";
+  const revenueLabel = labels?.revenueLabel ?? "Revenue";
   const rows: string[][] = [
     ["Report", scopeLabel],
     ["Generated At", new Date().toISOString()],
@@ -76,14 +84,14 @@ export function buildMidmanEarningsCsv(
       ? [["Other Fees", formatPhpFromCentavos(breakdown.otherCentavos)]]
       : []),
     ["Total Earning", formatPhpFromCentavos(breakdown.totalCentavos)],
-    ["Platform Deduction (10%)", formatPhpFromCentavos(breakdown.platformDeductionCentavos)],
-    ["Revenue", formatPhpFromCentavos(breakdown.netRevenueCentavos)],
+    [deductionLabel, formatPhpFromCentavos(breakdown.platformDeductionCentavos)],
+    [revenueLabel, formatPhpFromCentavos(breakdown.netRevenueCentavos)],
   ];
 
   if (perMidmanRows && perMidmanRows.length > 0) {
     rows.push(
       [],
-      ["Midman", "Username", "Completed Trades", "Total Earning", "Platform Deduction (10%)", "Revenue"],
+      ["Midman", "Username", "Completed Trades", "Total Earning", deductionLabel, revenueLabel],
     );
     for (const m of perMidmanRows) {
       const deduction = Math.round(m.earningsCentavos * 0.1);
