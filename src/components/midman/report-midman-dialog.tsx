@@ -111,7 +111,7 @@ export function ReportMidmanDialog({
             <div className="space-y-1.5">
               <label htmlFor="report-midman-proof" className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <Upload className="h-3.5 w-3.5" />
-                <span>Proof <span className="text-destructive">*</span> (JPG/PNG/WebP/PDF, max 5 MB)</span>
+                <span>Proof {!file && <span className="text-destructive">*</span>} (JPG/PNG/WebP/PDF, max 5 MB)</span>
               </label>
               <Input
                 id="report-midman-proof"
@@ -125,7 +125,7 @@ export function ReportMidmanDialog({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor="report-midman-reason" className="font-medium text-foreground">
-                  Reason <span className="text-destructive">*</span>
+                  Reason {!reason.trim() && <span className="text-destructive">*</span>}
                 </label>
                 <span className="text-[11px] text-muted-foreground">{reason.trim().length}/1000</span>
               </div>

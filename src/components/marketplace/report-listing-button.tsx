@@ -38,7 +38,7 @@ export function ReportListingButton({ listingId }: { listingId: string }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-2 rounded-lg border p-3 text-xs">
       <label className="block font-medium text-foreground">
-        Reason <span className="text-destructive">*</span>
+        Reason {!reason.trim() && <span className="text-destructive">*</span>}
       </label>
       <textarea
         rows={2}

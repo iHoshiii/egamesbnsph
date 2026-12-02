@@ -78,7 +78,7 @@ export function ReportUserDialog({ transactionId, parties }: ReportUserDialogPro
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <p className="text-xs font-medium text-foreground">
-                Who are you reporting? <span className="text-destructive">*</span>
+                Who are you reporting? {!targetId && <span className="text-destructive">*</span>}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {participants.map((p) => {
@@ -105,7 +105,7 @@ export function ReportUserDialog({ transactionId, parties }: ReportUserDialogPro
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor="report-user-reason" className="font-medium text-foreground">
-                  Reason <span className="text-destructive">*</span>
+                  Reason {!reason.trim() && <span className="text-destructive">*</span>}
                 </label>
                 <span className="text-[11px] text-muted-foreground">{reason.trim().length}/1000</span>
               </div>

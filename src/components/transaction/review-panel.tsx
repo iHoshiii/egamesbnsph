@@ -26,7 +26,7 @@ interface ReviewPanelProps {
 }
 
 export function ReviewPanel(props: ReviewPanelProps) {
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -37,6 +37,10 @@ export function ReviewPanel(props: ReviewPanelProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (rating < 1 || rating > 5) {
+      toast.error("Please select a star rating (1 to 5).");
+      return;
+    }
     setBusy(true);
     const res = await createReviewAction({
       transactionId: props.transactionId,
@@ -73,7 +77,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
                 placeholder="Share your feedback on the midman and transaction (optional)."
                 className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs"
               />
-              <Button type="submit" size="sm" className="w-full" disabled={busy}>
+              <Button type="submit" size="sm" className="w-full" disabled={busy || rating < 1}>
                 Submit Review
               </Button>
             </form>
