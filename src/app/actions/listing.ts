@@ -9,7 +9,7 @@ import {
   updateListingStatus,
 } from "@/services/listing.service";
 import { createListingSchema, updateListingSchema } from "@/lib/validations/listing";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import type { ListingStatus } from "@/generated/prisma/enums";
 
 export async function createListingAction(payload: unknown) {
@@ -18,7 +18,7 @@ export async function createListingAction(payload: unknown) {
     return { error: "You must be signed in to post a listing." };
   }
 
-  const rl = checkRateLimit(`listing:create:${user.id}`, 10, 60_000);
+  const rl = await checkPersistentRateLimit(`listing:create:${user.id}`, 10, 60_000);
   if (!rl.allowed) {
     return { error: "Too many listings created. Please wait a minute." };
   }
@@ -45,7 +45,7 @@ export async function updateListingAction(listingId: string, payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
 
-  const rl = checkRateLimit(`listing:edit:${user.id}`, 10, 60_000);
+  const rl = await checkPersistentRateLimit(`listing:edit:${user.id}`, 10, 60_000);
   if (!rl.allowed) return { error: "Too many edit attempts. Wait a minute." };
 
   const parsed = updateListingSchema.safeParse(payload);

@@ -24,6 +24,11 @@ export async function getCurrentSessionUser() {
   });
 
   if (dbUser) {
+    // Block suspended or banned accounts from all protected pages, API routes, and server actions
+    if (dbUser.profile?.status === "SUSPENDED" || dbUser.profile?.status === "BANNED") {
+      await supabase.auth.signOut();
+      return null;
+    }
     return dbUser;
   }
 

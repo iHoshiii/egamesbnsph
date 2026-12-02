@@ -42,6 +42,7 @@ export function SidebarNav({
     { href: "/", label: "Home", icon: Home, show: true, badge: 0 },
     { href: "/marketplace", label: "Marketplace", icon: Store, show: true, badge: 0 },
     { href: "/midmen", label: "Midman", icon: Handshake, show: true, badge: 0 },
+    { href: "/scam-check", label: "Scam Check", icon: ShieldAlert, show: true, badge: 0 },
     { href: "/messages", label: "Messages", icon: MessageSquare, show: isAuthenticated, badge: unread.direct },
     { href: "/transactions", label: "Transactions", icon: ArrowLeftRight, show: isAuthenticated, badge: unread.transaction },
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, show: isAuthenticated, badge: 0 },

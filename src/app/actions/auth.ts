@@ -1,13 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
-import {
-  forgotPasswordSchema,
-  loginSchema,
-  registerSchema,
-} from "@/lib/validations/auth";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { forgotPasswordSchema, loginSchema, registerSchema } from "@/lib/validations/auth";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { getRequestIp } from "@/lib/utils/request-ip";
 import { getSafeRedirectPath } from "@/lib/utils/redirect";
 
@@ -28,14 +25,16 @@ export async function signInAction(
   }
 
   const ip = await getRequestIp();
-  const ipRl = checkRateLimit(`signin:ip:${ip}`, 20, 60_000);
-  const emailRl = checkRateLimit(`signin:${parsed.data.email.toLowerCase()}`, 10, 60_000);
+  const [ipRl, emailRl] = await Promise.all([
+    checkPersistentRateLimit(`signin:ip:${ip}`, 20, 60_000),
+    checkPersistentRateLimit(`signin:${parsed.data.email.toLowerCase()}`, 10, 60_000),
+  ]);
   if (!ipRl.allowed || !emailRl.allowed) {
     return { error: "Too many sign-in attempts. Please wait a minute and try again." };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
@@ -44,7 +43,19 @@ export async function signInAction(
     return { error: error.message };
   }
 
+  if (data.user) {
+    const profile = await prisma.userProfile.findUnique({ where: { userId: data.user.id }, select: { status: true } });
+    if (profile?.status === "SUSPENDED" || profile?.status === "BANNED") {
+      await supabase.auth.signOut();
+      return { error: `This account has been ${profile.status.toLowerCase()}. Contact support for assistance.` };
+    }
+  }
+
   const safeNext = getSafeRedirectPath(formData.get("next"), "/dashboard");
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") {
+    redirect(`/auth/mfa?next=${encodeURIComponent(safeNext)}`);
+  }
   redirect(safeNext);
 }
 
@@ -64,8 +75,10 @@ export async function signUpAction(
   }
 
   const ip = await getRequestIp();
-  const ipRl = checkRateLimit(`signup:ip:${ip}`, 10, 60_000);
-  const emailRl = checkRateLimit(`signup:${parsed.data.email.toLowerCase()}`, 5, 60_000);
+  const [ipRl, emailRl] = await Promise.all([
+    checkPersistentRateLimit(`signup:ip:${ip}`, 10, 60_000),
+    checkPersistentRateLimit(`signup:${parsed.data.email.toLowerCase()}`, 5, 60_000),
+  ]);
   if (!ipRl.allowed || !emailRl.allowed) {
     return { error: "Too many registration attempts. Please wait a minute." };
   }
@@ -112,8 +125,10 @@ export async function requestPasswordResetAction(
   }
 
   const ip = await getRequestIp();
-  const ipRl = checkRateLimit(`reset:ip:${ip}`, 5, 60_000);
-  const emailRl = checkRateLimit(`reset:${parsed.data.email.toLowerCase()}`, 3, 60_000);
+  const [ipRl, emailRl] = await Promise.all([
+    checkPersistentRateLimit(`reset:ip:${ip}`, 5, 60_000),
+    checkPersistentRateLimit(`reset:${parsed.data.email.toLowerCase()}`, 3, 60_000),
+  ]);
   if (!ipRl.allowed || !emailRl.allowed) {
     return { error: "Too many reset requests. Please wait a minute." };
   }

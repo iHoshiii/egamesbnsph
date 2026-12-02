@@ -5,12 +5,14 @@ import { getCurrentSessionUser } from "@/services/auth.service";
 import { getMidmanProfileByUserId } from "@/services/midman.service";
 import { parseUserSocialLinks } from "@/lib/validations/profile";
 import { MidmanSettingsTabs } from "@/components/dashboard/midman-settings-tabs";
+import { MfaSecurityCard } from "@/components/settings/mfa-security-card";
 
 async function SettingsContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/settings");
 
   const midmanProfile = await getMidmanProfileByUserId(user.id);
+  const isPrivileged = Boolean(midmanProfile) || user.roles.some((r) => r.role === "ADMIN");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -22,6 +24,8 @@ async function SettingsContent() {
           Manage your profile{midmanProfile ? " and midman settings" : ""}.
         </p>
       </div>
+
+      <MfaSecurityCard isPrivileged={isPrivileged} />
 
       <MidmanSettingsTabs
         userId={user.id}

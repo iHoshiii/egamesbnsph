@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
+import { downloadAndHashStorageObject } from "./storage-verify.service";
 
 interface ReceiptInput {
   storagePath: string;
@@ -51,10 +53,25 @@ export async function submitPayment(
     throw new Error("A payment receipt for this item is already submitted or verified.");
   }
 
+  // Verify the receipt actually exists in storage and hash bytes to catch reused screenshots
+  const { sha256: receiptSha256 } = await downloadAndHashStorageObject("private-payments", receipt.storagePath);
+  const cleanRef = referenceNumber.trim();
+  const duplicateMatch = await prisma.payment.findFirst({
+    where: {
+      transactionId: { not: transactionId },
+      status: { not: "REJECTED" },
+      OR: [
+        { receipts: { some: { receiptSha256 } } },
+        ...(cleanRef.length >= 4 ? [{ referenceNumber: { equals: cleanRef, mode: "insensitive" as const } }] : []),
+      ],
+    },
+    select: { transactionId: true, referenceNumber: true },
+  });
+
   const actorLabel = purpose === "SELLER_FEE" ? "Seller" : "Buyer";
   const purposeLabel = purpose === "SELLER_FEE" ? "midman fee payment" : "payment";
   const via = paymentMethodLabel ? ` via ${paymentMethodLabel}` : "";
-  const refSuffix = referenceNumber ? ` (Ref: ${referenceNumber})` : "";
+  const refSuffix = cleanRef ? ` (Ref: ${cleanRef})` : "";
 
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.create({
@@ -64,9 +81,9 @@ export async function submitPayment(
         purpose,
         paymentMethodLabel: paymentMethodLabel ?? null,
         amountCentavos,
-        referenceNumber,
+        referenceNumber: cleanRef,
         status: "SUBMITTED",
-        receipts: { create: receipt },
+        receipts: { create: { ...receipt, receiptSha256 } },
       },
     });
     if (record.status === "PAYMENT_PENDING") {
@@ -90,6 +107,16 @@ export async function submitPayment(
         body: `Uploaded ${purposeLabel} receipt${via}${refSuffix}. Waiting for @${record.midmanProfile.displayName} verification.`,
       },
     });
+    if (duplicateMatch) {
+      await tx.message.create({
+        data: {
+          conversationId: record.conversationId,
+          senderId: userId,
+          body: `${SYSTEM_MESSAGE_PREFIX}SECURITY WARNING for @${record.midmanProfile.displayName}: This payment receipt or reference number matches another deal (#${duplicateMatch.transactionId.slice(0, 8)}). Verify the incoming transfer carefully before approving.`,
+          createdAt: new Date(Date.now() + 10),
+        },
+      });
+    }
     await tx.conversation.update({
       where: { id: record.conversationId },
       data: { updatedAt: new Date() },
