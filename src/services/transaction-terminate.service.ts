@@ -100,6 +100,7 @@ export async function midmanStopTransaction(
           reporterId: midmanUserId,
           targetType: "USER",
           targetId: suspectedUserId,
+          transactionId,
           reason: reportReason,
           status: "OPEN",
         },

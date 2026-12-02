@@ -73,6 +73,11 @@ export function useTransactionRoom(
           { event: "*", schema: "public", table: "payments", filter: `transaction_id=eq.${transactionId}` },
           refreshRoom,
         )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "transaction_surrenders", filter: `transaction_id=eq.${transactionId}` },
+          refreshRoom,
+        )
         .subscribe();
     })();
 

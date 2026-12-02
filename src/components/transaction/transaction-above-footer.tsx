@@ -1,6 +1,7 @@
 "use client";
 
 import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
+import { isSurrenderBlockingProgress } from "@/lib/utils/surrender-flow";
 import type { TransactionRoomState } from "@/services/transaction-room-view.service";
 import { BuyerPaymentBar } from "./buyer-payment-bar";
 import { FeePayerVoteBar } from "./fee-payer-vote-bar";
@@ -8,6 +9,9 @@ import { MidmanPayoutBar } from "./midman-payout-bar";
 import { MidmanVerifyBar } from "./midman-verify-bar";
 import { SellerConfirmPayoutBar } from "./seller-confirm-payout-bar";
 import { SellerPayoutBar } from "./seller-payout-bar";
+import { SurrenderMidmanBar } from "./surrender-midman-bar";
+import { SurrenderSubmitBar } from "./surrender-submit-bar";
+import { SurrenderVoteBar } from "./surrender-vote-bar";
 import { SwapFlowBar } from "./swap-flow-bar";
 import { TransactionDoneBar } from "./transaction-done-bar";
 
@@ -64,6 +68,31 @@ export function TransactionAboveFooter({ room, currentUserId, onMutated }: Trans
         onSubmitted={onMutated}
       />
     );
+  }
+
+  if (room.status === "PAYMENT_VERIFIED" && isSurrenderBlockingProgress(room.surrender.stage)) {
+    if (room.surrender.stage === "PENDING_VOTE") {
+      return <SurrenderVoteBar room={room} currentUserId={currentUserId} onMutated={onMutated} />;
+    }
+    const mySubmission = room.surrender.submissions.find((s) => s.userId === currentUserId);
+    const mustSubmit =
+      room.surrender.requiredUserIds.includes(currentUserId) &&
+      (!mySubmission || mySubmission.status === "REJECTED");
+    if (mustSubmit) {
+      return (
+        <SurrenderSubmitBar
+          transactionId={room.id}
+          currentUserId={currentUserId}
+          midmanName={room.midmanName}
+          existingSubmission={mySubmission}
+          onSubmitted={onMutated}
+        />
+      );
+    }
+    if (room.isMidman) {
+      return <SurrenderMidmanBar submissions={room.surrender.submissions} onReviewed={onMutated} />;
+    }
+    return null;
   }
 
   if (room.status === "PAYMENT_VERIFIED" && room.transactionType !== "DIRECT_BUY") {

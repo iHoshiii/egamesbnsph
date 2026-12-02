@@ -86,6 +86,7 @@ export function TransactionChatPane({
                 payments={room.payments}
                 reviews={room.reviews}
                 dispute={room.dispute}
+                surrenderSubmissions={room.surrender.submissions}
                 onMutated={refreshRoom}
               />
             ) : (

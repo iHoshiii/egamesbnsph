@@ -1,10 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { createInitialSwapFlow, serializeSwapFlowState } from "@/lib/utils/swap-flow";
-import {
-  buildAccountBindingGuideMessage,
-  SYSTEM_MESSAGE_PREFIX,
-} from "@/lib/utils/transaction-messages";
+import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 
 export async function verifyPayment(
   paymentId: string,
@@ -65,45 +62,25 @@ export async function verifyPayment(
   const payerName = payment.payerId === tx.sellerId ? sellerName : buyerName;
   const summary =
     decision === "VERIFIED"
-      ? `Payment from @${payerName} has been verified.`
+      ? `Payment from @${payerName} has been verified and is now on hold.`
       : `Payment from @${payerName} has been rejected${notes ? `: ${notes}` : "."}`;
 
   const now = new Date();
   const verifiedMessages =
     nextTxStatus !== "PAYMENT_VERIFIED"
       ? []
-      : isSwap
-        ? [
-            prisma.message.create({
-              data: {
-                conversationId: tx.conversationId,
-                senderId: midmanUserId,
-                body:
-                  tx.transactionType === "ACCOUNT_SWAP"
-                    ? `${SYSTEM_MESSAGE_PREFIX}Midman fee verified! Both parties must now vote below on whose account will be held by the midman. The owner of the held account will be **Trader 1**.`
-                    : `${SYSTEM_MESSAGE_PREFIX}Payment verified! @${sellerName} is **Trader 1** (account to be held) and @${buyerName} is **Trader 2** (cash adder). @${midmanName}, please send the hold email address below where @${sellerName} can rebind the account.`,
-                createdAt: new Date(now.getTime() + 10),
-              },
-            }),
-          ]
-        : [
-            prisma.message.create({
-              data: {
-                conversationId: tx.conversationId,
-                senderId: midmanUserId,
-                body: buildAccountBindingGuideMessage(),
-                createdAt: new Date(now.getTime() + 10),
-              },
-            }),
-            prisma.message.create({
-              data: {
-                conversationId: tx.conversationId,
-                senderId: midmanUserId,
-                body: `@${sellerName} payment is now on hold. You can now release the account to the buyer. Once both of you confirmed the transaction as done, I will release the payment. Take your time reading the system notice above.`,
-                createdAt: new Date(now.getTime() + 20),
-              },
-            }),
-          ];
+      : [
+          prisma.message.create({
+            data: {
+              conversationId: tx.conversationId,
+              senderId: midmanUserId,
+              body: isSwap
+                ? `${SYSTEM_MESSAGE_PREFIX}Payment verified! Both parties must now vote below on who will surrender verification info privately to @${midmanName} before proceeding.`
+                : `${SYSTEM_MESSAGE_PREFIX}Payment verified! Both parties must now vote below on whether @${sellerName} will surrender verification info privately to @${midmanName} before releasing the account.`,
+              createdAt: new Date(now.getTime() + 10),
+            },
+          }),
+        ];
 
   const ops = [
     prisma.payment.update({ where: { id: paymentId }, data: { status: decision } }),
@@ -112,7 +89,13 @@ export async function verifyPayment(
     }),
     prisma.transaction.update({
       where: { id: payment.transactionId },
-      data: { status: nextTxStatus, ...(swapNotes !== undefined ? { fulfillmentNotes: swapNotes } : {}) },
+      data: {
+        status: nextTxStatus,
+        ...(swapNotes !== undefined ? { fulfillmentNotes: swapNotes } : {}),
+        ...(nextTxStatus === "PAYMENT_VERIFIED"
+          ? { surrenderStage: "PENDING_VOTE", surrenderVotes: {}, surrenderRequiredUserIds: [] }
+          : {}),
+      },
     }),
     prisma.transactionEvent.create({
       data: {
