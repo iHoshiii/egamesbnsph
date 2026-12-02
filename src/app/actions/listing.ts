@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
   createListing,
@@ -30,6 +31,14 @@ export async function createListingAction(payload: unknown) {
     };
   }
 
+  const category = await prisma.listingCategory.findUnique({
+    where: { id: parsed.data.categoryId },
+    select: { slug: true },
+  });
+  if (!category || category.slug !== "mlbb-accounts") {
+    return { error: "Only the Game Accounts category is currently available." };
+  }
+
   try {
     const listing = await createListing(user.id, parsed.data);
     revalidatePath("/marketplace");
@@ -51,6 +60,14 @@ export async function updateListingAction(listingId: string, payload: unknown) {
   const parsed = updateListingSchema.safeParse(payload);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check your listing inputs." };
+  }
+
+  const category = await prisma.listingCategory.findUnique({
+    where: { id: parsed.data.categoryId },
+    select: { slug: true },
+  });
+  if (!category || category.slug !== "mlbb-accounts") {
+    return { error: "Only the Game Accounts category is currently available." };
   }
 
   try {

@@ -70,7 +70,14 @@ export function MarketplaceBanner({ categories, searchParams: sp }: { categories
             <label htmlFor="filter-category" className="text-xs font-medium text-muted-foreground">Categories</label>
             <select id="filter-category" name="category" defaultValue={sp.category ?? "all"} className={fieldClass}>
               <option value="all">All Categories</option>
-              {categories.map((cat) => (<option key={cat.id} value={cat.slug}>{cat.name}</option>))}
+              {categories.map((cat) => {
+                const locked = cat.slug !== "mlbb-accounts";
+                return (
+                  <option key={cat.id} value={cat.slug} disabled={locked}>
+                    {locked ? `${cat.name} (Coming Soon)` : cat.name}
+                  </option>
+                );
+              })}
             </select>
           </div>
 

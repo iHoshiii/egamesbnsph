@@ -73,7 +73,14 @@ export function ListingFields(props: ListingFieldsProps) {
       <div className="space-y-2">
         <Label htmlFor="categoryId">Category<RequiredMark filled={Boolean(props.categoryId)} /></Label>
         <select id="categoryId" value={props.categoryId} onChange={(e) => props.setCategoryId(e.target.value)} className={selectClass}>
-          {props.categories.map((cat) => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
+          {props.categories.map((cat) => {
+            const locked = cat.slug !== "mlbb-accounts";
+            return (
+              <option key={cat.id} value={cat.id} disabled={locked}>
+                {locked ? `${cat.name} (Coming Soon)` : cat.name}
+              </option>
+            );
+          })}
         </select>
         <FieldError message={errs.categoryId} />
       </div>

@@ -27,7 +27,9 @@ export function ListingForm({ userId, categories }: { userId: string; categories
   const game: GameValue | null = isGameAvailable(rawGame) ? rawGame : null;
 
   const [submitting, setSubmitting] = useState(false);
-  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(
+    categories.find((c) => c.slug === "mlbb-accounts")?.id ?? categories[0]?.id ?? "",
+  );
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const media = useListingMedia();
