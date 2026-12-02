@@ -37,7 +37,7 @@ export function ChatMessageRow({
       onClick={onRequestRemove}
       aria-label="Remove message"
       title="Remove message"
-      className="shrink-0 cursor-pointer rounded-full p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-destructive group-hover/msg:opacity-100 focus:opacity-100"
+      className="shrink-0 cursor-pointer rounded-full p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-muted hover:text-destructive focus:opacity-100 md:opacity-0 md:group-hover/msg:opacity-100"
     >
       <Trash2 className="h-3.5 w-3.5" />
     </button>
@@ -57,7 +57,7 @@ export function ChatMessageRow({
         <span className="mb-1 ml-9 block text-[11px] text-muted-foreground">{sender.name}</span>
       )}
 
-      <div className={`group/msg flex items-center gap-1.5 ${isMine ? "justify-end" : "justify-start"}`}>
+      <div className={`group/msg flex min-w-0 items-center gap-1.5 ${isMine ? "justify-end" : "justify-start"}`}>
         {!isMine &&
           (isLastInGroup ? (
             <ChatAvatar id={sender.id} name={sender.name} avatarUrl={sender.avatarUrl} />
@@ -87,7 +87,7 @@ export function ChatMessageRow({
             type="button"
             onClick={onToggleTimestamp}
             title={sentLabel}
-            className={`max-w-[78%] cursor-pointer whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left text-sm transition-opacity hover:opacity-90 ${
+            className={`min-w-0 max-w-[85%] cursor-pointer whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2 text-left text-sm transition-opacity hover:opacity-90 sm:max-w-[78%] ${
               isMine ? "bg-cta text-cta-foreground font-medium" : "bg-muted text-foreground"
             } ${msg.status === "sending" ? "opacity-75" : ""}`}
           >

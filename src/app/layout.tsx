@@ -56,13 +56,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full bg-background text-foreground">
         <QueryProvider>
-          <div className="flex min-h-screen">
+          <div className="flex min-h-screen w-full overflow-x-clip">
             <Suspense fallback={<div className="hidden w-[72px] shrink-0 border-r border-border bg-card md:block" />}>
               <AppSidebar />
             </Suspense>
             <div className="flex min-w-0 flex-1 flex-col">
               <Navbar />
-              <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
+              <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
             </div>
           </div>
           <Toaster richColors position="top-right" />

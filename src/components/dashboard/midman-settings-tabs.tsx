@@ -63,14 +63,14 @@ export function MidmanSettingsTabs({ userId, profile, midman }: MidmanSettingsTa
             key={id}
             type="button"
             onClick={() => setActiveTab(id)}
-            className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors sm:gap-2 sm:px-3 sm:py-2.5 sm:text-sm ${
               activeTab === id
                 ? "bg-cta text-cta-foreground font-semibold shadow-xs"
                 : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
-            <Icon className="h-4 w-4" />
-            {label}
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{label}</span>
           </button>
         ))}
       </div>

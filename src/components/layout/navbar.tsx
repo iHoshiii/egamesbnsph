@@ -58,14 +58,14 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2 font-bold tracking-tight">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cta text-xs font-black tracking-tighter text-cta-foreground md:hidden">
+        <Link href="/" className="flex min-w-0 items-center gap-2 font-bold tracking-tight">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta text-xs font-black tracking-tighter text-cta-foreground md:hidden">
             EG
           </span>
-          <span className="text-base font-bold tracking-tight sm:text-lg">egamesbnsph</span>
+          <span className="truncate text-sm font-bold tracking-tight sm:text-lg">egamesbnsph</span>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <Suspense fallback={<div className="h-9 w-28 animate-pulse rounded-full bg-muted sm:w-44" />}>
             <TopPillTabs />
           </Suspense>

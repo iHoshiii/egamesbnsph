@@ -102,8 +102,8 @@ export function TransactionsWorkspace({
   const activeTx = items.find((t) => t.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] overflow-hidden border-t border-border md:h-[calc(100dvh-4rem)]">
-      <div className={`${mobileShowRoom ? "hidden md:block" : "block"} w-full shrink-0 md:w-72 lg:w-80 xl:w-96`}>
+    <div className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] w-full min-w-0 overflow-hidden border-t border-border md:h-[calc(100dvh-4rem)]">
+      <div className={`${mobileShowRoom ? "hidden md:block" : "block"} min-w-0 w-full shrink-0 overflow-hidden md:w-72 lg:w-80 xl:w-96`}>
         <TransactionsSidebar
           items={items}
           selectedId={selectedId}

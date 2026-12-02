@@ -35,16 +35,17 @@ async function MidmenDirectoryContent() {
             <Card key={mm.id} className="flex flex-col">
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <CardTitle className="flex items-center gap-1.5 text-lg">
-                      {mm.displayName}
-                      <BadgeCheck className="h-4 w-4 text-emerald-500" />
+                      <span className="truncate">{mm.displayName}</span>
+                      <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-500" />
                     </CardTitle>
-                    <CardDescription>
+                    <CardDescription className="truncate">
                       @{mm.user.profile?.username ?? "midman"}
                     </CardDescription>
                   </div>
                   <Badge
+                    className="shrink-0"
                     variant={
                       mm.availabilityStatus === "AVAILABLE"
                         ? "default"
@@ -89,7 +90,7 @@ async function MidmenDirectoryContent() {
                   ) : (
                     <p className="mt-0.5 text-muted-foreground">{mm.feeDescription}</p>
                   )}
-                  <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
+                  <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
                     <span>Swap = {formatPhpFromCentavos(mm.swapFeeCentavos)}</span>
                     <span>Swap+Cash = {formatPhpFromCentavos(mm.swapWithCashFeeCentavos)}</span>
                   </div>

@@ -40,7 +40,7 @@ export function MessagesSidebar({
   });
 
   return (
-    <div className="flex h-full flex-col border-r border-border bg-card">
+    <div className="flex h-full w-full min-w-0 flex-col overflow-hidden border-r border-border bg-card">
       <div className="space-y-3 border-b border-border p-3.5">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold tracking-tight">Chats</h1>

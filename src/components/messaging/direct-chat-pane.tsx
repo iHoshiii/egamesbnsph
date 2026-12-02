@@ -80,13 +80,13 @@ export function DirectChatPane({
 
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-background">
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onMobileBack}>
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2.5 sm:gap-3 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 md:hidden" onClick={onMobileBack}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <ChatAvatar id={conversation.otherId} name={conversation.otherName} avatarUrl={conversation.otherAvatarUrl} />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{conversation.otherName}</p>
             {listingTitle && (
               <p className="truncate text-xs text-muted-foreground">
@@ -97,10 +97,10 @@ export function DirectChatPane({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           {!acceptedTxId && !canRespond && (
-            <Button type="button" size="sm" variant={latestProposal?.status === "PENDING" ? "secondary" : "default"} disabled={busy || midmen.length === 0} onClick={() => { setChangeFocus(null); setDialogOpen(true); }} className="gap-1.5">
-              <Handshake className="h-4 w-4" />{latestProposal?.status === "PENDING" ? "Change Midman" : "Choose a Midman"}
+            <Button type="button" size="sm" variant={latestProposal?.status === "PENDING" ? "secondary" : "default"} disabled={busy || midmen.length === 0} onClick={() => { setChangeFocus(null); setDialogOpen(true); }} className="gap-1 px-2.5 text-xs sm:gap-1.5 sm:px-3">
+              <Handshake className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />{latestProposal?.status === "PENDING" ? "Change Midman" : "Choose Midman"}
             </Button>
           )}
           <DeleteConversationButton conversationId={conversation.id} currentUserId={currentUserId} onDeleted={onMobileBack} />
