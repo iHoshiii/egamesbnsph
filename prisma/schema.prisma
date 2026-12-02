@@ -491,7 +491,7 @@ model Transaction {
   queueEntry    TransactionQueue?
   events        TransactionEvent[]
   payments      Payment[]
-  review        Review?
+  reviews       Review[]
   dispute       Dispute?
 
   @@index([buyerId])
@@ -596,7 +596,7 @@ model PaymentVerification {
 
 model Review {
   id              String   @id @default(uuid()) @db.Uuid
-  transactionId   String   @unique @map("transaction_id") @db.Uuid
+  transactionId   String   @map("transaction_id") @db.Uuid
   reviewerId      String   @map("reviewer_id") @db.Uuid
   midmanProfileId String   @map("midman_profile_id") @db.Uuid
   rating          Int
@@ -608,6 +608,7 @@ model Review {
   reviewer      User          @relation(fields: [reviewerId], references: [id])
   midmanProfile MidmanProfile @relation(fields: [midmanProfileId], references: [id])
 
+  @@unique([transactionId, reviewerId])
   @@index([midmanProfileId, createdAt(sort: Desc)])
   @@map("reviews")
 }
@@ -666,8 +667,9 @@ model Report {
   reporterId String           @map("reporter_id") @db.Uuid
   targetType ReportTargetType @map("target_type")
   targetId   String           @map("target_id") @db.Uuid
-  reason     String
-  status     ReportStatus     @default(OPEN)
+  reason           String
+  proofStoragePath String?          @map("proof_storage_path")
+  status           ReportStatus     @default(OPEN)
   createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz
 
