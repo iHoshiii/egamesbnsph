@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, Loader2, PanelRight } from "lucide-react";
-import { formatPhpFromCentavos } from "@/lib/utils/currency";
-import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import { ChatRoom } from "@/components/messaging/chat-room";
 import { TransactionSidebar } from "./transaction-sidebar";
 import { TransactionSetupCard } from "./transaction-setup-card";
 import { TransactionAboveFooter } from "./transaction-above-footer";
+import { TransactionRoomHeader } from "./transaction-room-header";
 import { useTransactionRoom } from "./use-transaction-room";
 import { useTransactionFooter } from "./use-transaction-footer";
 import type { TransactionRoomState } from "@/services/transaction-room-view.service";
@@ -33,35 +32,16 @@ export function TransactionChatPane({
 
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-background">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onMobileBack}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <p className="truncate text-sm font-semibold">{item.roomTitle}</p>
-            </div>
-            <p className="truncate text-xs text-muted-foreground">
-              {room
-                ? `Buyer: ${room.buyerName} · Seller: ${room.sellerName} · Midman: ${room.midmanName}`
-                : `Midman: ${item.midmanName}`}{" "}
-              ({formatPhpFromCentavos(priceCentavos)})
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          size="sm"
-          variant={showDetails ? "secondary" : "outline"}
-          onClick={() => setShowDetails((prev) => !prev)}
-          className="gap-1.5 text-xs"
-        >
-          <PanelRight className="h-3.5 w-3.5" />
-          {showDetails ? "Hide Informations" : "Informations"}
-        </Button>
-      </div>
+      <TransactionRoomHeader
+        item={item}
+        room={room}
+        currentUserId={currentUserId}
+        priceCentavos={priceCentavos}
+        showDetails={showDetails}
+        onToggleDetails={() => setShowDetails((prev) => !prev)}
+        onMobileBack={onMobileBack}
+        onMutated={refreshRoom}
+      />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className={`${showDetails ? "hidden xl:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
@@ -104,7 +84,7 @@ export function TransactionChatPane({
                 sellerFeeMode={room.sellerFeeMode}
                 paymentMethods={room.paymentMethods}
                 payments={room.payments}
-                review={room.review}
+                reviews={room.reviews}
                 dispute={room.dispute}
                 onMutated={refreshRoom}
               />

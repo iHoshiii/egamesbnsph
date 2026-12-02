@@ -18,7 +18,7 @@ interface TransactionSidebarProps {
   sellerFeeMode: SellerFeeModeValue | null;
   paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string; qrCodeUrl: string | null }[];
   payments: { id: string; purpose: "ESCROW" | "SELLER_FEE"; payerName?: string; paymentMethodLabel: string | null; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
-  review: { vouchSlug: string; rating: number; comment: string } | null;
+  reviews: { id: string; reviewerId: string; reviewerName: string; vouchSlug: string; rating: number; comment: string }[];
   dispute: { id: string; status: string; reason: string; evidence: { id: string; notes: string | null; signedUrl: string | null }[] } | null;
   onMutated: () => void;
 }
@@ -53,10 +53,9 @@ export function TransactionSidebar(props: TransactionSidebarProps) {
       {props.status === "COMPLETED" && (
         <ReviewPanel
           transactionId={props.transactionId}
-          isBuyer={props.isBuyer}
-          existingVouchSlug={props.review?.vouchSlug ?? null}
-          existingRating={props.review?.rating ?? null}
-          existingComment={props.review?.comment ?? null}
+          currentUserId={props.currentUserId}
+          canReview={props.isBuyer || props.isSeller}
+          reviews={props.reviews}
           onMutated={props.onMutated}
         />
       )}

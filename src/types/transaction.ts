@@ -66,6 +66,7 @@ export interface TransactionRoomState {
   setupStage: SetupStageValue;
   buyerId: string;
   sellerId: string;
+  midmanUserId: string;
   roleVotes: Record<string, RoleVoteChoice>;
   feeVotes: Record<string, FeeVoteChoice>;
   listingTitle: string;
@@ -87,7 +88,7 @@ export interface TransactionRoomState {
   sellerApproved: boolean;
   paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string; qrCodeUrl: string | null; isActive: boolean }[];
   payments: { id: string; purpose: "ESCROW" | "SELLER_FEE"; payerName?: string; paymentMethodLabel: string | null; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
-  review: { vouchSlug: string; rating: number; comment: string } | null;
+  reviews: { id: string; reviewerId: string; reviewerName: string; vouchSlug: string; rating: number; comment: string }[];
   dispute: { id: string; status: string; reason: string; evidence: { id: string; notes: string | null; signedUrl: string | null }[] } | null;
   events: { id: string; summary: string; createdAt: string }[];
   participants: Record<string, ChatParticipant>;

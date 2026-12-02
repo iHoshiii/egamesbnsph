@@ -131,21 +131,16 @@ export async function getTransactionDetail(transactionId: string, userId: string
       },
       agreements: true,
       queueEntry: true,
-      review: true,
+      reviews: { include: { reviewer: { select: { profile: { select: { displayName: true, username: true } } } } }, orderBy: { createdAt: "asc" } },
       dispute: { include: { evidence: true } },
       events: { orderBy: { createdAt: "desc" }, take: 20 },
-      payments: {
-        orderBy: { createdAt: "desc" },
-        include: { receipts: true, verifications: true },
-      },
+      payments: { orderBy: { createdAt: "desc" }, include: { receipts: true, verifications: true } },
       conversation: {
         include: {
           members: { select: { userId: true, lastReadAt: true } },
           messages: {
             orderBy: { createdAt: "asc" },
-            include: {
-              sender: { select: { id: true, profile: { select: { displayName: true, username: true } } } },
-            },
+            include: { sender: { select: { id: true, profile: { select: { displayName: true, username: true } } } } },
           },
         },
       },
@@ -153,7 +148,6 @@ export async function getTransactionDetail(transactionId: string, userId: string
   });
 
   if (!tx) return null;
-  const isParticipant =
-    tx.buyerId === userId || tx.sellerId === userId || tx.midmanProfile.userId === userId;
+  const isParticipant = tx.buyerId === userId || tx.sellerId === userId || tx.midmanProfile.userId === userId;
   return isParticipant ? tx : null;
 }

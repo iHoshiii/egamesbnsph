@@ -61,6 +61,7 @@ export async function getTransactionRoomState(
     setupStage: tx.setupStage,
     buyerId: tx.buyerId,
     sellerId: tx.sellerId,
+    midmanUserId: tx.midmanProfile.userId,
     roleVotes: parseRoleVotes(tx.roleVotes),
     feeVotes: parseFeeVotes(tx.feeVotes),
     listingTitle: tx.listing.title,
@@ -89,9 +90,14 @@ export async function getTransactionRoomState(
       isActive: pm.isActive,
     })),
     payments,
-    review: tx.review
-      ? { vouchSlug: tx.review.vouchSlug, rating: tx.review.rating, comment: tx.review.comment }
-      : null,
+    reviews: tx.reviews.map((r) => ({
+      id: r.id,
+      reviewerId: r.reviewerId,
+      reviewerName: r.reviewer.profile?.displayName ?? r.reviewer.profile?.username ?? "User",
+      vouchSlug: r.vouchSlug,
+      rating: r.rating,
+      comment: r.comment,
+    })),
     dispute,
     events: tx.events.map((ev) => ({
       id: ev.id,
