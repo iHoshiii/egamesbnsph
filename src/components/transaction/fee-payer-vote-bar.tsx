@@ -90,7 +90,7 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
               key={o.id} size="sm" disabled={busy}
               variant={myVote === o.id ? "default" : "outline"}
               onClick={() => submitFeeVote(o.id)}
-              className="h-auto flex-col py-1.5 text-xs"
+              className="h-auto min-w-0 flex-col whitespace-normal py-1.5 text-center text-xs"
             >
               <span>{o.title}</span>
               <span className="text-[10px] opacity-80">{o.sub}</span>
@@ -98,7 +98,7 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
           ))}
         </div>
       ) : (
-        <p className="text-muted-foreground">Waiting for buyer and seller to agree on fee payer (2/2)...</p>
+        <p className="text-muted-foreground">Waiting for buyer and seller to agree on fee payer...</p>
       )}
     </div>
   );

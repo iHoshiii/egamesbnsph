@@ -67,7 +67,7 @@ export async function sendMessage(
   }
   const roomTx = member.conversation.transaction;
   if (member.conversation.type === "TRANSACTION" && roomTx?.status === "CANCELLED") {
-    throw new Error("This transaction was declined. Return to your direct chat.");
+    throw new Error("This transaction has ended. Return to your direct chat.");
   }
   if (member.conversation.type === "TRANSACTION" && roomTx?.status === "COMPLETED") {
     throw new Error("This transaction is completed. Return to your direct chat.");
@@ -113,6 +113,9 @@ export async function getUnreadCounts(userId: string): Promise<UnreadCounts> {
       JOIN public.messages m
         ON m.conversation_id = cm.conversation_id
        AND m.sender_id <> cm.user_id
+       AND m.unsent_at IS NULL
+       AND NOT (${userId}::uuid = ANY(m.deleted_for_user_ids))
+       AND (cm.hidden_at IS NULL OR m.created_at > cm.hidden_at)
        AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)
       WHERE cm.user_id = ${userId}::uuid
         AND (c.type <> 'TRANSACTION' OR t.id IS NOT NULL)

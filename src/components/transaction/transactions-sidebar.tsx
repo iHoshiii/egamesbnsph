@@ -24,9 +24,7 @@ export function TransactionsSidebar({
   onSelect,
   onPrefetch,
 }: TransactionsSidebarProps) {
-  const [filter, setFilter] = useState<"ALL" | "UNREAD" | "PENDING" | "COMPLETED" | "DECLINED">(() =>
-    items.some((t) => t.unreadCount > 0) ? "UNREAD" : "ALL",
-  );
+  const [filter, setFilter] = useState<"UNREAD" | "PENDING" | "COMPLETED" | "DECLINED" | "ALL">("UNREAD");
   const [search, setSearch] = useState("");
 
   const totalUnread = items.reduce((sum, t) => sum + t.unreadCount, 0);
@@ -51,7 +49,7 @@ export function TransactionsSidebar({
             : "No transactions yet.";
 
   return (
-    <div className="flex h-full flex-col border-r border-border bg-card">
+    <div className="flex h-full w-full min-w-0 flex-col overflow-hidden border-r border-border bg-card">
       <div className="space-y-3 border-b border-border p-3.5">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold tracking-tight">Transactions</h1>
@@ -67,14 +65,14 @@ export function TransactionsSidebar({
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search transactions..." className="h-9 rounded-full bg-muted/60 pl-8 text-xs" />
         </div>
 
-        <div className="flex items-center justify-between gap-0.5">
+        <div className="flex flex-wrap items-center gap-1">
           {(
             [
-              { id: "ALL", label: "All", badge: null },
               { id: "UNREAD", label: "Unread", badge: totalUnread > 0 ? (totalUnread >= 99 ? "99+" : String(totalUnread)) : null, alert: true },
               { id: "PENDING", label: "Pending", badge: pendingCount > 0 ? String(pendingCount) : null },
               { id: "COMPLETED", label: "Completed", badge: completedCount > 0 ? String(completedCount) : null },
               { id: "DECLINED", label: "Declined", badge: declinedCount > 0 ? String(declinedCount) : null },
+              { id: "ALL", label: "All", badge: null },
             ] as const
           ).map((tab) => (
             <button
@@ -113,7 +111,7 @@ export function TransactionsSidebar({
                   onClick={() => onSelect(tx.id)}
                   onMouseEnter={() => onPrefetch(tx)}
                   onFocus={() => onPrefetch(tx)}
-                  className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
+                  className={`flex w-full min-w-0 items-start gap-2.5 overflow-hidden rounded-xl px-2.5 py-2.5 text-left transition-colors ${
                     isSelected ? "bg-secondary ring-1 ring-cta/50" : "hover:bg-muted/60"
                   }`}
                 >
@@ -129,7 +127,7 @@ export function TransactionsSidebar({
                         {tx.transactionType === "ACCOUNT_SWAP" ? "Swap" : formatPhpFromCentavos(tx.priceCentavos)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
                       <Badge variant="outline" className="h-4 shrink-0 px-1 text-[9px]">{tx.role}</Badge>
                       <Badge variant="secondary" className="h-4 shrink-0 px-1 text-[9px]">{formatTransactionTypeLabel(tx.transactionType)}</Badge>
                       {tx.status === "CANCELLED" && (
