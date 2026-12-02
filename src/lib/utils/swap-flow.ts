@@ -110,3 +110,44 @@ export function evaluateHoldVotes(
     trader2Id: null,
   };
 }
+
+export interface TransactionPartyOption {
+  id: string;
+  name: string;
+  role: string | null;
+}
+
+export function getTransactionPartyOptions(room: {
+  transactionType: TransactionTypeValue;
+  buyerId: string;
+  buyerName: string;
+  sellerId: string;
+  sellerName: string;
+  fulfillmentNotes: string | null;
+}): TransactionPartyOption[] {
+  if (room.transactionType === "DIRECT_BUY") {
+    return [
+      { id: room.buyerId, name: room.buyerName, role: "Buyer" },
+      { id: room.sellerId, name: room.sellerName, role: "Seller" },
+    ];
+  }
+  const state = parseSwapFlowState(
+    room.fulfillmentNotes,
+    room.transactionType,
+    room.buyerId,
+    room.sellerId,
+  );
+  const roleFor = (userId: string): string | null => {
+    if (state.trader1Id === userId) {
+      return room.transactionType === "SWAP_WITH_CASH" ? "Trader 1 (Cash Receiver)" : "Trader 1";
+    }
+    if (state.trader2Id === userId) {
+      return room.transactionType === "SWAP_WITH_CASH" ? "Trader 2 (Cash Adder)" : "Trader 2";
+    }
+    return null;
+  };
+  return [
+    { id: room.buyerId, name: room.buyerName, role: roleFor(room.buyerId) },
+    { id: room.sellerId, name: room.sellerName, role: roleFor(room.sellerId) },
+  ];
+}

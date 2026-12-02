@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
@@ -7,6 +8,8 @@ import {
   deleteCancelledTransaction,
   voteTransactionFeePayer,
 } from "@/services/transaction-setup.service";
+import { midmanStopTransaction } from "@/services/transaction-terminate.service";
+import { stopTransactionSchema } from "@/lib/validations/transaction";
 
 const feeVoteSchema = z.object({
   transactionId: z.string().uuid(),
@@ -48,5 +51,30 @@ export async function deleteCancelledTransactionAction(transactionId: string) {
     return await deleteCancelledTransaction(transactionId, user.id);
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to delete transaction." };
+  }
+}
+
+export async function stopTransactionAction(payload: unknown) {
+  const user = await getCurrentSessionUser();
+  if (!user) return { error: "Sign in required." };
+  const parsed = stopTransactionSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid request." };
+  }
+  try {
+    const res = await midmanStopTransaction(
+      parsed.data.transactionId,
+      user.id,
+      parsed.data.outcome,
+      parsed.data.suspectedUserId,
+      parsed.data.note,
+    );
+    revalidatePath("/marketplace");
+    if (parsed.data.outcome === "SCAM" && parsed.data.suspectedUserId) {
+      revalidatePath("/admin");
+    }
+    return res;
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to stop transaction." };
   }
 }

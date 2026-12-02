@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createInitialSwapFlow,
   evaluateHoldVotes,
+  getTransactionPartyOptions,
   parseSwapFlowState,
   serializeSwapFlowState,
 } from "./swap-flow";
@@ -46,5 +47,51 @@ describe("swap-flow state helpers", () => {
     expect(agreed.conflict).toBe(false);
     expect(agreed.trader1Id).toBe("u2");
     expect(agreed.trader2Id).toBe("u1");
+  });
+
+  it("omits roles when swap roles are not yet known and shows roles once known", () => {
+    const unknownSwap = getTransactionPartyOptions({
+      transactionType: "ACCOUNT_SWAP",
+      buyerId: "u1",
+      buyerName: "Alice",
+      sellerId: "u2",
+      sellerName: "Bob",
+      fulfillmentNotes: null,
+    });
+    expect(unknownSwap).toEqual([
+      { id: "u1", name: "Alice", role: null },
+      { id: "u2", name: "Bob", role: null },
+    ]);
+
+    const knownSwap = getTransactionPartyOptions({
+      transactionType: "ACCOUNT_SWAP",
+      buyerId: "u1",
+      buyerName: "Alice",
+      sellerId: "u2",
+      sellerName: "Bob",
+      fulfillmentNotes: serializeSwapFlowState({
+        ...createInitialSwapFlow("ACCOUNT_SWAP", "u1", "u2"),
+        step: "MIDMAN_EMAIL",
+        trader1Id: "u2",
+        trader2Id: "u1",
+      }),
+    });
+    expect(knownSwap).toEqual([
+      { id: "u1", name: "Alice", role: "Trader 2" },
+      { id: "u2", name: "Bob", role: "Trader 1" },
+    ]);
+
+    const directBuy = getTransactionPartyOptions({
+      transactionType: "DIRECT_BUY",
+      buyerId: "u1",
+      buyerName: "Alice",
+      sellerId: "u2",
+      sellerName: "Bob",
+      fulfillmentNotes: null,
+    });
+    expect(directBuy).toEqual([
+      { id: "u1", name: "Alice", role: "Buyer" },
+      { id: "u2", name: "Bob", role: "Seller" },
+    ]);
   });
 });
