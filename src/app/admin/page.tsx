@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { ExternalLink, ShieldAlert } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getAdminDashboardData, isAdminUser } from "@/services/admin.service";
+import { getReportTargetLabels } from "@/services/report.service";
 import { getSignedDisputeEvidenceUrl } from "@/services/dispute.service";
 import { moderateListingAction, updateReportStatusAction } from "@/app/actions/admin";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,15 @@ async function AdminContent() {
   if (!(await isAdminUser(user.id))) redirect("/dashboard");
 
   const { disputes, reports, auditLogs } = await getAdminDashboardData();
+  const [targetLabels, reportProofUrls] = await Promise.all([
+    getReportTargetLabels(reports),
+    Promise.all(
+      reports.map(async (r) => [
+        r.id,
+        r.proofStoragePath ? await getSignedDisputeEvidenceUrl(r.proofStoragePath) : null,
+      ] as const),
+    ).then((entries) => Object.fromEntries(entries)),
+  ]);
 
   const disputesWithUrls = await Promise.all(
     disputes.map(async (d) => ({
@@ -59,27 +69,54 @@ async function AdminContent() {
           <p className="text-sm text-muted-foreground">No open reports.</p>
         ) : (
           <div className="space-y-2">
-            {reports.map((r) => (
-              <Card key={r.id}>
-                <CardContent className="flex flex-wrap items-center justify-between gap-4 py-3 text-xs">
-                  <div>
-                    <Badge variant="outline" className="mr-2">{r.targetType}</Badge>
-                    <span className="font-medium">{r.reason}</span>
-                    <span className="ml-2 text-muted-foreground">by {r.reporter.profile?.displayName ?? "User"}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    {r.targetType === "LISTING" && (
-                      <form action={async () => { "use server"; await moderateListingAction(r.targetId, "REMOVED"); await updateReportStatusAction(r.id, "REVIEWED"); }}>
-                        <Button size="sm" variant="destructive" type="submit">Remove Listing</Button>
+            {reports.map((r) => {
+              const targetLabel = targetLabels[`${r.targetType}:${r.targetId}`];
+              const proofUrl = reportProofUrls[r.id];
+              return (
+                <Card key={r.id}>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-4 py-3 text-xs">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline">{r.targetType}</Badge>
+                        {targetLabel && (
+                          <span className="font-semibold text-foreground">{targetLabel}</span>
+                        )}
+                        <span className="text-muted-foreground">
+                          reported by {r.reporter.profile?.displayName ?? "User"}
+                        </span>
+                      </div>
+                      <p className="break-words text-foreground">
+                        {r.reason || <span className="text-muted-foreground">No reason provided.</span>}
+                      </p>
+                      {proofUrl && (
+                        <a
+                          href={proofUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          View Proof <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      {r.targetType === "LISTING" ? (
+                        <form action={async () => { "use server"; await moderateListingAction(r.targetId, "REMOVED"); await updateReportStatusAction(r.id, "REVIEWED"); }}>
+                          <Button size="sm" variant="destructive" type="submit">Remove Listing</Button>
+                        </form>
+                      ) : (
+                        <form action={async () => { "use server"; await updateReportStatusAction(r.id, "REVIEWED"); }}>
+                          <Button size="sm" variant="secondary" type="submit">Mark Reviewed</Button>
+                        </form>
+                      )}
+                      <form action={async () => { "use server"; await updateReportStatusAction(r.id, "DISMISSED"); }}>
+                        <Button size="sm" variant="outline" type="submit">Dismiss</Button>
                       </form>
-                    )}
-                    <form action={async () => { "use server"; await updateReportStatusAction(r.id, "DISMISSED"); }}>
-                      <Button size="sm" variant="outline" type="submit">Dismiss</Button>
-                    </form>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </section>
@@ -92,7 +129,7 @@ async function AdminContent() {
               <p className="text-muted-foreground">No audit events recorded yet.</p>
             ) : (
               auditLogs.map((log) => (
-                <div key={log.id} className="flex justify-between gap-2 border-b pb-1.5 last:border-0">
+                <div key={log.id} className="flex flex-wrap justify-between gap-2 border-b pb-1.5 last:border-0">
                   <span><strong>{log.action}</strong> ({log.targetType}) by {log.actor.profile?.displayName ?? "Admin"}</span>
                   <span className="text-muted-foreground">{log.createdAt.toLocaleString()}</span>
                 </div>

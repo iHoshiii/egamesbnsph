@@ -1,14 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, Gamepad2, ShieldCheck, Star, Wallet } from "lucide-react";
+import { ArrowLeft, Gamepad2, ShieldCheck, Star } from "lucide-react";
+import { getCurrentSessionUser } from "@/services/auth.service";
 import { getMidmanById } from "@/services/midman.service";
 import { getGameConfig } from "@/lib/constants/games";
-import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { ChatAvatar } from "@/components/messaging/chat-avatar";
+import { MidmanPaymentSocialsCard } from "@/components/midman/midman-payment-socials-card";
 import { MidmanVouchesCard } from "@/components/midman/midman-vouches-card";
-import { SocialBrandIcon } from "@/components/midman/social-brand-icon";
+import { ReportMidmanDialog } from "@/components/midman/report-midman-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -18,7 +19,10 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
 
-  const mm = await getMidmanById(id);
+  const [mm, currentUser] = await Promise.all([
+    getMidmanById(id),
+    getCurrentSessionUser(),
+  ]);
   if (!mm) notFound();
 
   return (
@@ -40,9 +44,18 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
                 <p className="text-sm text-muted-foreground">@{mm.user.profile?.username ?? "midman"}</p>
               </div>
             </div>
-            <Badge variant={mm.availabilityStatus === "AVAILABLE" ? "default" : "secondary"}>
-              {mm.availabilityStatus}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={mm.availabilityStatus === "AVAILABLE" ? "default" : "secondary"}>
+                {mm.availabilityStatus}
+              </Badge>
+              {currentUser && currentUser.id !== mm.userId && (
+                <ReportMidmanDialog
+                  currentUserId={currentUser.id}
+                  midmanUserId={mm.userId}
+                  midmanName={mm.displayName}
+                />
+              )}
+            </div>
           </div>
 
           {mm.bio && <p className="text-sm text-muted-foreground">{mm.bio}</p>}
@@ -92,46 +105,7 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-1.5 text-base">
-              <Wallet className="h-4 w-4" />Payment Methods &amp; Socials
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-1.5">
-              {mm.paymentMethods.length > 0 ? (
-                summarizePaymentChannels(mm.paymentMethods).map((channel) => (
-                  <Badge key={channel} variant="outline" className="justify-center py-1 font-normal">
-                    {channel}
-                  </Badge>
-                ))
-              ) : (
-                <span className="col-span-2 text-muted-foreground">No payment methods listed yet.</span>
-              )}
-            </div>
-            {mm.socials.length > 0 && (
-              <div className="space-y-1.5 border-t pt-3">
-                <p className="font-medium text-foreground">Social Links</p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {mm.socials.map((s) => (
-                    <a
-                      key={s.id}
-                      href={s.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:border-cta"
-                    >
-                      <SocialBrandIcon platform={s.platform} size="sm" />
-                      <span className="truncate">{s.handle || s.platform}</span>
-                      <ExternalLink className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <MidmanPaymentSocialsCard paymentMethods={mm.paymentMethods} socials={mm.socials} />
       </div>
 
       <div id="vouches">
