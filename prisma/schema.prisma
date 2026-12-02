@@ -171,6 +171,8 @@ model User {
   disputeEvidence    DisputeEvidence[]
   disputeResolutions DisputeResolution[]
   reports            Report[]
+  surrenders         TransactionSurrender[]
+  bookmarks          ListingBookmark[]
   notifications      Notification[]
   auditLogs          AuditLog[]
 
@@ -315,6 +317,7 @@ model Listing {
   seller       User                  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   category     ListingCategory       @relation(fields: [categoryId], references: [id])
   media        ListingMedia[]
+  bookmarks    ListingBookmark[]
   chats        Conversation[]
   proposals    TransactionProposal[]
   transactions Transaction[]
@@ -342,6 +345,20 @@ model ListingMedia {
 
   @@index([listingId, sortOrder])
   @@map("listing_media")
+}
+
+model ListingBookmark {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("listing_bookmarks")
 }
 
 model Conversation {
@@ -470,6 +487,9 @@ model Transaction {
   setupStage          TransactionSetupStage @default(WAITING_MIDMAN) @map("setup_stage")
   roleVotes           Json                  @default("{}") @map("role_votes")
   feeVotes            Json                  @default("{}") @map("fee_votes")
+  surrenderStage      String                @default("PENDING_VOTE") @map("surrender_stage")
+  surrenderVotes      Json                  @default("{}") @map("surrender_votes")
+  surrenderRequiredUserIds String[]         @default([]) @map("surrender_required_user_ids") @db.Uuid
   agreedAmountCentavos Int?                 @map("agreed_amount_centavos")
   midmanFeeCentavos   Int?              @map("midman_fee_centavos")
   feePayer            FeePayer          @default(BUYER) @map("fee_payer")
@@ -493,6 +513,8 @@ model Transaction {
   payments      Payment[]
   reviews       Review[]
   dispute       Dispute?
+  reports       Report[]
+  surrenders    TransactionSurrender[]
 
   @@index([buyerId])
   @@index([sellerId])
@@ -571,11 +593,13 @@ model PaymentReceipt {
   storagePath   String   @map("storage_path")
   mimeType      String   @map("mime_type")
   fileSizeBytes Int      @map("file_size_bytes")
+  receiptSha256 String?  @map("receipt_sha256")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 
   @@index([paymentId])
+  @@index([receiptSha256])
   @@map("payment_receipts")
 }
 
@@ -663,20 +687,80 @@ model DisputeResolution {
 }
 
 model Report {
-  id         String           @id @default(uuid()) @db.Uuid
-  reporterId String           @map("reporter_id") @db.Uuid
-  targetType ReportTargetType @map("target_type")
-  targetId   String           @map("target_id") @db.Uuid
+  id               String           @id @default(uuid()) @db.Uuid
+  reporterId       String           @map("reporter_id") @db.Uuid
+  targetType       ReportTargetType @map("target_type")
+  targetId         String           @map("target_id") @db.Uuid
+  transactionId    String?          @map("transaction_id") @db.Uuid
   reason           String
   proofStoragePath String?          @map("proof_storage_path")
   status           ReportStatus     @default(OPEN)
-  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
 
-  reporter User @relation(fields: [reporterId], references: [id])
+  reporter    User         @relation(fields: [reporterId], references: [id])
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt(sort: Desc)])
+  @@index([transactionId])
   @@map("reports")
+}
+
+model TransactionSurrender {
+  id                 String    @id @default(uuid()) @db.Uuid
+  transactionId      String    @map("transaction_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  fullName           String    @map("full_name")
+  idFrontPath        String    @map("id_front_path")
+  idBackPath         String    @map("id_back_path")
+  selfieWithIdPath   String    @map("selfie_with_id_path")
+  locationLat        Float     @map("location_lat")
+  locationLng        Float     @map("location_lng")
+  locationAccuracyM  Float?    @map("location_accuracy_m")
+  locationCapturedAt DateTime  @map("location_captured_at") @db.Timestamptz
+  locationTimezone   String?   @map("location_timezone")
+  locationIpWarning  String?   @map("location_ip_warning")
+  relative1FbUrl     String    @map("relative1_fb_url")
+  relative1ConvoPath String    @map("relative1_convo_path")
+  relative2FbUrl     String    @map("relative2_fb_url")
+  relative2ConvoPath String    @map("relative2_convo_path")
+  pledgeVideoPath    String    @map("pledge_video_path")
+  status             String    @default("SUBMITTED")
+  reviewNotes        String?   @map("review_notes")
+  reviewedById       String?   @map("reviewed_by_id") @db.Uuid
+  reviewedAt         DateTime? @map("reviewed_at") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([transactionId, userId])
+  @@index([transactionId])
+  @@map("transaction_surrenders")
+}
+
+model ScamBlacklistEntry {
+  id              String   @id @default(uuid()) @db.Uuid
+  valueType       String   @map("value_type")
+  valueNormalized String   @map("value_normalized")
+  displayValue    String   @map("display_value")
+  reason          String
+  addedById       String   @map("added_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([valueType, valueNormalized])
+  @@index([valueNormalized])
+  @@map("scam_blacklist")
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int      @default(1)
+  resetAt DateTime @map("reset_at") @db.Timestamptz
+
+  @@index([resetAt])
+  @@map("rate_limits")
 }
 
 model Notification {
