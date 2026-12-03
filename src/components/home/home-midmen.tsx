@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, BadgeCheck } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export async function HomeMidmen() {
+  await connection();
   const midmen = await getVerifiedMidmen();
   const featured = midmen.slice(0, 3);
 

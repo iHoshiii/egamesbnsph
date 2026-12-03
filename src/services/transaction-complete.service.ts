@@ -20,6 +20,9 @@ export async function markTransactionDone(transactionId: string, userId: string)
   if (!record || record.status !== "PAYMENT_VERIFIED") {
     throw new Error("Transaction can only be marked done after payment verification.");
   }
+  if (record.transactionType !== "DIRECT_BUY") {
+    throw new Error("Swap transactions must use the swap confirmation flow.");
+  }
   if (isSurrenderBlockingProgress(record.surrenderStage)) {
     throw new Error("Complete the info surrender step before marking the transaction done.");
   }

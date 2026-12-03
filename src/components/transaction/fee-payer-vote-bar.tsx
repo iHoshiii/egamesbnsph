@@ -36,6 +36,7 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
   const ev = evaluateFeeVotes(room.feeVotes, parties);
   const myVote = room.feeVotes[currentUserId] ?? null;
   const buyerTotal = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "BUYER" }).buyerTotalCentavos;
+  const canDeductFull = itemPrice >= fee;
   const deductPayout = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "SELLER", sellerFeeMode: "DEDUCT_FROM_PAYMENT" }).sellerPayoutCentavos;
   const splitBd = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "SPLIT" });
   const splitHalf = formatPhpFromCentavos(Math.ceil(fee / 2));
@@ -54,15 +55,24 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
           title: isSwapCash ? "Cash Adder Pays" : "Buyer Pays MM Fee",
           sub: `Adds fee: sends ${formatPhpFromCentavos(buyerTotal)}`,
         },
-        {
-          id: "SELLER_DEDUCT",
-          title: isSwapCash ? "Cash Receiver Pays" : "Seller Pays MM Fee",
-          sub: `Deducted: receives ${formatPhpFromCentavos(deductPayout)}`,
-        },
+        canDeductFull
+          ? {
+              id: "SELLER_DEDUCT",
+              title: isSwapCash ? "Cash Receiver Pays" : "Seller Pays MM Fee",
+              sub: `Deducted: receives ${formatPhpFromCentavos(deductPayout)}`,
+            }
+          : {
+              id: "SELLER_PAY_DIRECT",
+              title: isSwapCash ? "Cash Receiver Pays" : "Seller Pays MM Fee",
+              sub: `Pays ${formatPhpFromCentavos(fee)} directly`,
+            },
         {
           id: "SPLIT",
           title: "50/50 Split",
-          sub: `${isSwapCash ? "Adder" : "Buyer"} sends ${formatPhpFromCentavos(splitBd.buyerTotalCentavos)} · ${isSwapCash ? "Receiver" : "Seller"} gets ${formatPhpFromCentavos(splitBd.sellerPayoutCentavos)}`,
+          sub:
+            splitBd.sellerFeeDueCentavos > 0
+              ? `${isSwapCash ? "Adder" : "Buyer"} sends ${formatPhpFromCentavos(splitBd.buyerTotalCentavos)} · ${isSwapCash ? "Receiver" : "Seller"} pays ${formatPhpFromCentavos(splitBd.sellerFeeDueCentavos)}`
+              : `${isSwapCash ? "Adder" : "Buyer"} sends ${formatPhpFromCentavos(splitBd.buyerTotalCentavos)} · ${isSwapCash ? "Receiver" : "Seller"} gets ${formatPhpFromCentavos(splitBd.sellerPayoutCentavos)}`,
         },
       ];
 

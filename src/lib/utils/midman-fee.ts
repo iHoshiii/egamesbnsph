@@ -74,12 +74,13 @@ export function calculatePaymentBreakdown(params: {
   if (params.feePayer === "SPLIT") {
     const buyerShare = Math.ceil(fee / 2);
     const sellerShare = fee - buyerShare;
+    const canDeductSellerShare = item > 0 && item >= sellerShare;
     return {
       itemPriceCentavos: item,
       midmanFeeCentavos: fee,
       buyerTotalCentavos: item + buyerShare,
-      sellerFeeDueCentavos: item > 0 ? 0 : sellerShare,
-      sellerPayoutCentavos: item > 0 ? Math.max(0, item - sellerShare) : 0,
+      sellerFeeDueCentavos: canDeductSellerShare ? 0 : sellerShare,
+      sellerPayoutCentavos: canDeductSellerShare ? item - sellerShare : item,
     };
   }
 
@@ -93,7 +94,7 @@ export function calculatePaymentBreakdown(params: {
     };
   }
 
-  if (params.sellerFeeMode === "PAY_DIRECT") {
+  if (params.sellerFeeMode === "PAY_DIRECT" || item < fee) {
     return {
       itemPriceCentavos: item,
       midmanFeeCentavos: fee,

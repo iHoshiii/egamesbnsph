@@ -11,6 +11,7 @@ import {
 } from "@/services/listing.service";
 import { createListingSchema, updateListingSchema } from "@/lib/validations/listing";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 import type { ListingStatus } from "@/generated/prisma/enums";
 
 export async function createListingAction(payload: unknown) {
@@ -46,7 +47,7 @@ export async function createListingAction(payload: unknown) {
     revalidatePath("/");
     return { listingId: listing.id };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to create listing." };
+    return { error: toUserErrorMessage(err, "Could not post your listing. Please try again.") };
   }
 }
 
@@ -77,7 +78,7 @@ export async function updateListingAction(listingId: string, payload: unknown) {
     revalidatePath(`/listings/${listingId}`);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to update listing." };
+    return { error: toUserErrorMessage(err, "Could not update your listing. Please try again.") };
   }
 }
 

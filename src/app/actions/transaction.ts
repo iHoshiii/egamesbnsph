@@ -3,63 +3,27 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
-  approveTransactionTerms,
-  confirmReceiptAndComplete,
-  markFulfillmentSubmitted,
   markTransactionDone,
   midmanRespondAssignment,
-  setTransactionTerms,
 } from "@/services/transaction-workflow.service";
 import { submitPayment, verifyPayment } from "@/services/payment.service";
 import {
-  fulfillSchema,
-  setTermsSchema,
   submitPaymentSchema,
   verifyPaymentSchema,
 } from "@/lib/validations/transaction";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { validateUploadFile } from "@/lib/validations/upload";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
-export async function respondAssignmentAction(transactionId: string, accept: boolean) {
+export async function respondAssignmentAction(transactionId: string, accept: boolean, reason?: string) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
   try {
-    await midmanRespondAssignment(transactionId, user.id, accept);
+    await midmanRespondAssignment(transactionId, user.id, accept, reason);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Action failed." };
-  }
-}
-
-export async function setTermsAction(payload: unknown) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  const parsed = setTermsSchema.safeParse(payload);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid terms." };
-
-  try {
-    await setTransactionTerms(
-      parsed.data.transactionId,
-      user.id,
-      pesosToCentavos(parsed.data.agreedAmountPesos),
-      pesosToCentavos(parsed.data.midmanFeePesos),
-      parsed.data.termsNotes,
-    );
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to set terms." };
-  }
-}
-
-export async function approveTermsAction(transactionId: string) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  try {
-    await approveTransactionTerms(transactionId, user.id);
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to approve terms." };
+    return { error: toUserErrorMessage(err, "Could not update the assignment. Please try again.") };
   }
 }
 
@@ -97,7 +61,7 @@ export async function submitPaymentAction(payload: unknown) {
     );
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit payment." };
+    return { error: toUserErrorMessage(err, "Could not submit your payment. Please try again.") };
   }
 }
 
@@ -111,33 +75,7 @@ export async function verifyPaymentAction(payload: unknown) {
     await verifyPayment(parsed.data.paymentId, user.id, parsed.data.decision, parsed.data.notes);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to verify payment." };
-  }
-}
-
-export async function submitFulfillmentAction(payload: unknown) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  const parsed = fulfillSchema.safeParse(payload);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
-
-  try {
-    await markFulfillmentSubmitted(parsed.data.transactionId, user.id, parsed.data.fulfillmentNotes);
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit fulfillment." };
-  }
-}
-
-export async function confirmReceiptAction(transactionId: string) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  try {
-    await confirmReceiptAndComplete(transactionId, user.id);
-    revalidatePath("/marketplace");
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to complete." };
+    return { error: toUserErrorMessage(err, "Could not verify the payment. Please try again.") };
   }
 }
 
@@ -149,6 +87,6 @@ export async function markTransactionDoneAction(transactionId: string) {
     if (result.completed) revalidatePath("/marketplace");
     return { ok: true, completed: result.completed };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to mark transaction done." };
+    return { error: toUserErrorMessage(err, "Could not mark the transaction done. Please try again.") };
   }
 }

@@ -14,6 +14,7 @@ import {
   updateMidmanPaymentMethodsSchema,
   updateMidmanSocialsSchema,
 } from "@/lib/validations/midman";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 export async function updateMidmanPricingAction(payload: unknown) {
   const user = await getCurrentSessionUser();
@@ -34,7 +35,7 @@ export async function updateMidmanPricingAction(payload: unknown) {
     revalidatePath("/midmen");
     return { ok: true, feeDescription: result.feeDescription };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to save pricing." };
+    return { error: toUserErrorMessage(err, "Could not save pricing. Please try again.") };
   }
 }
 
@@ -52,7 +53,7 @@ export async function updateMidmanPaymentMethodsAction(payload: unknown) {
     revalidatePath("/dashboard");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to save payment methods." };
+    return { error: toUserErrorMessage(err, "Could not save payment methods. Please try again.") };
   }
 }
 
@@ -71,7 +72,7 @@ export async function updateMidmanGamesAction(payload: unknown) {
     revalidatePath("/midmen");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to save games." };
+    return { error: toUserErrorMessage(err, "Could not save supported games. Please try again.") };
   }
 }
 
@@ -90,6 +91,6 @@ export async function updateMidmanSocialsAction(payload: unknown) {
     revalidatePath("/midmen");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to save social links." };
+    return { error: toUserErrorMessage(err, "Could not save social links. Please try again.") };
   }
 }

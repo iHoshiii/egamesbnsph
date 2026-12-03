@@ -94,6 +94,7 @@ export async function getTransactionRoomState(
     termsNotes: tx.termsNotes,
     buyerApproved: tx.agreements.some((a) => a.userId === tx.buyerId),
     sellerApproved: tx.agreements.some((a) => a.userId === tx.sellerId),
+    updatedAt: tx.updatedAt.toISOString(),
     paymentMethods: tx.midmanProfile.paymentMethods.map((pm) => ({
       id: pm.id,
       methodName: pm.methodName,

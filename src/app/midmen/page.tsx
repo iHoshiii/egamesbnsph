@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { BadgeCheck, Gamepad2, Star, ExternalLink, Wallet } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { getGameConfig } from "@/lib/constants/games";
@@ -8,15 +9,10 @@ import { formatFeeTierLine } from "@/lib/utils/midman-fee";
 import { Badge } from "@/components/ui/badge";
 import { MidmanViewProfileButton } from "@/components/midman/midman-view-profile-button";
 import { SocialBrandIcon } from "@/components/midman/social-brand-icon";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function MidmenDirectoryContent() {
+  await connection();
   const midmen = await getVerifiedMidmen();
 
   return (

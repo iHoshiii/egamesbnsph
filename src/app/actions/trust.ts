@@ -13,6 +13,7 @@ import {
 } from "@/lib/validations/trust";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { validateUploadFile } from "@/lib/validations/upload";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 export async function createReviewAction(payload: unknown) {
   const user = await getCurrentSessionUser();
@@ -34,7 +35,7 @@ export async function createReviewAction(payload: unknown) {
     revalidatePath(`/midmen/${review.midmanProfileId}`);
     return { vouchSlug: review.vouchSlug };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit review." };
+    return { error: toUserErrorMessage(err, "Could not submit your review. Please try again.") };
   }
 }
 
@@ -52,7 +53,7 @@ export async function openDisputeAction(payload: unknown) {
     revalidatePath("/admin");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to open dispute." };
+    return { error: toUserErrorMessage(err, "Could not open a dispute. Please try again.") };
   }
 }
 
@@ -82,7 +83,7 @@ export async function addEvidenceAction(payload: unknown, transactionId: string)
     revalidatePath("/admin");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to upload evidence." };
+    return { error: toUserErrorMessage(err, "Could not upload evidence. Please try again.") };
   }
 }
 
@@ -107,6 +108,6 @@ export async function createReportAction(payload: unknown) {
     revalidatePath("/admin");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit report." };
+    return { error: toUserErrorMessage(err, "Could not submit your report. Please try again.") };
   }
 }

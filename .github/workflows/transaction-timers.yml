@@ -1,0 +1,18 @@
+name: Transaction Timers
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-timers:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger hourly transaction timer checks
+        run: |
+          if [ -z "${{ secrets.SITE_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "Set SITE_URL and CRON_SECRET repo secrets after deployment."
+            exit 0
+          fi
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.SITE_URL }}/api/cron/transaction-timers"

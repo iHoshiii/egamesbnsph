@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { createInitialSwapFlow, serializeSwapFlowState } from "@/lib/utils/swap-flow";
+import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 
 export async function verifyPayment(
@@ -14,6 +15,7 @@ export async function verifyPayment(
     include: {
       transaction: {
         include: {
+          listing: { select: { priceCentavos: true } },
           midmanProfile: { select: { userId: true, displayName: true } },
           buyer: { select: { profile: { select: { displayName: true, username: true } } } },
           seller: { select: { profile: { select: { displayName: true, username: true } } } },
@@ -31,10 +33,15 @@ export async function verifyPayment(
   }
 
   const tx = payment.transaction;
-  const needsEscrow = !(tx.transactionType === "ACCOUNT_SWAP" && tx.feePayer === "SELLER" && tx.sellerFeeMode === "PAY_DIRECT");
-  const needsSellerFee =
-    (tx.transactionType === "ACCOUNT_SWAP" && tx.feePayer === "SPLIT") ||
-    (tx.feePayer === "SELLER" && tx.sellerFeeMode === "PAY_DIRECT");
+  const bd = calculatePaymentBreakdown({
+    itemPriceCentavos:
+      tx.transactionType === "ACCOUNT_SWAP" ? 0 : (tx.agreedAmountCentavos ?? tx.listing.priceCentavos),
+    midmanFeeCentavos: tx.midmanFeeCentavos ?? 0,
+    feePayer: tx.feePayer,
+    sellerFeeMode: tx.sellerFeeMode,
+  });
+  const needsEscrow = bd.buyerTotalCentavos > 0;
+  const needsSellerFee = bd.sellerFeeDueCentavos > 0;
   const updatedPayments = tx.payments.map((p) =>
     p.id === paymentId ? { ...p, status: decision } : p,
   );

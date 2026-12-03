@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
 import { getActiveListings } from "@/services/listing.service";
 import { ListingCard } from "@/components/marketplace/listing-card";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export async function HomeListings() {
+  await connection();
   const recent = await getActiveListings({ limit: 3 });
 
   return (

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { stopTransactionAction } from "@/app/actions/transaction-setup";
+import { uploadChatPhoto } from "@/lib/utils/chat-image";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -13,12 +14,16 @@ import type { TransactionPartyOption } from "@/lib/utils/swap-flow";
 
 interface StopTransactionDialogProps {
   transactionId: string;
+  currentUserId: string;
+  requiresProof: boolean;
   parties: TransactionPartyOption[];
   onMutated: () => void;
 }
 
 export function StopTransactionDialog({
   transactionId,
+  currentUserId,
+  requiresProof,
   parties,
   onMutated,
 }: StopTransactionDialogProps) {
@@ -27,6 +32,7 @@ export function StopTransactionDialog({
   const [outcome, setOutcome] = useState<StopOutcome>("SCAM");
   const [suspectedUserId, setSuspectedUserId] = useState("");
   const [note, setNote] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
   const suspectedName = parties.find((p) => p.id === suspectedUserId)?.name ?? null;
@@ -38,30 +44,46 @@ export function StopTransactionDialog({
       setOutcome("SCAM");
       setSuspectedUserId("");
       setNote("");
+      setProofFile(null);
     }
   }
 
   async function handleConfirm() {
     if (busy) return;
-    setBusy(true);
-    const res = await stopTransactionAction({
-      transactionId,
-      outcome,
-      suspectedUserId: outcome === "SCAM" && suspectedUserId ? suspectedUserId : undefined,
-      note: note.trim(),
-    });
-    setBusy(false);
-    if ("error" in res && typeof res.error === "string") {
-      toast.error(res.error);
+    if (note.trim().length < 10) {
+      toast.error("Please enter a clear reason (at least 10 characters).");
       return;
     }
-    toast.success(
-      outcome === "SCAM"
-        ? "Transaction marked as Scam and stopped for all parties."
-        : "Transaction cancelled and stopped for all parties.",
-    );
-    handleOpenChange(false);
-    onMutated();
+    if (requiresProof && !proofFile) {
+      toast.error("Please attach refund or evidence proof before stopping.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const proofUrl = proofFile ? await uploadChatPhoto(currentUserId, proofFile) : undefined;
+      const res = await stopTransactionAction({
+        transactionId,
+        outcome,
+        suspectedUserId: outcome === "SCAM" && suspectedUserId ? suspectedUserId : undefined,
+        note: note.trim(),
+        proofUrl,
+      });
+      if ("error" in res && typeof res.error === "string") {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(
+        outcome === "SCAM"
+          ? "Transaction marked as Scam and stopped for all parties."
+          : "Transaction cancelled and stopped for all parties.",
+      );
+      handleOpenChange(false);
+      onMutated();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to stop transaction.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -82,13 +104,12 @@ export function StopTransactionDialog({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-1.5 text-destructive">
-              {step === 1 ? <ShieldAlert className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
+            <DialogTitle className="text-destructive">
               {step === 1 ? "Stop Transaction" : `Confirm Mark as ${outcome === "SCAM" ? "Scam" : "Cancelled"}`}
             </DialogTitle>
             <DialogDescription>
               {step === 1
-                ? "Choose how to end this transaction. A second confirmation is required before stopping the room."
+                ? "Provide a clear reason before stopping this room."
                 : "Please double-check before continuing. This action cannot be undone."}
             </DialogDescription>
           </DialogHeader>
@@ -99,9 +120,12 @@ export function StopTransactionDialog({
               parties={parties}
               suspectedUserId={suspectedUserId}
               note={note}
+              proofFile={proofFile}
+              requiresProof={requiresProof}
               onOutcomeChange={setOutcome}
               onSuspectedChange={setSuspectedUserId}
               onNoteChange={setNote}
+              onProofChange={setProofFile}
               onCancel={() => handleOpenChange(false)}
               onNext={() => setStep(2)}
             />

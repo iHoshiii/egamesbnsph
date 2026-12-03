@@ -78,30 +78,32 @@ export function ProposalReviewDialog({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3">
-            <div className="flex items-center gap-6">
-              <div>
-                <p className="text-[11px] text-muted-foreground">Type</p>
-                <p className="text-sm font-semibold">{formatTransactionTypeLabel(proposal.transactionType)}</p>
+          <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-2.5 py-2.5 sm:px-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
+              <div className="min-w-0">
+                <p className="text-[10px] leading-tight text-muted-foreground">Type</p>
+                <p className="truncate text-[11px] font-semibold leading-tight sm:text-xs">
+                  {formatTransactionTypeLabel(proposal.transactionType)}
+                </p>
               </div>
               {proposal.transactionType !== "ACCOUNT_SWAP" && (
-                <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {proposal.transactionType === "SWAP_WITH_CASH" ? "Add Cash" : "Agreed Price"}
+                <div className="shrink-0">
+                  <p className="whitespace-nowrap text-[10px] leading-tight text-muted-foreground">
+                    {proposal.transactionType === "SWAP_WITH_CASH" ? "Add Cash" : "Price"}
                   </p>
-                  <p className="text-sm font-semibold">
+                  <p className="whitespace-nowrap text-[11px] font-semibold leading-tight sm:text-xs">
                     {proposal.agreedPriceCentavos !== null ? formatPhpFromCentavos(proposal.agreedPriceCentavos) : "TBD"}
                   </p>
                 </div>
               )}
-              <div>
-                <p className="text-[11px] text-muted-foreground">Midman Fee</p>
-                <p className="text-sm font-semibold text-cta">
+              <div className="shrink-0">
+                <p className="whitespace-nowrap text-[10px] leading-tight text-muted-foreground">MM Fee</p>
+                <p className="whitespace-nowrap text-[11px] font-semibold leading-tight text-cta sm:text-xs">
                   {proposal.midmanFeeCentavos !== null ? formatPhpFromCentavos(proposal.midmanFeeCentavos) : "TBD"}
                 </p>
               </div>
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => handleChange(proposal.transactionType === "ACCOUNT_SWAP" ? "type" : "price")} className="h-7 px-2 text-[11px] text-cta hover:text-cta">
+            <Button type="button" variant="ghost" size="sm" onClick={() => handleChange(proposal.transactionType === "ACCOUNT_SWAP" ? "type" : "price")} className="h-7 shrink-0 px-1 text-[10px] text-cta hover:text-cta sm:px-1.5 sm:text-[11px]">
               Request Change
             </Button>
           </div>
@@ -113,9 +115,11 @@ export function ProposalReviewDialog({
                   <Users className="h-3.5 w-3.5 text-cta" />
                   Check Roles (You are {proposal.transactionType === "SWAP_WITH_CASH" ? (myRole === "Buyer" ? "Adding Cash" : "Receiving Cash") : myRole})
                 </p>
-                <Button type="button" variant="ghost" size="sm" onClick={() => handleChange("role")} className="h-7 px-2 text-[11px] text-cta hover:text-cta">
-                  Request Change
-                </Button>
+                {proposal.transactionType === "SWAP_WITH_CASH" && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => handleChange("role")} className="h-7 px-2 text-[11px] text-cta hover:text-cta">
+                    Request Change
+                  </Button>
+                )}
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{proposal.transactionType === "SWAP_WITH_CASH" ? "Adding Cash" : "Buyer"}</span>

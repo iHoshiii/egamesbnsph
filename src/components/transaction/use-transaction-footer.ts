@@ -21,6 +21,7 @@ export function useTransactionFooter(
   const router = useRouter();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [declineOpen, setDeclineOpen] = useState(false);
 
   const ackCount = (room?.buyerApproved ? 1 : 0) + (room?.sellerApproved ? 1 : 0);
   const needsAcknowledge = Boolean(
@@ -72,14 +73,20 @@ export function useTransactionFooter(
     refreshRoom();
   }
 
-  async function handleAssignment(accept: boolean) {
+  async function handleAssignment(accept: boolean, reason?: string) {
     if (!room || busy) return;
     const txId = room.id;
     setBusy(true);
     queryClient.setQueryData<TransactionRoomState>(queryKeys.transaction(txId), (old) =>
       old ? { ...old, status: accept ? "QUEUED" : "CANCELLED", setupStage: accept ? "ACKNOWLEDGE_FLOW" : old.setupStage } : old,
     );
-    const res = await postTransactionAction({ action: "respond_assignment", transactionId: txId, accept });
+    const cleanReason = reason?.trim() || undefined;
+    const res = await postTransactionAction({
+      action: "respond_assignment",
+      transactionId: txId,
+      accept,
+      ...(cleanReason ? { reason: cleanReason } : {}),
+    });
     setBusy(false);
     if (res.error) { toast.error(res.error); refreshRoom(); return; }
     toast.success(accept ? "Assignment accepted." : "Assignment declined.");
@@ -103,10 +110,17 @@ export function useTransactionFooter(
   const lockedRedirect = buildLockedRedirect(room, directHref);
   const footerAction = buildFooterAction(room, busy, needsAcknowledge, ackCount, {
     onAccept: () => handleAssignment(true),
-    onDecline: () => handleAssignment(false),
+    onDecline: () => setDeclineOpen(true),
     onDelete: handleDeleteAndGoHome,
     onAcknowledge: handleAcknowledge,
   });
 
-  return { lockedRedirect, footerAction };
+  return {
+    lockedRedirect,
+    footerAction,
+    declineOpen,
+    declineBusy: busy,
+    setDeclineOpen,
+    confirmDecline: (reason: string) => void handleAssignment(false, reason),
+  };
 }
