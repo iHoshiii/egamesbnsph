@@ -111,13 +111,14 @@ export function ChatRoom({
         </div>
       )}
 
-      <div ref={listRef} className="flex-1 overflow-y-auto p-4">
+      <div ref={listRef} className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-4">
         {chat.isLoading ? (
           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
             Loading messages...
           </div>
         ) : (
           <ChatMessageList
+            conversationId={conversationId}
             messages={chat.messages}
             currentUserId={currentUserId}
             participants={chat.participants}

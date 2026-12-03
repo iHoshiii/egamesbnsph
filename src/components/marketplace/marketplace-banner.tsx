@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface Category { id: string; slug: string; name: string }
-interface BannerParams { game?: string; category?: string; collectorLevel?: string; maxPrice?: string }
+interface BannerParams { game?: string; category?: string; collectorLevel?: string; maxPrice?: string; sort?: string }
 
 const fieldClass =
   "h-10 w-full rounded-xl bg-muted/70 px-3 text-sm outline-none focus:ring-2 focus:ring-cta/60 disabled:cursor-not-allowed disabled:opacity-60";
@@ -47,6 +47,7 @@ export function MarketplaceBanner({ categories, searchParams: sp }: { categories
         </div>
 
         <form method="GET" className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
+          {sp.sort && sp.sort !== "latest" && <input type="hidden" name="sort" value={sp.sort} />}
           <div className="space-y-1">
             <label htmlFor="filter-game" className="text-xs font-medium text-muted-foreground">Game</label>
             <select

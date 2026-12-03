@@ -8,6 +8,7 @@ import { MidmanPayoutBar } from "./midman-payout-bar";
 import { MidmanVerifyBar } from "./midman-verify-bar";
 import { SellerConfirmPayoutBar } from "./seller-confirm-payout-bar";
 import { SellerPayoutBar } from "./seller-payout-bar";
+import { SwapFlowBar } from "./swap-flow-bar";
 import { TransactionDoneBar } from "./transaction-done-bar";
 
 interface TransactionAboveFooterProps {
@@ -40,21 +41,33 @@ export function TransactionAboveFooter({ room, currentUserId, onMutated }: Trans
     sellerFeeMode: room.sellerFeeMode,
   });
 
+  const awaitingPayment = ["PAYMENT_PENDING", "PAYMENT_SUBMITTED"].includes(room.status);
   const buyerNeedsPayment =
     room.isBuyer &&
-    ["PAYMENT_PENDING", "PAYMENT_SUBMITTED"].includes(room.status) &&
+    awaitingPayment &&
+    breakdown.buyerTotalCentavos > 0 &&
     !room.payments.some((p) => p.purpose === "ESCROW" && p.status !== "REJECTED");
+  const sellerNeedsPayment =
+    room.isSeller &&
+    awaitingPayment &&
+    breakdown.sellerFeeDueCentavos > 0 &&
+    !room.payments.some((p) => p.purpose === "SELLER_FEE" && p.status !== "REJECTED");
 
-  if (buyerNeedsPayment) {
+  if (buyerNeedsPayment || sellerNeedsPayment) {
     return (
       <BuyerPaymentBar
         transactionId={room.id}
         currentUserId={currentUserId}
-        expectedAmountCentavos={breakdown.buyerTotalCentavos}
+        expectedAmountCentavos={buyerNeedsPayment ? breakdown.buyerTotalCentavos : breakdown.sellerFeeDueCentavos}
+        purpose={buyerNeedsPayment ? "ESCROW" : "SELLER_FEE"}
         methods={room.paymentMethods}
         onSubmitted={onMutated}
       />
     );
+  }
+
+  if (room.status === "PAYMENT_VERIFIED" && room.transactionType !== "DIRECT_BUY") {
+    return <SwapFlowBar room={room} currentUserId={currentUserId} onMutated={onMutated} />;
   }
 
   if ((room.isBuyer || room.isSeller) && room.status === "PAYMENT_VERIFIED") {

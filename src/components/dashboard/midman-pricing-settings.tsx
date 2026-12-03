@@ -33,11 +33,17 @@ function toRows(tiers: FeeTierInput[]): TierRow[] {
 
 export function MidmanPricingSettings({
   initialTiers,
+  initialSwapFeeCentavos = 15000,
+  initialSwapWithCashFeeCentavos = 20000,
 }: {
   initialTiers: FeeTierInput[];
   initialDescription?: string;
+  initialSwapFeeCentavos?: number;
+  initialSwapWithCashFeeCentavos?: number;
 }) {
   const [rows, setRows] = useState<TierRow[]>(() => toRows(initialTiers));
+  const [swapFeePesos, setSwapFeePesos] = useState(() => String(Math.round(initialSwapFeeCentavos / 100)));
+  const [swapCashFeePesos, setSwapCashFeePesos] = useState(() => String(Math.round(initialSwapWithCashFeeCentavos / 100)));
   const [saving, setSaving] = useState(false);
 
   function updateRow(idx: number, patch: Partial<TierRow>) {
@@ -59,10 +65,14 @@ export function MidmanPricingSettings({
       value: Number(r.value || 0),
     }));
     setSaving(true);
-    const res = await updateMidmanPricingAction({ tiers });
+    const res = await updateMidmanPricingAction({
+      tiers,
+      swapFeePesos: Number(swapFeePesos || 0),
+      swapWithCashFeePesos: Number(swapCashFeePesos || 0),
+    });
     setSaving(false);
     if (res.error) { toast.error(res.error); return; }
-    toast.success("Midman pricing tiers saved.");
+    toast.success("Midman pricing saved.");
   }
 
   return (
@@ -77,7 +87,18 @@ export function MidmanPricingSettings({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSave} className="space-y-3">
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid gap-3 rounded-lg border border-border bg-muted/20 p-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-foreground">Account Swap Fee (₱)</label>
+              <Input type="number" min={0} step="1" value={swapFeePesos} onChange={(e) => setSwapFeePesos(e.target.value)} placeholder="e.g. 150" className="h-9 text-xs" required />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-foreground">Swap + Add Cash Fee (₱)</label>
+              <Input type="number" min={0} step="1" value={swapCashFeePesos} onChange={(e) => setSwapCashFeePesos(e.target.value)} placeholder="e.g. 200" className="h-9 text-xs" required />
+            </div>
+          </div>
+
           <div className="space-y-2.5 sm:space-y-2">
             <div className="hidden grid-cols-12 gap-2 px-1 text-[11px] font-medium text-muted-foreground sm:grid">
               <span className="col-span-3">Min (₱)</span>

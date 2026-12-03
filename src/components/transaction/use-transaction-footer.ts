@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -10,7 +10,11 @@ import {
   acknowledgeFlowAction,
   deleteCancelledTransactionAction,
 } from "@/app/actions/transaction-setup";
-import type { ChatFooterAction } from "@/components/messaging/chat-room";
+import {
+  buildFooterAction,
+  buildLockedRedirect,
+  isRoomMarkedScam,
+} from "./transaction-footer-state";
 import type { TransactionRoomState } from "@/services/transaction-room-view.service";
 
 export function useTransactionFooter(
@@ -29,6 +33,28 @@ export function useTransactionFooter(
       !room.isMidman &&
       ((room.isBuyer && !room.buyerApproved) || (room.isSeller && !room.sellerApproved)),
   );
+  const directHref = room?.directConversationId ? `/messages/${room.directConversationId}` : "/messages";
+
+  // Auto-return buyer and seller to direct chat when an active room stops in realtime
+  const prevStateRef = useRef<{ id: string; status: string } | null>(null);
+  useEffect(() => {
+    if (!room) return;
+    const prev = prevStateRef.current;
+    prevStateRef.current = { id: room.id, status: room.status };
+    if (!prev || prev.id !== room.id) return;
+    if (prev.status !== "CANCELLED" && room.status === "CANCELLED") {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(currentUserId) });
+      if (!room.isMidman) {
+        toast.warning(
+          isRoomMarkedScam(room)
+            ? "The midman marked this transaction as Scam. Returning to your chat..."
+            : "This transaction has ended. Returning to your chat...",
+        );
+        router.push(directHref);
+      }
+    }
+  }, [room, currentUserId, directHref, queryClient, router]);
 
   async function handleAcknowledge() {
     if (!room || busy) return;
@@ -36,7 +62,6 @@ export function useTransactionFooter(
     const res = await acknowledgeFlowAction(room.id);
     setBusy(false);
     if ("error" in res && typeof res.error === "string") { toast.error(res.error); return; }
-    // Unlock chatbox immediately in cache without waiting for a second round-trip
     const advanced = "advanced" in res && Boolean(res.advanced);
     queryClient.setQueryData<TransactionRoomState>(queryKeys.transaction(room.id), (old) =>
       old
@@ -79,63 +104,17 @@ export function useTransactionFooter(
     if ("error" in res && typeof res.error === "string") { toast.error(res.error); return; }
     void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(currentUserId) });
-    toast.success("Declined transaction deleted.");
+    toast.success("Transaction removed.");
     router.push("/");
   }
 
-  const directHref = room?.directConversationId ? `/messages/${room.directConversationId}` : "/messages";
-  const lockedRedirect =
-    room?.status === "CANCELLED" && !room.isMidman
-      ? {
-          href: directHref,
-          label: "Go Back to Chat",
-          note: "The midman declined this transaction. Return to your conversation to choose another midman.",
-        }
-      : room?.status === "COMPLETED" && room.isSeller
-        ? {
-            href: directHref,
-            label: "Mark the account as Sold and Go Back to Messages",
-            note: "Transaction completed. Your listing is marked as sold and direct chat is open again.",
-          }
-        : room?.status === "COMPLETED" && room.isBuyer
-          ? {
-              href: directHref,
-              label: "Go back to Chat",
-              note: "Transaction completed. Your direct chat with the seller is open again.",
-            }
-          : room?.status === "COMPLETED" && room.isMidman
-            ? {
-                href: "/",
-                label: "Back to Home",
-                note: "Transaction completed. This room is now closed.",
-              }
-            : null;
-
-  const footerAction: ChatFooterAction | null =
-    room?.isMidman && room.status === "MIDMAN_ASSIGNED"
-      ? {
-          label: busy ? "Updating..." : "Accept",
-          note: "Accept this midman assignment to start the transaction and unlock chat, or decline it.",
-          busy,
-          onClick: () => handleAssignment(true),
-          secondaryLabel: "Decline",
-          onSecondaryClick: () => handleAssignment(false),
-        }
-      : room?.status === "CANCELLED" && room.isMidman
-        ? {
-            label: busy ? "Deleting..." : "Delete and Go Back Home",
-            note: "You declined this transaction. Delete this room so it no longer stays in your list.",
-            busy,
-            onClick: handleDeleteAndGoHome,
-          }
-        : needsAcknowledge
-          ? {
-              label: busy ? "Confirming..." : "Understand and Continue",
-              note: `Read the midman's transaction process above and click below to unlock chat (${ackCount}/2 confirmed).`,
-              busy,
-              onClick: handleAcknowledge,
-            }
-          : null;
+  const lockedRedirect = buildLockedRedirect(room, directHref);
+  const footerAction = buildFooterAction(room, busy, needsAcknowledge, ackCount, {
+    onAccept: () => handleAssignment(true),
+    onDecline: () => handleAssignment(false),
+    onDelete: handleDeleteAndGoHome,
+    onAcknowledge: handleAcknowledge,
+  });
 
   return { lockedRedirect, footerAction };
 }

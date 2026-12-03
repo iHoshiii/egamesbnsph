@@ -12,7 +12,7 @@ export async function markTransactionDone(transactionId: string, userId: string)
       listing: { select: { priceCentavos: true } },
       buyer: { select: { profile: { select: { displayName: true, username: true } } } },
       seller: { select: { profile: { select: { displayName: true, username: true } } } },
-      midmanProfile: { select: { userId: true } },
+      midmanProfile: { select: { id: true, userId: true, displayName: true } },
     },
   });
   if (!record || record.status !== "PAYMENT_VERIFIED") {
@@ -54,6 +54,19 @@ export async function markTransactionDone(transactionId: string, userId: string)
       });
       await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } });
       return { completed: false, awaitingPayout: false, count };
+    }
+
+    if (record.transactionType === "ACCOUNT_SWAP" || payout <= 0) {
+      await tx.transaction.update({ where: { id: transactionId }, data: { status: "COMPLETED", buyerConfirmedAt: now, completedAt: now } });
+      await tx.listing.update({ where: { id: record.listingId }, data: { status: "SOLD" } });
+      await tx.midmanProfile.update({ where: { id: record.midmanProfile.id }, data: { completedCount: { increment: 1 } } });
+      await tx.transactionQueue.updateMany({ where: { transactionId }, data: { status: "COMPLETED" } });
+      await tx.transactionEvent.create({ data: { transactionId, actorId: userId, eventType: "TRANSACTION_COMPLETED", summary: "Both parties confirmed swap done. Transaction completed." } });
+      await tx.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: `${SYSTEM_MESSAGE_PREFIX}Both parties confirmed the account swap! Transaction completed. Both parties can now leave a review.`, createdAt: now } });
+      await tx.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: `Thank you for trusting ${record.midmanProfile.displayName} and egamesbnsph! Consider rating and leaving a comment here: /midmen/${record.midmanProfile.id}#vouches`, createdAt: new Date(now.getTime() + 10) } });
+      await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date(now.getTime() + 10) } });
+      void purgeListingMedia(record.listingId);
+      return { completed: true, awaitingPayout: false, count };
     }
 
     await tx.transaction.update({

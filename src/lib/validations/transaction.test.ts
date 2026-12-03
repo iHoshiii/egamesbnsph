@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_RECEIPT_BYTES,
   setTermsSchema,
+  stopTransactionSchema,
   submitPaymentSchema,
   verifyPaymentSchema,
 } from "./transaction";
@@ -53,6 +54,30 @@ describe("transaction and payment schemas", () => {
     ).toBe(true);
     expect(
       verifyPaymentSchema.safeParse({ paymentId: validId, decision: "PENDING" }).success,
+    ).toBe(false);
+  });
+
+  it("validates midman stop transaction payloads", () => {
+    expect(
+      stopTransactionSchema.safeParse({
+        transactionId: validId,
+        outcome: "SCAM",
+        suspectedUserId: validId,
+        note: "Fake receipt uploaded.",
+      }).success,
+    ).toBe(true);
+    expect(
+      stopTransactionSchema.safeParse({
+        transactionId: validId,
+        outcome: "CANCELLED",
+        note: "",
+      }).success,
+    ).toBe(true);
+    expect(
+      stopTransactionSchema.safeParse({
+        transactionId: validId,
+        outcome: "INVALID",
+      }).success,
     ).toBe(false);
   });
 });

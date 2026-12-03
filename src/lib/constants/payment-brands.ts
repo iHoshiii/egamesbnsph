@@ -50,3 +50,34 @@ export function summarizePaymentChannels(methods: { methodName: string }[]): str
     .sort((a, b) => a.rank - b.rank)
     .map((g) => (g.count > 1 ? `${g.name} (${g.count})` : g.name));
 }
+
+function paymentBrandRank(name: string): number {
+  const normalized = name.trim().toLowerCase();
+  const idx = CHANNEL_ORDER.findIndex((kw) => normalized.includes(kw));
+  return idx === -1 ? CHANNEL_ORDER.length : idx;
+}
+
+// Group identical payment brands together in fixed order: GCash, MariBank, GoTyme, Maya, BDO, BPI.
+export function sortPaymentMethods<T extends { methodName: string }>(methods: T[]): T[] {
+  return [...methods].sort((a, b) => paymentBrandRank(a.methodName) - paymentBrandRank(b.methodName));
+}
+
+export function formatPaymentMethodLabels(
+  methods: { id: string; methodName: string }[],
+): Map<string, string> {
+  const totals = new Map<string, number>();
+  for (const m of methods) {
+    const key = m.methodName.trim().toLowerCase();
+    totals.set(key, (totals.get(key) ?? 0) + 1);
+  }
+  const seen = new Map<string, number>();
+  const labels = new Map<string, string>();
+  for (const m of methods) {
+    const key = m.methodName.trim().toLowerCase();
+    const count = totals.get(key) ?? 1;
+    const idx = (seen.get(key) ?? 0) + 1;
+    seen.set(key, idx);
+    labels.set(m.id, count > 1 ? `${m.methodName.trim()} ${idx}` : m.methodName.trim());
+  }
+  return labels;
+}

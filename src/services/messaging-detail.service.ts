@@ -25,16 +25,21 @@ export async function getInitialChatCache(
     }),
   );
 
+  const meMember = conversation.members.find((m) => m.userId === userId);
+  const hiddenAtMs = meMember?.hiddenAt ? meMember.hiddenAt.getTime() : 0;
   const latest = conversation.proposals[0] ?? null;
 
   return {
-    messages: conversation.messages.map((m) => ({
-      id: m.id,
-      senderId: m.senderId,
-      senderName: m.sender.profile?.displayName ?? m.sender.profile?.username ?? "User",
-      body: m.body,
-      createdAt: m.createdAt.toISOString(),
-    })),
+    messages: conversation.messages
+      .filter((m) => !m.deletedForUserIds.includes(userId) && m.createdAt.getTime() > hiddenAtMs)
+      .map((m) => ({
+        id: m.id,
+        senderId: m.senderId,
+        senderName: m.sender.profile?.displayName ?? m.sender.profile?.username ?? "User",
+        body: m.unsentAt ? "Message unsent" : m.body,
+        createdAt: m.createdAt.toISOString(),
+        unsent: Boolean(m.unsentAt),
+      })),
     readByUser,
     participants,
     isBuyer: conversation.listing ? conversation.listing.sellerId !== userId : true,
@@ -49,6 +54,7 @@ export async function getInitialChatCache(
       ? {
           id: latest.id,
           status: latest.status,
+          transactionType: latest.transactionType,
           midmanProfileId: latest.midmanProfileId,
           midmanName: latest.midmanProfile.displayName,
           midmanFee: latest.midmanProfile.feeDescription,

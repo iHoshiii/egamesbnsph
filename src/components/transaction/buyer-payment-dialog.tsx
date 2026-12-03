@@ -17,12 +17,13 @@ interface BuyerPaymentDialogProps {
   transactionId: string;
   currentUserId: string;
   expectedAmountCentavos: number;
+  purpose?: "ESCROW" | "SELLER_FEE";
   onClose: () => void;
   onSubmitted: () => void;
 }
 
 export function BuyerPaymentDialog({
-  method, methodLabel, transactionId, currentUserId, expectedAmountCentavos, onClose, onSubmitted,
+  method, methodLabel, transactionId, currentUserId, expectedAmountCentavos, purpose = "ESCROW", onClose, onSubmitted,
 }: BuyerPaymentDialogProps) {
   const [mode, setMode] = useState<"choose" | "qr" | "manual">("choose");
   const [copied, setCopied] = useState(false);
@@ -121,6 +122,7 @@ export function BuyerPaymentDialog({
                   currentUserId={currentUserId}
                   paymentMethodLabel={fullLabel}
                   expectedAmountCentavos={expectedAmountCentavos}
+                  purpose={purpose}
                   onSuccess={() => { handleOpenChange(false); onSubmitted(); }}
                 />
               </div>

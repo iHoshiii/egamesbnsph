@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ImageIcon, Sparkles, Trophy, User, Video } from "lucide-react";
+import { Clock, ImageIcon, ShieldCheck, Sparkles, Trophy, User, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getGameConfig } from "@/lib/constants/games";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
+import { formatListingAge } from "@/lib/utils/relative-time";
 
 interface ListingCardMedia {
   id: string;
@@ -21,7 +22,9 @@ export interface ListingCardProps {
   midmanPreference: string | null;
   categoryName: string;
   sellerName: string;
+  sellerIsMidman?: boolean;
   sellerSoldCount?: number;
+  createdAt?: Date | string;
   media: ListingCardMedia[];
 }
 
@@ -35,10 +38,13 @@ export function ListingCard({
   highestRank,
   categoryName,
   sellerName,
+  sellerIsMidman = false,
   sellerSoldCount = 0,
+  createdAt,
   media,
 }: ListingCardProps) {
   const gameCfg = getGameConfig(game);
+  const postedLabel = createdAt ? formatListingAge(createdAt) : "";
   const coverImage = media.find((m) => m.mediaType === "IMAGE");
   const hasVideo = media.some((m) => m.mediaType === "VIDEO");
   const imageCount = media.filter((m) => m.mediaType === "IMAGE").length;
@@ -53,7 +59,18 @@ export function ListingCard({
           <h3 className="line-clamp-1 text-base font-semibold tracking-tight group-hover:text-foreground">
             {title}
           </h3>
-          <p className="text-xs text-muted-foreground">{categoryName}</p>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="truncate">{categoryName}</span>
+            {postedLabel && (
+              <>
+                <span>·</span>
+                <span className="inline-flex shrink-0 items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {postedLabel}
+                </span>
+              </>
+            )}
+          </p>
         </div>
         <Badge variant="secondary" className="shrink-0 rounded-full text-[11px]">
           {gameCfg.shortLabel}
@@ -96,6 +113,11 @@ export function ListingCard({
         <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <User className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{sellerName}</span>
+          {sellerIsMidman && (
+            <Badge variant="secondary" className="shrink-0 gap-1 border border-emerald-500/30 bg-emerald-500/10 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck className="h-3 w-3" />Midman
+            </Badge>
+          )}
           {sellerSoldCount > 0 && (
             <Badge variant="outline" className="shrink-0 text-[10px] font-medium">
               {sellerSoldCount} sold

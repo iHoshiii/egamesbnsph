@@ -29,6 +29,8 @@ export async function GET(
       ratingAverage: Number(mm.ratingAverage).toFixed(2),
       completedCount: mm.completedCount,
       feeDescription: mm.feeDescription,
+      swapFeeCentavos: mm.swapFeeCentavos,
+      swapWithCashFeeCentavos: mm.swapWithCashFeeCentavos,
       supportedGames: mm.supportedGames ?? [],
       feeTiers: mm.feeTiers.map((t) => ({
         id: t.id,

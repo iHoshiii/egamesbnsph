@@ -48,8 +48,13 @@ export function PaymentRecordCard({
   return (
     <div className="space-y-2 rounded-lg border p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-semibold">{formatPhpFromCentavos(payment.amountCentavos)}</span>
+          {payment.payerName && (
+            <span className="text-muted-foreground">
+              by <strong className="font-semibold text-foreground">{payment.payerName}</strong>
+            </span>
+          )}
           {payment.purpose === "SELLER_FEE" && (
             <Badge variant="outline" className="text-[10px]">Seller Fee</Badge>
           )}
@@ -77,7 +82,7 @@ export function PaymentRecordCard({
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle className="text-base">
-                  Payment Receipt ({formatPhpFromCentavos(payment.amountCentavos)})
+                  Payment Receipt{payment.payerName ? ` (${payment.payerName})` : ""} · {formatPhpFromCentavos(payment.amountCentavos)}
                 </DialogTitle>
               </DialogHeader>
               {isPdf ? (

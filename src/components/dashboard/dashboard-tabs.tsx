@@ -30,26 +30,26 @@ export function DashboardTabs({ isMidman, listings, completedTransactions }: Das
         <button
           type="button"
           onClick={() => setTab("listings")}
-          className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
+          className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
             tab === "listings"
               ? "bg-cta text-cta-foreground font-semibold shadow-xs"
               : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
-          <LayoutList className="h-4 w-4" />
-          My Listings ({listings.length})
+          <LayoutList className="h-4 w-4 shrink-0" />
+          <span className="truncate">My Listings ({listings.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("completed")}
-          className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
+          className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
             tab === "completed"
               ? "bg-cta text-cta-foreground font-semibold shadow-xs"
               : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
-          <CheckCircle2 className="h-4 w-4" />
-          Completed Transactions ({completedTransactions.length})
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="truncate">Completed ({completedTransactions.length})</span>
         </button>
       </div>
 

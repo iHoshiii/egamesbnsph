@@ -48,7 +48,7 @@ export function SystemChatNotice({
           System
         </span>
         <span className="whitespace-pre-wrap">
-          <ChatMentionText text={cleanBody} participantNames={participantNames} currentUserName={currentUserName} />
+          <ChatMentionText text={cleanBody} participantNames={participantNames} currentUserName={currentUserName} boldAllCaps />
         </span>
       </button>
       {revealed && sentLabel && (

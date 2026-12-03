@@ -9,7 +9,7 @@ import {
   type SellerFeeModeValue,
 } from "@/lib/utils/midman-fee";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PaymentSubmitForm, type PaymentMethodItem } from "./payment-submit-form";
+import type { PaymentMethodItem } from "@/types/payment";
 import { PaymentRecordCard, type PaymentItem } from "./payment-record-card";
 
 interface PaymentPanelProps {
@@ -36,16 +36,8 @@ export function PaymentPanel(props: PaymentPanelProps) {
     sellerFeeMode: props.sellerFeeMode,
   });
 
-  const inPaymentStage = ["PAYMENT_PENDING", "PAYMENT_SUBMITTED"].includes(props.status);
-  const hasActiveEscrow = props.payments.some((p) => p.purpose === "ESCROW" && p.status !== "REJECTED");
-  const hasActiveSellerFee = props.payments.some((p) => p.purpose === "SELLER_FEE" && p.status !== "REJECTED");
-  const showBuyerForm = props.isBuyer && inPaymentStage && !hasActiveEscrow;
-  const showSellerFeeForm =
-    props.isSeller &&
-    inPaymentStage &&
-    props.feePayer === "SELLER" &&
-    props.sellerFeeMode === "PAY_DIRECT" &&
-    !hasActiveSellerFee;
+  // Show only completed/resolved payment records in Informations; pending actions live above the chatbox
+  const finishedPayments = props.payments.filter((p) => p.status !== "SUBMITTED");
 
   return (
     <Card>
@@ -86,44 +78,14 @@ export function PaymentPanel(props: PaymentPanelProps) {
           </div>
         </div>
 
-        {props.payments.map((p) => (
+        {finishedPayments.map((p) => (
           <PaymentRecordCard
             key={p.id}
             payment={p}
-            isMidman={props.isMidman}
+            isMidman={false}
             onMutated={props.onMutated}
           />
         ))}
-
-        {showBuyerForm && (
-          <PaymentSubmitForm
-            transactionId={props.transactionId}
-            currentUserId={props.currentUserId}
-            purpose="ESCROW"
-            expectedAmountCentavos={breakdown.buyerTotalCentavos}
-            noticeText={
-              props.feePayer === "BUYER"
-                ? `Please pay ${formatPhpFromCentavos(breakdown.buyerTotalCentavos)} (${formatPhpFromCentavos(breakdown.itemPriceCentavos)} item + ${formatPhpFromCentavos(breakdown.midmanFeeCentavos)} midman fee).`
-                : `Please pay ${formatPhpFromCentavos(breakdown.buyerTotalCentavos)} (item price).`
-            }
-            submitLabel="I've Paid (Submit Receipt)"
-            paymentMethods={props.paymentMethods}
-            onSubmitted={props.onMutated}
-          />
-        )}
-
-        {showSellerFeeForm && (
-          <PaymentSubmitForm
-            transactionId={props.transactionId}
-            currentUserId={props.currentUserId}
-            purpose="SELLER_FEE"
-            expectedAmountCentavos={breakdown.sellerFeeDueCentavos}
-            noticeText={`Please pay ${formatPhpFromCentavos(breakdown.sellerFeeDueCentavos)} midman fee directly to the midman.`}
-            submitLabel="Submit Midman Fee Receipt"
-            paymentMethods={props.paymentMethods}
-            onSubmitted={props.onMutated}
-          />
-        )}
       </CardContent>
     </Card>
   );

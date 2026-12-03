@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowLeftRight, Handshake } from "lucide-react";
+import { ArrowLeft, Handshake } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { ChatRoom } from "./chat-room";
 import { fetchChatRoom, type ChatRoomCache } from "./chat-message-helpers";
 import { useMidmanProposal } from "./use-midman-proposal";
 import { ChooseMidmanDialog, type VerifiedMidmanOption } from "./choose-midman-dialog";
+import { DeleteConversationButton } from "./delete-conversation-button";
 import { ProposalBanner } from "./proposal-banner";
 import type { ProposalChangeFocus } from "./proposal-review-dialog";
 import type { ConversationListItem } from "./conversation-read-badge";
@@ -79,13 +80,13 @@ export function DirectChatPane({
 
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-background">
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onMobileBack}>
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2.5 sm:gap-3 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 md:hidden" onClick={onMobileBack}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <ChatAvatar id={conversation.otherId} name={conversation.otherName} avatarUrl={conversation.otherAvatarUrl} />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{conversation.otherName}</p>
             {listingTitle && (
               <p className="truncate text-xs text-muted-foreground">
@@ -96,26 +97,13 @@ export function DirectChatPane({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {latestProposal?.status === "ACCEPTED" && latestProposal.transactionId ? (
-            <Link href={`/transactions/${latestProposal.transactionId}`}>
-              <Button size="sm" className="gap-1.5">
-                <ArrowLeftRight className="h-4 w-4" />Open Transaction Room
-              </Button>
-            </Link>
-          ) : !canRespond ? (
-            <Button
-              type="button"
-              size="sm"
-              variant={latestProposal?.status === "PENDING" ? "secondary" : "default"}
-              disabled={busy || midmen.length === 0}
-              onClick={() => { setChangeFocus(null); setDialogOpen(true); }}
-              className="gap-1.5"
-            >
-              <Handshake className="h-4 w-4" />
-              {latestProposal?.status === "PENDING" ? "Change Midman" : "Choose a Midman"}
+        <div className="flex shrink-0 items-center gap-1">
+          {!acceptedTxId && !canRespond && (
+            <Button type="button" size="sm" variant={latestProposal?.status === "PENDING" ? "secondary" : "default"} disabled={busy || midmen.length === 0} onClick={() => { setChangeFocus(null); setDialogOpen(true); }} className="gap-1 px-2.5 text-xs sm:gap-1.5 sm:px-3">
+              <Handshake className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />{latestProposal?.status === "PENDING" ? "Change Midman" : "Choose Midman"}
             </Button>
-          ) : null}
+          )}
+          <DeleteConversationButton conversationId={conversation.id} currentUserId={currentUserId} onDeleted={onMobileBack} />
         </div>
       </div>
 
@@ -148,8 +136,7 @@ export function DirectChatPane({
           listingPriceCentavos={dialogPrice}
           defaultRole={dialogRole}
           originalRole={pendingProposal ? (pendingProposal.buyerId === currentUserId ? "BUYER" : "SELLER") : undefined}
-          initialMidmanId={pendingProposal?.midmanProfileId}
-          initialFocus={changeFocus}
+          initialMidmanId={pendingProposal?.midmanProfileId} initialType={pendingProposal?.transactionType} initialFocus={changeFocus}
           midmen={midmen} busy={busy} isUpdating={Boolean(pendingProposal)}
           onBack={changeFocus ? () => { setDialogOpen(false); setChangeFocus(null); setReviewOpen(true); } : undefined}
           onPropose={propose}

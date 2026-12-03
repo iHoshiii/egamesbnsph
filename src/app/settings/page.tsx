@@ -46,6 +46,8 @@ async function SettingsContent() {
                   percentBps: t.percentBps,
                 })),
                 feeDescription: midmanProfile.feeDescription,
+                swapFeeCentavos: midmanProfile.swapFeeCentavos,
+                swapWithCashFeeCentavos: midmanProfile.swapWithCashFeeCentavos,
                 methods: midmanProfile.paymentMethods.map((pm) => ({
                   methodName: pm.methodName,
                   accountName: pm.accountName,

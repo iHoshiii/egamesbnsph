@@ -24,7 +24,7 @@ export function ReceiptFilePicker({ file, onChange }: ReceiptFilePickerProps) {
   return (
     <div className="min-w-0 space-y-1.5">
       <p className="text-xs font-medium text-foreground">
-        Payment Receipt <span className="text-destructive">*</span>
+        Payment Receipt {!file && <span className="text-destructive">*</span>}
       </p>
 
       <input

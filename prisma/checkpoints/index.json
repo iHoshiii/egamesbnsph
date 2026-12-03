@@ -8,5 +8,15 @@
     "gitBranch": "feat/midman-fee-payer",
     "gitCommit": "96acdb9",
     "latestSupabaseSql": "0014_midman_supported_games.sql"
+  },
+  {
+    "id": "0002",
+    "folder": "0002_2026-12-01_transaction_types_and_swap_fees",
+    "label": "transaction types and swap fees",
+    "createdAt": "2026-12-01T12:13:04.379Z",
+    "previousId": "0001",
+    "gitBranch": "feat/transaction-types",
+    "gitCommit": "51683bd",
+    "latestSupabaseSql": "0019_transaction_types_and_swap_fees.sql"
   }
 ]

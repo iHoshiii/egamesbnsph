@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, ExternalLink, Gamepad2, Star, Wallet } from "lucide-react";
 import { getGameConfig } from "@/lib/constants/games";
 import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
+import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { formatFeeTierLine } from "@/lib/utils/midman-fee";
 import { ChatAvatar } from "@/components/messaging/chat-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,8 @@ interface MidmanProfileData {
   ratingAverage: string;
   completedCount: number;
   feeDescription: string;
+  swapFeeCentavos: number;
+  swapWithCashFeeCentavos: number;
   supportedGames: string[];
   feeTiers: { id: string; minAmountCentavos: number; maxAmountCentavos: number | null; flatFeeCentavos: number | null; percentBps: number | null }[];
   paymentMethods: { id: string; methodName: string; accountNumberMasked: string }[];
@@ -85,13 +88,13 @@ export function MidmanProfileDialog({ midmanId, onOpenChange }: { midmanId: stri
               <p className="font-semibold text-foreground">Fee Schedule</p>
               {data.feeTiers.length > 0 ? (
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
-                  {data.feeTiers.map((t) => (
-                    <li key={t.id} className="truncate">{formatFeeTierLine(t)}</li>
-                  ))}
+                  {data.feeTiers.map((t) => (<li key={t.id} className="truncate">{formatFeeTierLine(t)}</li>))}
                 </ul>
-              ) : (
-                <p className="text-muted-foreground">{data.feeDescription}</p>
-              )}
+              ) : (<p className="text-muted-foreground">{data.feeDescription}</p>)}
+              <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
+                <span>Swap = {formatPhpFromCentavos(data.swapFeeCentavos)}</span>
+                <span>Swap+Cash = {formatPhpFromCentavos(data.swapWithCashFeeCentavos)}</span>
+              </div>
             </div>
 
             {data.paymentMethods.length > 0 && (

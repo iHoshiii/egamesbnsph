@@ -16,6 +16,7 @@ interface BuyerReceiptFormProps {
   currentUserId: string;
   paymentMethodLabel: string;
   expectedAmountCentavos: number;
+  purpose?: "ESCROW" | "SELLER_FEE";
   onSuccess: () => void;
 }
 
@@ -24,6 +25,7 @@ export function BuyerReceiptForm({
   currentUserId,
   paymentMethodLabel,
   expectedAmountCentavos,
+  purpose = "ESCROW",
   onSuccess,
 }: BuyerReceiptFormProps) {
   const [refNo, setRefNo] = useState("");
@@ -48,7 +50,7 @@ export function BuyerReceiptForm({
 
       const res = await submitPaymentAction({
         transactionId,
-        purpose: "ESCROW",
+        purpose,
         paymentMethodLabel,
         amountPesos: expectedAmountCentavos / 100,
         referenceNumber: refNo,
@@ -72,7 +74,7 @@ export function BuyerReceiptForm({
     <form onSubmit={handleSubmit} className="min-w-0 space-y-3">
       <Input value={refNo} onChange={(e) => setRefNo(e.target.value)} placeholder="Reference No. (optional)" className="h-9 text-xs" />
       <ReceiptFilePicker file={file} onChange={setFile} />
-      <Button type="submit" className="w-full gap-1.5" disabled={busy}>
+      <Button type="submit" className="w-full gap-1.5" disabled={busy || !file}>
         <Upload className="h-4 w-4" />
         {busy ? "Uploading..." : `Send Receipt (${formatPhpFromCentavos(expectedAmountCentavos)})`}
       </Button>

@@ -1,5 +1,7 @@
 import type { ListingMediaInput } from "@/lib/validations/listing";
 
+export type ListingSortOption = "latest" | "oldest" | "price_asc" | "price_desc";
+
 export interface ListingFilters {
   query?: string;
   game?: string;
@@ -9,6 +11,7 @@ export interface ListingFilters {
   highestRank?: string;
   minPriceCentavos?: number;
   maxPriceCentavos?: number;
+  sort?: ListingSortOption;
 }
 
 export interface EditWindowStatus {

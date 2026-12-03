@@ -14,7 +14,7 @@ export function MidmanVouchesCard({ reviews }: { reviews: MidmanVouchItem[] }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Verified Vouches</CardTitle>
+        <CardTitle className="text-base">Vouches</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {reviews.length === 0 ? (
@@ -29,12 +29,12 @@ export function MidmanVouchesCard({ reviews }: { reviews: MidmanVouchItem[] }) {
                   {rev.rating}/5
                 </span>
               </div>
-              <p className="text-muted-foreground">{rev.comment}</p>
+              {rev.comment && <p className="text-muted-foreground">{rev.comment}</p>}
               <Link
                 href={`/vouches/${rev.vouchSlug}`}
                 className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
               >
-                View Vouch Proof <ExternalLink className="h-3 w-3" />
+                View Vouch <ExternalLink className="h-3 w-3" />
               </Link>
             </div>
           ))

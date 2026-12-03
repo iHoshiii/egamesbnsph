@@ -55,11 +55,9 @@ export async function getMidmanProfileByUserId(userId: string) {
 export async function updateMidmanFeeTiers(
   userId: string,
   tiers: FeeTierFormItem[],
+  swapFees?: { swapFeePesos?: number; swapWithCashFeePesos?: number },
 ) {
-  const profile = await prisma.midmanProfile.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
+  const profile = await prisma.midmanProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!profile) throw new Error("Midman profile not found.");
 
   const sorted = [...tiers].sort((a, b) => a.minPesos - b.minPesos);
@@ -70,6 +68,10 @@ export async function updateMidmanFeeTiers(
     percentBps: t.feeType === "PERCENT" ? Math.round(t.value * 100) : null,
   }));
   const feeDescription = formatFeeTierSummary(rows);
+  const swapPatch = {
+    ...(swapFees?.swapFeePesos !== undefined ? { swapFeeCentavos: pesosToCentavos(swapFees.swapFeePesos) } : {}),
+    ...(swapFees?.swapWithCashFeePesos !== undefined ? { swapWithCashFeeCentavos: pesosToCentavos(swapFees.swapWithCashFeePesos) } : {}),
+  };
 
   await prisma.$transaction([
     prisma.midmanFeeTier.deleteMany({ where: { midmanProfileId: profile.id } }),
@@ -83,7 +85,7 @@ export async function updateMidmanFeeTiers(
         sortOrder: idx,
       })),
     }),
-    prisma.midmanProfile.update({ where: { id: profile.id }, data: { feeDescription } }),
+    prisma.midmanProfile.update({ where: { id: profile.id }, data: { feeDescription, ...swapPatch } }),
   ]);
 
   return { feeDescription };
@@ -93,10 +95,7 @@ export async function updateMidmanPaymentMethods(
   userId: string,
   methods: PaymentMethodFormItem[],
 ) {
-  const profile = await prisma.midmanProfile.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
+  const profile = await prisma.midmanProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!profile) throw new Error("Midman profile not found.");
 
   await prisma.$transaction([
@@ -117,10 +116,7 @@ export async function updateMidmanPaymentMethods(
 }
 
 export async function updateMidmanSupportedGames(userId: string, games: GameValue[]) {
-  const profile = await prisma.midmanProfile.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
+  const profile = await prisma.midmanProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!profile) throw new Error("Midman profile not found.");
 
   await prisma.midmanProfile.update({
@@ -131,10 +127,7 @@ export async function updateMidmanSupportedGames(userId: string, games: GameValu
 }
 
 export async function updateMidmanSocials(userId: string, socials: SocialLinkFormItem[]) {
-  const profile = await prisma.midmanProfile.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
+  const profile = await prisma.midmanProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!profile) throw new Error("Midman profile not found.");
 
   await prisma.$transaction([

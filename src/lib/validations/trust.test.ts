@@ -22,6 +22,13 @@ describe("trust, dispute, and admin schemas", () => {
     expect(
       createReviewSchema.safeParse({
         transactionId: validId,
+        rating: 5,
+        comment: "",
+      }).success,
+    ).toBe(true);
+    expect(
+      createReviewSchema.safeParse({
+        transactionId: validId,
         rating: 6,
         comment: "Invalid rating",
       }).success,
@@ -52,7 +59,7 @@ describe("trust, dispute, and admin schemas", () => {
     ).toBe(true);
   });
 
-  it("validates listing reports", () => {
+  it("validates listing and user reports", () => {
     expect(
       createReportSchema.safeParse({
         targetType: "LISTING",
@@ -60,5 +67,44 @@ describe("trust, dispute, and admin schemas", () => {
         reason: "Suspicious duplicate screenshots.",
       }).success,
     ).toBe(true);
+    expect(
+      createReportSchema.safeParse({
+        targetType: "USER",
+        targetId: validId,
+        transactionId: validId,
+        reason: "Uploaded edited receipt and refused verification.",
+      }).success,
+    ).toBe(true);
+    expect(
+      createReportSchema.safeParse({
+        targetType: "USER",
+        targetId: validId,
+        reason: "Scam",
+        proof: {
+          storagePath: `${validId}/proof.png`,
+          mimeType: "image/png",
+          fileSizeBytes: 1024,
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      createReportSchema.safeParse({
+        targetType: "USER",
+        targetId: validId,
+        reason: "   ",
+      }).success,
+    ).toBe(false);
+    expect(
+      createReportSchema.safeParse({
+        targetType: "USER",
+        targetId: validId,
+        reason: "Scam",
+        proof: {
+          storagePath: "../evil.png",
+          mimeType: "image/png",
+          fileSizeBytes: 1024,
+        },
+      }).success,
+    ).toBe(false);
   });
 });

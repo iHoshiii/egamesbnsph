@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { createReview } from "@/services/review.service";
 import { addDisputeEvidence, openDispute } from "@/services/dispute.service";
-import { createReport } from "@/services/admin.service";
+import { createReport } from "@/services/report.service";
 import {
   addEvidenceSchema,
   createReportSchema,
@@ -95,7 +95,14 @@ export async function createReportAction(payload: unknown) {
   if (!rl.allowed) return { error: "Too many reports submitted. Wait a minute." };
 
   try {
-    await createReport(user.id, parsed.data.targetType, parsed.data.targetId, parsed.data.reason);
+    await createReport(
+      user.id,
+      parsed.data.targetType,
+      parsed.data.targetId,
+      parsed.data.reason,
+      parsed.data.transactionId,
+      parsed.data.proof,
+    );
     revalidatePath("/admin");
     return { ok: true };
   } catch (err) {

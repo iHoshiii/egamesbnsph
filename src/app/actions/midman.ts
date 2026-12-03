@@ -25,7 +25,11 @@ export async function updateMidmanPricingAction(payload: unknown) {
   }
 
   try {
-    const result = await updateMidmanFeeTiers(user.id, parsed.data.tiers);
+    const result = await updateMidmanFeeTiers(user.id, parsed.data.tiers, {
+      swapFeePesos: parsed.data.swapFeePesos,
+      swapWithCashFeePesos: parsed.data.swapWithCashFeePesos,
+    });
+    revalidatePath("/settings");
     revalidatePath("/dashboard");
     revalidatePath("/midmen");
     return { ok: true, feeDescription: result.feeDescription };

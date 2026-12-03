@@ -22,6 +22,8 @@ export async function getTransactionListItems(
         ON t.conversation_id = c.id
       WHERE c.type = 'TRANSACTION'
         AND m.sender_id <> ${userId}::uuid
+        AND m.unsent_at IS NULL
+        AND NOT (${userId}::uuid = ANY(m.deleted_for_user_ids))
         AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)
       GROUP BY m.conversation_id
     `,
@@ -45,6 +47,7 @@ export async function getTransactionListItems(
     return {
       id: tx.id,
       conversationId: tx.conversationId,
+      transactionType: tx.transactionType,
       roomTitle,
       listingTitle: tx.listing.title,
       role: isMidman ? "Midman" : isSeller ? "Seller" : "Buyer",

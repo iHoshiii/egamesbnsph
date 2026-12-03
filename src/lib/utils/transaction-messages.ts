@@ -3,7 +3,9 @@ import {
   calculatePaymentBreakdown,
   type FeePayerValue,
   type SellerFeeModeValue,
+  type TransactionTypeValue,
 } from "./midman-fee";
+import { getTransactionProcessSteps } from "./transaction-process-steps";
 
 export const SYSTEM_MESSAGE_PREFIX = "[SYSTEM] ";
 
@@ -19,23 +21,16 @@ export function stripSystemPrefix(body: string): string {
   return body.startsWith(SYSTEM_MESSAGE_PREFIX) ? body.slice(SYSTEM_MESSAGE_PREFIX.length) : body;
 }
 
-export function buildMidmanAcceptedMessage(midmanName: string): string {
+export function buildMidmanAcceptedMessage(
+  midmanName: string,
+  transactionType: TransactionTypeValue = "DIRECT_BUY",
+): string {
   return (
     SYSTEM_MESSAGE_PREFIX +
     [
       `@${midmanName} has accepted this transaction. Kindly wait for his/her reply.`,
       "",
-      "Transaction Process:",
-      "1. Read this process before you click Understand and Continue below.",
-      "2. Both parties should AGREE on who will pay the midman fee.",
-      "3. The midman will post his/her payment methods (QR code and manual number) and the total amount to pay by the buyer. The buyer will send the payment and upload the receipt.",
-      "4. Once paid, the midman will verify it. The seller MUST WAIT for the midman's confirmation before releasing the account.",
-      "5. After the midman's confirmation, the seller will send the account or binding link to the buyer through this chat. The binding process will be sent later.",
-      "6. Both the buyer and seller must confirm that the account is already on the buyer.",
-      "7. After both parties confirm it, the midman will ask for the seller's payment method for releasing the payment.",
-      "8. The midman will send the payment to the seller along with its receipt.",
-      "9. The seller will confirm that the payment has been received.",
-      "10. After all is set, the transaction will be completed and you will be redirected to your private messages.",
+      ...getTransactionProcessSteps(transactionType),
       "",
       "If you understand this, you can now click Understand and Continue below to proceed.",
     ].join("\n")
@@ -64,11 +59,19 @@ export function buildPaymentStartMessage(params: {
   });
 
   const amountLine =
-    params.feePayer === "BUYER"
-      ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} item + ${formatPhpFromCentavos(bd.midmanFeeCentavos)} midman fee).`
-      : params.sellerFeeMode === "PAY_DIRECT"
-        ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (item price). @${params.sellerName}, please send ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (midman fee).`
-        : `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)}. I will deduct the ${formatPhpFromCentavos(bd.midmanFeeCentavos)} fee and release ${formatPhpFromCentavos(bd.sellerPayoutCentavos)} to ${params.sellerName}.`;
+    params.feePayer === "SPLIT" && bd.itemPriceCentavos > 0
+      ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} item + ${formatPhpFromCentavos(bd.buyerTotalCentavos - bd.itemPriceCentavos)} half fee). I will deduct the other half and release ${formatPhpFromCentavos(bd.sellerPayoutCentavos)} to ${params.sellerName}.`
+      : params.feePayer === "SPLIT"
+        ? `@${params.buyerName} and @${params.sellerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} and ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (50/50 split midman fee).`
+      : bd.itemPriceCentavos === 0 && params.feePayer === "BUYER"
+        ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (swap midman fee).`
+        : bd.itemPriceCentavos === 0 && params.sellerFeeMode === "PAY_DIRECT"
+          ? `@${params.sellerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (swap midman fee).`
+          : params.feePayer === "BUYER"
+            ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} item + ${formatPhpFromCentavos(bd.midmanFeeCentavos)} midman fee).`
+            : params.sellerFeeMode === "PAY_DIRECT"
+              ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (item price). @${params.sellerName}, please send ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (midman fee).`
+              : `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)}. I will deduct the ${formatPhpFromCentavos(bd.midmanFeeCentavos)} fee and release ${formatPhpFromCentavos(bd.sellerPayoutCentavos)} to ${params.sellerName}.`;
 
   return `Transaction started!\n${amountLine}\nUpload your receipt after paying so I can verify it.`;
 }

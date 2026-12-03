@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canUnsendMessage, isAutomatedMessage, MESSAGE_UNSEND_WINDOW_MS } from "./automated-message";
 import { buildPaymentStartMessage, buildProposalChatMessage } from "./transaction-messages";
 
 describe("buildPaymentStartMessage", () => {
@@ -41,6 +42,22 @@ describe("buildPaymentStartMessage", () => {
     expect(msg).toContain("1,500");
     expect(msg).toContain("I will deduct the");
     expect(msg).toContain("1,400 to Bob");
+  });
+
+  it("splits fee 50/50 on direct buy (buyer adds half, seller deducts half)", () => {
+    const msg = buildPaymentStartMessage({
+      buyerName: "Alice",
+      sellerName: "Bob",
+      itemPriceCentavos: 100000,
+      midmanFeeCentavos: 10000,
+      feePayer: "SPLIT",
+      sellerFeeMode: null,
+      methods,
+    });
+    expect(msg).toContain("@Alice, please choose a payment method below and send");
+    expect(msg).toContain("1,050");
+    expect(msg).toContain("50 half fee");
+    expect(msg).toContain("950 to Bob");
   });
 });
 
@@ -94,5 +111,21 @@ describe("buildProposalChatMessage", () => {
     expect(msg).toContain("change the price from");
     expect(msg).toContain("1,500");
     expect(msg).toContain("1,400");
+  });
+});
+
+describe("isAutomatedMessage", () => {
+  it("flags system and workflow automated messages and allows normal user messages", () => {
+    expect(isAutomatedMessage("[SYSTEM] Hello")).toBe(true);
+    expect(isAutomatedMessage("Midman verified payment from @Alice.")).toBe(true);
+    expect(isAutomatedMessage("Uploaded payment receipt via GCash. Waiting for midman verification.")).toBe(true);
+    expect(isAutomatedMessage("Transaction started!\n@Alice, please choose a payment method below.")).toBe(true);
+    expect(isAutomatedMessage("Hey bro are you ready?")).toBe(false);
+  });
+
+  it("enforces the 15-minute unsend window", () => {
+    const base = Date.parse("2026-12-01T12:00:00Z");
+    expect(canUnsendMessage(new Date(base), base + MESSAGE_UNSEND_WINDOW_MS)).toBe(true);
+    expect(canUnsendMessage(new Date(base), base + MESSAGE_UNSEND_WINDOW_MS + 1)).toBe(false);
   });
 });

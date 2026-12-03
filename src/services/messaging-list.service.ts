@@ -18,6 +18,9 @@ export async function getDirectConversationListItems(
         ON c.id = m.conversation_id
       WHERE c.type = 'DIRECT'
         AND m.sender_id <> ${userId}::uuid
+        AND m.unsent_at IS NULL
+        AND NOT (${userId}::uuid = ANY(m.deleted_for_user_ids))
+        AND (cm.hidden_at IS NULL OR m.created_at > cm.hidden_at)
         AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)
       GROUP BY m.conversation_id
     `,
@@ -25,7 +28,14 @@ export async function getDirectConversationListItems(
 
   const unreadMap = new Map(unreadRows.map((r) => [r.conversation_id, r.unread_count]));
 
-  return conversations.map((conv) => {
+  return conversations
+    .filter((conv) => {
+      const me = conv.members.find((m) => m.userId === userId);
+      if (!me?.hiddenAt) return true;
+      const lastMsg = conv.messages[0];
+      return Boolean(lastMsg && lastMsg.createdAt > me.hiddenAt);
+    })
+    .map((conv) => {
     const other = conv.members.find((m) => m.userId !== userId);
     const lastMsg = conv.messages[0];
     const lastFromMe = Boolean(lastMsg && lastMsg.senderId === userId);
@@ -48,7 +58,7 @@ export async function getDirectConversationListItems(
       listingId: conv.listing?.id ?? null,
       listingTitle: conv.listing?.title ?? null,
       listingPriceCentavos: conv.listing?.priceCentavos ?? null,
-      lastMessageBody: lastMsg?.body ?? null,
+      lastMessageBody: lastMsg ? (lastMsg.unsentAt ? "Message unsent" : lastMsg.body) : null,
       lastMessageAt: lastMsg?.createdAt.toISOString() ?? conv.updatedAt.toISOString(),
       unreadCount,
       readStatus: !lastMsg

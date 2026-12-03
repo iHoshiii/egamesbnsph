@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import type { UnreadCounts } from "@/components/messaging/chat-sync";
@@ -25,6 +26,7 @@ export function useUnreadMessages(
   userId: string | null,
   initialCounts: UnreadCounts,
 ): UnreadCounts {
+  const router = useRouter();
   const queryClient = useQueryClient();
 
   const { data } = useQuery({
@@ -41,9 +43,9 @@ export function useUnreadMessages(
 
   useEffect(() => {
     if (!userId) return;
-    attachSharedUnreadRealtime(userId, queryClient);
+    attachSharedUnreadRealtime(userId, queryClient, (url) => router.push(url));
     return () => detachSharedUnreadRealtime(userId);
-  }, [userId, queryClient]);
+  }, [userId, queryClient, router]);
 
   return userId ? (data ?? initialCounts) : ZERO_COUNTS;
 }

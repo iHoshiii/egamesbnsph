@@ -23,7 +23,9 @@ export function MessagesSidebar({
   onSelect,
   onPrefetch,
 }: MessagesSidebarProps) {
-  const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "UNREAD">(() =>
+    items.some((c) => c.unreadCount > 0) ? "UNREAD" : "ALL",
+  );
   const [search, setSearch] = useState("");
 
   const totalUnread = items.reduce((sum, c) => sum + c.unreadCount, 0);
@@ -38,7 +40,7 @@ export function MessagesSidebar({
   });
 
   return (
-    <div className="flex h-full flex-col border-r border-border bg-card">
+    <div className="flex h-full w-full min-w-0 flex-col overflow-hidden border-r border-border bg-card">
       <div className="space-y-3 border-b border-border p-3.5">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold tracking-tight">Chats</h1>
@@ -129,7 +131,7 @@ export function MessagesSidebar({
                           ? `You: ${conv.lastMessageBody}`
                           : conv.lastMessageBody
                         : "No messages yet"}
-                      {relTime ? ` · ${relTime}` : ""}
+                      <span suppressHydrationWarning>{relTime ? ` · ${relTime}` : ""}</span>
                     </p>
                   </div>
                   <div className="shrink-0">

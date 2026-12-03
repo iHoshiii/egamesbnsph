@@ -2,6 +2,7 @@
 
 import { ClipboardCheck, Handshake, X } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
+import { formatTransactionTypeLabel } from "@/lib/utils/midman-fee";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProposalReviewDialog, type ProposalChangeFocus } from "./proposal-review-dialog";
@@ -39,15 +40,22 @@ export function ProposalBanner({
           <Badge variant={proposal.status === "ACCEPTED" ? "default" : "secondary"} className="text-[10px]">
             {proposal.status === "REJECTED" ? "DECLINED" : proposal.status}
           </Badge>
-          {proposal.agreedPriceCentavos !== null && proposal.midmanFeeCentavos !== null && (
+          <Badge variant="outline" className="text-[10px]">
+            {formatTransactionTypeLabel(proposal.transactionType)}
+          </Badge>
+          {proposal.midmanFeeCentavos !== null && (
             <span className="text-muted-foreground">
-              {formatPhpFromCentavos(proposal.agreedPriceCentavos)} · Fee{" "}
-              {formatPhpFromCentavos(proposal.midmanFeeCentavos)}
+              {proposal.transactionType !== "ACCOUNT_SWAP" && proposal.agreedPriceCentavos !== null
+                ? `${formatPhpFromCentavos(proposal.agreedPriceCentavos)} · `
+                : ""}
+              Fee {formatPhpFromCentavos(proposal.midmanFeeCentavos)}
             </span>
           )}
-          <Badge variant="outline" className="text-[10px]">
-            Your role: {myRole}
-          </Badge>
+          {proposal.transactionType !== "ACCOUNT_SWAP" && (
+            <Badge variant="outline" className="text-[10px]">
+              Your role: {proposal.transactionType === "SWAP_WITH_CASH" ? (myRole === "Buyer" ? "Adding Cash" : "Receiving Cash") : myRole}
+            </Badge>
+          )}
         </div>
         {canRespond && (
           <div className="flex items-center gap-1.5">

@@ -7,6 +7,16 @@ export const MAX_IMAGE_BYTES = 500 * 1024;
 export const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
 export const MAX_VIDEO_DURATION_SECONDS = 30;
 export const MAX_DESCRIPTION_CHARS = 1000;
+export const MAX_TITLE_WORDS = 20;
+export const MAX_PRICE_DIGITS = 7;
+export const MAX_PRICE_PESOS = 9_999_999;
+export const MAX_SKINS_DIGITS = 5;
+export const MAX_SKINS_COUNT = 99_999;
+
+export function countListingTitleWords(value: string): number {
+  const trimmed = value.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
 
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
@@ -69,19 +79,23 @@ function validateListingMedia(media: ListingMediaInput[], ctx: z.RefinementCtx) 
 const baseListingFields = {
   title: z
     .string()
+    .trim()
     .min(4, "Title must be at least 4 characters.")
-    .max(100, "Title must be 100 characters or fewer.")
-    .trim(),
+    .max(200, "Title must be 200 characters or fewer.")
+    .refine(
+      (v) => countListingTitleWords(v) <= MAX_TITLE_WORDS,
+      `Title must be ${MAX_TITLE_WORDS} words or fewer.`,
+    ),
   categoryId: z.string().uuid("Please select a valid category."),
   pricePesos: z
     .number({ message: "Please enter a valid price." })
     .min(50, "Minimum price is PHP 50.")
-    .max(500000, "Maximum price is PHP 500,000."),
+    .max(MAX_PRICE_PESOS, `Maximum price is PHP ${MAX_PRICE_PESOS.toLocaleString("en-PH")}.`),
   skinsCount: z
     .number()
     .int("Number of skins must be a whole number.")
     .min(0, "Number of skins cannot be negative.")
-    .max(2000, "Number of skins looks too high.")
+    .max(MAX_SKINS_COUNT, `Number of skins must be ${MAX_SKINS_DIGITS} digits or fewer.`)
     .nullable()
     .optional(),
   collectorLevel: z.string().max(60).nullable().optional(),

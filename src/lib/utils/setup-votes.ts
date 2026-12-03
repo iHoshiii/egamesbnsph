@@ -16,7 +16,7 @@ export function parseFeeVotes(raw: unknown): Record<string, FeeVoteChoice> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: Record<string, FeeVoteChoice> = {};
   for (const [k, v] of Object.entries(raw)) {
-    if (v === "BUYER" || v === "SELLER_PAY_DIRECT" || v === "SELLER_DEDUCT") {
+    if (v === "BUYER" || v === "SELLER_PAY_DIRECT" || v === "SELLER_DEDUCT" || v === "SPLIT") {
       out[k] = v;
     }
   }
@@ -68,7 +68,7 @@ export function evaluateFeeVotes(
   const votedCount = (va ? 1 : 0) + (vb ? 1 : 0);
 
   if (va && vb && va === vb) {
-    const feePayer: FeePayerValue = va === "BUYER" ? "BUYER" : "SELLER";
+    const feePayer: FeePayerValue = va === "SPLIT" ? "SPLIT" : va === "BUYER" ? "BUYER" : "SELLER";
     const sellerFeeMode: SellerFeeModeValue | null =
       va === "SELLER_PAY_DIRECT"
         ? "PAY_DIRECT"

@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import { getActiveListings, getListingCategories } from "@/services/listing.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
+import type { ListingSortOption } from "@/types/listing";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { MarketplaceBanner } from "@/components/marketplace/marketplace-banner";
+import { MarketplaceToolbar } from "@/components/marketplace/marketplace-toolbar";
+
+const VALID_SORTS = new Set<ListingSortOption>(["latest", "oldest", "price_asc", "price_desc"]);
 
 interface MarketplaceSearchParams {
   q?: string;
@@ -13,6 +17,7 @@ interface MarketplaceSearchParams {
   minSkins?: string;
   minPrice?: string;
   maxPrice?: string;
+  sort?: string;
 }
 
 async function MarketplaceContent({
@@ -24,6 +29,10 @@ async function MarketplaceContent({
   const minSkins = sp.minSkins ? Number(sp.minSkins) : undefined;
   const minPricePesos = sp.minPrice ? Number(sp.minPrice) : undefined;
   const maxPricePesos = sp.maxPrice ? Number(sp.maxPrice) : undefined;
+  const sort: ListingSortOption =
+    sp.sort && VALID_SORTS.has(sp.sort as ListingSortOption)
+      ? (sp.sort as ListingSortOption)
+      : "latest";
 
   const [categories, listings] = await Promise.all([
     getListingCategories(),
@@ -42,12 +51,14 @@ async function MarketplaceContent({
         maxPricePesos && Number.isFinite(maxPricePesos)
           ? pesosToCentavos(maxPricePesos)
           : undefined,
+      sort,
     }),
   ]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
       <MarketplaceBanner categories={categories} searchParams={sp} />
+      <MarketplaceToolbar totalCount={listings.length} currentSort={sort} />
 
       {listings.length === 0 ? (
         <div className="rounded-2xl border border-dashed bg-card py-16 text-center text-sm text-muted-foreground">
@@ -72,7 +83,9 @@ async function MarketplaceContent({
                 item.seller.profile?.username ??
                 "Seller"
               }
+              sellerIsMidman={item.seller.midmanProfile?.verificationStatus === "VERIFIED"}
               sellerSoldCount={item.seller._count.sellerTransactions}
+              createdAt={item.createdAt}
               media={item.media.map((m) => ({
                 id: m.id,
                 mediaType: m.mediaType,

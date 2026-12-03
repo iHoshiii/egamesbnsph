@@ -120,7 +120,7 @@ export function PaymentSubmitForm({
 
           <ReceiptFilePicker file={file} onChange={setFile} />
 
-          <Button type="submit" className="w-full gap-1.5" disabled={busy}>
+          <Button type="submit" className="w-full gap-1.5" disabled={busy || !file || !(Number(amount) > 0)}>
             <Upload className="h-4 w-4" />
             {submitLabel}
           </Button>
