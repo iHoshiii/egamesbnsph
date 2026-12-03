@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
-import { confirmSellerPayoutReceivedAction } from "@/app/actions/transaction-payout";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { Button } from "@/components/ui/button";
 
 interface SellerConfirmPayoutBarProps {
@@ -22,7 +21,7 @@ export function SellerConfirmPayoutBar({
 
   async function handleConfirm() {
     setBusy(true);
-    const res = await confirmSellerPayoutReceivedAction(transactionId);
+    const res = await postTransactionAction({ action: "confirm_payout", transactionId });
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success("Payment received confirmed. Transaction completed!");
@@ -39,8 +38,7 @@ export function SellerConfirmPayoutBar({
           Check the midman&apos;s receipt in chat and confirm once you receive the money.
         </p>
       </div>
-      <Button type="button" size="sm" disabled={busy} onClick={handleConfirm} className="shrink-0 gap-1.5">
-        <CheckCircle2 className="h-4 w-4" />
+      <Button type="button" size="sm" disabled={busy} onClick={handleConfirm} className="shrink-0">
         {busy ? "Confirming..." : "Payment Received"}
       </Button>
     </div>

@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { markTransactionDoneAction } from "@/app/actions/transaction";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { Button } from "@/components/ui/button";
 
 interface TransactionDoneBarProps {
@@ -28,7 +27,7 @@ export function TransactionDoneBar({
 
   async function handleDone() {
     setBusy(true);
-    const res = await markTransactionDoneAction(transactionId);
+    const res = await postTransactionAction<{ completed?: boolean }>({ action: "mark_done", transactionId });
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success(
@@ -58,9 +57,8 @@ export function TransactionDoneBar({
         size="sm"
         disabled={busy || myConfirmed}
         onClick={handleDone}
-        className="shrink-0 gap-1.5"
+        className="shrink-0"
       >
-        <CheckCircle2 className="h-4 w-4" />
         {myConfirmed ? "Confirmed" : busy ? "Confirming..." : "Transaction Done"}
       </Button>
     </div>
