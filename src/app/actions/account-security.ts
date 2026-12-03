@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 const changePasswordSchema = z
   .object({
@@ -51,7 +52,9 @@ export async function changePasswordAction(input: {
   const { error: updateErr } = await supabase.auth.updateUser({
     password: parsed.data.newPassword,
   });
-  if (updateErr) return { error: updateErr.message };
+  if (updateErr) {
+    return { error: toUserErrorMessage(updateErr, "Could not update your password. Please try again.") };
+  }
 
   return { ok: true };
 }

@@ -7,6 +7,7 @@ import {
   deleteConversationForUser,
   removeMessageForUser,
 } from "@/services/messaging-delete.service";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 const uuidSchema = z.string().uuid();
 const removeMessageSchema = z.object({
@@ -25,7 +26,7 @@ export async function deleteConversationAction(conversationId: string) {
     revalidatePath("/messages");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to delete conversation." };
+    return { error: toUserErrorMessage(err, "Could not delete this conversation. Please try again.") };
   }
 }
 
@@ -37,6 +38,6 @@ export async function removeMessageAction(payload: unknown) {
   try {
     return await removeMessageForUser(parsed.data.messageId, user.id, parsed.data.mode);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to remove message." };
+    return { error: toUserErrorMessage(err, "Could not remove this message. Please try again.") };
   }
 }

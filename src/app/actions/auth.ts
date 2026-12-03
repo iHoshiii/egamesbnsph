@@ -7,6 +7,7 @@ import { forgotPasswordSchema, loginSchema, registerSchema } from "@/lib/validat
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { getRequestIp } from "@/lib/utils/request-ip";
 import { getSafeRedirectPath } from "@/lib/utils/redirect";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 import type { AuthActionState } from "@/types/auth";
 export type { AuthActionState };
@@ -40,7 +41,7 @@ export async function signInAction(
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: toUserErrorMessage(error, "Could not sign in. Please check your details and try again.") };
   }
 
   if (data.user) {
@@ -99,7 +100,7 @@ export async function signUpAction(
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: toUserErrorMessage(error, "Could not create your account. Please try again.") };
   }
 
   if (data.session) {

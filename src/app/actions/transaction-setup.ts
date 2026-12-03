@@ -10,6 +10,7 @@ import {
 } from "@/services/transaction-setup.service";
 import { midmanStopTransaction } from "@/services/transaction-terminate.service";
 import { stopTransactionSchema } from "@/lib/validations/transaction";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 const feeVoteSchema = z.object({
   transactionId: z.string().uuid(),
@@ -25,7 +26,7 @@ export async function acknowledgeFlowAction(transactionId: string) {
   try {
     return await acknowledgeTransactionFlow(transactionId, user.id);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to confirm." };
+    return { error: toUserErrorMessage(err, "Could not confirm right now. Please try again.") };
   }
 }
 
@@ -37,7 +38,7 @@ export async function voteFeePayerAction(payload: unknown) {
   try {
     return await voteTransactionFeePayer(parsed.data.transactionId, user.id, parsed.data.choice);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit vote." };
+    return { error: toUserErrorMessage(err, "Could not submit your vote. Please try again.") };
   }
 }
 
@@ -50,7 +51,7 @@ export async function deleteCancelledTransactionAction(transactionId: string) {
   try {
     return await deleteCancelledTransaction(transactionId, user.id);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to delete transaction." };
+    return { error: toUserErrorMessage(err, "Could not delete this transaction. Please try again.") };
   }
 }
 
@@ -76,6 +77,6 @@ export async function stopTransactionAction(payload: unknown) {
     }
     return res;
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to stop transaction." };
+    return { error: toUserErrorMessage(err, "Could not stop this transaction. Please try again.") };
   }
 }

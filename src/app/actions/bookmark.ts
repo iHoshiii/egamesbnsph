@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { toggleListingBookmark } from "@/services/bookmark.service";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 export async function toggleBookmarkAction(listingId: string) {
   const user = await getCurrentSessionUser();
@@ -19,6 +20,6 @@ export async function toggleBookmarkAction(listingId: string) {
     revalidatePath("/bookmarks");
     return result;
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to update bookmark." };
+    return { error: toUserErrorMessage(err, "Could not update bookmark. Please try again.") };
   }
 }

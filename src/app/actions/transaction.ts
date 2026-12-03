@@ -14,6 +14,7 @@ import {
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { validateUploadFile } from "@/lib/validations/upload";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 export async function respondAssignmentAction(transactionId: string, accept: boolean, reason?: string) {
   const user = await getCurrentSessionUser();
@@ -22,7 +23,7 @@ export async function respondAssignmentAction(transactionId: string, accept: boo
     await midmanRespondAssignment(transactionId, user.id, accept, reason);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Action failed." };
+    return { error: toUserErrorMessage(err, "Could not update the assignment. Please try again.") };
   }
 }
 
@@ -60,7 +61,7 @@ export async function submitPaymentAction(payload: unknown) {
     );
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit payment." };
+    return { error: toUserErrorMessage(err, "Could not submit your payment. Please try again.") };
   }
 }
 
@@ -74,7 +75,7 @@ export async function verifyPaymentAction(payload: unknown) {
     await verifyPayment(parsed.data.paymentId, user.id, parsed.data.decision, parsed.data.notes);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to verify payment." };
+    return { error: toUserErrorMessage(err, "Could not verify the payment. Please try again.") };
   }
 }
 
@@ -86,6 +87,6 @@ export async function markTransactionDoneAction(transactionId: string) {
     if (result.completed) revalidatePath("/marketplace");
     return { ok: true, completed: result.completed };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to mark transaction done." };
+    return { error: toUserErrorMessage(err, "Could not mark the transaction done. Please try again.") };
   }
 }
