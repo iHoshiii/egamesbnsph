@@ -89,7 +89,7 @@ export function StopStepOne({
 
       <div className="space-y-1">
         <label htmlFor="stop-tx-note" className="text-xs font-medium text-foreground">
-          Reason (Required, min 10 characters)
+          Reason (min 10 characters){note.trim().length < 10 && <span className="text-destructive"> *</span>}
         </label>
         <textarea
           id="stop-tx-note"
@@ -104,7 +104,11 @@ export function StopStepOne({
 
       <div className="space-y-1">
         <p className="text-xs font-medium text-foreground">
-          {requiresProof ? "Refund or Evidence Proof (Required)" : "Proof Screenshot (Optional)"}
+          {requiresProof ? (
+            <>Refund or Evidence Proof{!proofFile && <span className="text-destructive"> *</span>}</>
+          ) : (
+            "Proof Screenshot (Optional)"
+          )}
         </p>
         <ReceiptFilePicker file={proofFile} onChange={onProofChange} />
       </div>
