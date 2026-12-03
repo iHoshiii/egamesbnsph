@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateMidmanFeeCentavos,
   calculatePaymentBreakdown,
+  calculateTransactionFeeCentavos,
   formatFeeTierSummary,
   type FeeTierInput,
 } from "./midman-fee";
@@ -70,6 +71,26 @@ describe("midman fee calculator", () => {
     expect(swapSplit.buyerTotalCentavos).toBe(5000);
     expect(swapSplit.sellerFeeDueCentavos).toBe(5000);
     expect(swapSplit.sellerPayoutCentavos).toBe(0);
+  });
+
+  it("calculates Swap + Add Cash fee as swapping fee plus 50% buying fee with buying fee floor", () => {
+    expect(
+      calculateTransactionFeeCentavos({
+        transactionType: "SWAP_WITH_CASH",
+        priceCentavos: 50000,
+        tiers: SAMPLE_TIERS,
+        swapFeeCentavos: 10000,
+      }),
+    ).toBe(12500);
+
+    expect(
+      calculateTransactionFeeCentavos({
+        transactionType: "SWAP_WITH_CASH",
+        priceCentavos: 2000000,
+        tiers: SAMPLE_TIERS,
+        swapFeeCentavos: 10000,
+      }),
+    ).toBe(60000);
   });
 
   it("formats readable tier summaries", () => {

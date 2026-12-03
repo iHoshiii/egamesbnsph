@@ -15,6 +15,8 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
   const { record, state, midmanName, nameOf } = await loadSwapTransaction(transactionId);
   const t1Name = nameOf(state.trader1Id);
   const t2Name = nameOf(state.trader2Id);
+  const heldRole = record.transactionType === "SWAP_WITH_CASH" ? "Trader 2" : "Trader 1";
+  const otherRole = record.transactionType === "SWAP_WITH_CASH" ? "Trader 1" : "Trader 2";
   const now = new Date();
 
   const transitions: Partial<
@@ -22,29 +24,29 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
   > = {
     T1_REBIND: {
       actorId: state.trader1Id, next: "MIDMAN_HOLD", event: "SWAP_T1_REBIND_REQUESTED",
-      summary: `${t1Name} (Trader 1) requested rebind to midman email.`,
-      msg: `${SYSTEM_MESSAGE_PREFIX}@${t1Name} (**Trader 1**) confirmed that the rebind to the midman's email has been requested. @${midmanName}, please verify and click **Confirm Account On Hold** below once secured.`,
+      summary: `${t1Name} (${heldRole}) requested rebind to midman email.`,
+      msg: `${SYSTEM_MESSAGE_PREFIX}@${t1Name} (**${heldRole}**) confirmed that the rebind to the midman's email has been requested. @${midmanName}, please verify and click **Confirm Account On Hold** below once secured.`,
     },
     MIDMAN_HOLD: {
       actorId: record.midmanProfile.userId, next: "T2_SURRENDER", event: "SWAP_MIDMAN_HOLD_CONFIRMED",
       summary: `Midman confirmed ${t1Name}'s account is on hold.`,
-      msg: `${SYSTEM_MESSAGE_PREFIX}@${midmanName} confirmed that @${t1Name}'s account is now **ON HOLD**. @${t2Name} (**Trader 2**), you can now directly surrender and bind your account to @${t1Name}. Click **Confirm Account Bound** below once done.`,
+      msg: `${SYSTEM_MESSAGE_PREFIX}@${midmanName} confirmed that @${t1Name}'s account is now **ON HOLD**. @${t2Name} (**${otherRole}**), you can now directly surrender and bind your account to @${t1Name}. Click **Confirm Account Bound** below once done.`,
       sendGuide: true,
     },
     T2_SURRENDER: {
       actorId: state.trader2Id, next: "T1_CONFIRM", event: "SWAP_T2_SURRENDERED",
-      summary: `${t2Name} (Trader 2) confirmed account bound to ${t1Name}.`,
-      msg: `${SYSTEM_MESSAGE_PREFIX}@${t2Name} (**Trader 2**) confirmed that the account has been bound to @${t1Name}. @${t1Name} (**Trader 1**), please check and secure the account thoroughly, then click **Confirm Account Received** below.`,
+      summary: `${t2Name} (${otherRole}) confirmed account bound to ${t1Name}.`,
+      msg: `${SYSTEM_MESSAGE_PREFIX}@${t2Name} (**${otherRole}**) confirmed that the account has been bound to @${t1Name}. @${t1Name} (**${heldRole}**), please check and secure the account thoroughly, then click **Confirm Account Received** below.`,
     },
     T1_CONFIRM: {
       actorId: state.trader1Id, next: "T2_EMAIL", event: "SWAP_T1_CONFIRMED",
-      summary: `${t1Name} (Trader 1) confirmed receiving ${t2Name}'s account.`,
-      msg: `${SYSTEM_MESSAGE_PREFIX}@${t1Name} (**Trader 1**) confirmed the account is received and secured! @${t2Name} (**Trader 2**), please send your email address below so @${midmanName} can release and rebind the held account to you.`,
+      summary: `${t1Name} (${heldRole}) confirmed receiving ${t2Name}'s account.`,
+      msg: `${SYSTEM_MESSAGE_PREFIX}@${t1Name} (**${heldRole}**) confirmed the account is received and secured! @${t2Name} (**${otherRole}**), please send your email address below so @${midmanName} can release and rebind the held account to you.`,
     },
     MIDMAN_RELEASE: {
       actorId: record.midmanProfile.userId, next: "T2_CONFIRM", event: "SWAP_MIDMAN_RELEASED",
       summary: `Midman released held account to ${t2Name} (${state.trader2Email ?? ""}).`,
-      msg: `${SYSTEM_MESSAGE_PREFIX}@${midmanName} confirmed that the held account has been released to @${t2Name}'s email (**${state.trader2Email ?? ""}**). @${t2Name} (**Trader 2**), please check and secure the account thoroughly, then click **Confirm Transaction Done** below.`,
+      msg: `${SYSTEM_MESSAGE_PREFIX}@${midmanName} confirmed that the held account has been released to @${t2Name}'s email (**${state.trader2Email ?? ""}**). @${t2Name} (**${otherRole}**), please check and secure the account thoroughly, then click **Confirm Transaction Done** below.`,
     },
   };
 
@@ -63,7 +65,7 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
   }
 
   if (state.step !== "T2_CONFIRM") throw new Error("No confirmation button is active for this step.");
-  if (userId !== state.trader2Id) throw new Error("Only Trader 2 can confirm final receipt.");
+  if (userId !== state.trader2Id) throw new Error(`Only ${otherRole} can confirm final receipt.`);
 
   const payout = calculatePaymentBreakdown({
     itemPriceCentavos: record.agreedAmountCentavos ?? record.listing.priceCentavos,
@@ -119,7 +121,7 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
       data: {
         conversationId: record.conversationId,
         senderId: record.midmanProfile.userId,
-        body: `Both accounts are swapped and confirmed!\n@${t1Name} (**Trader 1**), please fill out your payment details below so I can release your ${formatPhpFromCentavos(payout)}.`,
+        body: `Both accounts are swapped and confirmed!\n@${t2Name} (**Trader 1**), please fill out your payment details below so I can release your ${formatPhpFromCentavos(payout)}.`,
         createdAt: now,
       },
     }),

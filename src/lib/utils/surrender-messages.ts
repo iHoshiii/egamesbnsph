@@ -19,7 +19,7 @@ export function buildPostSurrenderMessages(params: {
   }
   if (transactionType === "SWAP_WITH_CASH") {
     return [
-      `${SYSTEM_MESSAGE_PREFIX}@${sellerName} is **Trader 1** (account to be held) and @${buyerName} is **Trader 2** (cash adder). @${midmanName}, please send the hold email address below where @${sellerName} can rebind the account.`,
+      `${SYSTEM_MESSAGE_PREFIX}@${buyerName} is **Trader 2** (Cash Sender, account to be held) and @${sellerName} is **Trader 1** (Cash Receiver). @${midmanName}, please send the hold email address below where @${buyerName} can rebind the account.`,
     ];
   }
   const holdNotice = infoSurrendered

@@ -91,9 +91,9 @@ export function MidmanProfileDialog({ midmanId, onOpenChange }: { midmanId: stri
                   {data.feeTiers.map((t) => (<li key={t.id} className="truncate">{formatFeeTierLine(t)}</li>))}
                 </ul>
               ) : (<p className="text-muted-foreground">{data.feeDescription}</p>)}
-              <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap justify-between gap-2 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
                 <span>Swap = {formatPhpFromCentavos(data.swapFeeCentavos)}</span>
-                <span>Swap+Cash = {formatPhpFromCentavos(data.swapWithCashFeeCentavos)}</span>
+                <span>Swap+Cash = {formatPhpFromCentavos(data.swapFeeCentavos)} + 50% Buy fee</span>
               </div>
             </div>
 

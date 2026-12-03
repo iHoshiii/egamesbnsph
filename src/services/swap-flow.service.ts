@@ -113,8 +113,9 @@ export async function submitSwapEmail(transactionId: string, userId: string, raw
     ? { ...state, step: "T1_REBIND" as const, midmanEmail: email }
     : { ...state, step: "MIDMAN_RELEASE" as const, trader2Email: email };
   const t1Name = nameOf(state.trader1Id);
+  const heldRole = record.transactionType === "SWAP_WITH_CASH" ? "Trader 2" : "Trader 1";
   const body = isMidmanStep
-    ? `@${t1Name} (Trader 1), please rebind your account to this email address: **${email}**\nClick **Confirm Rebind Requested** below once you have requested the rebind.`
+    ? `@${t1Name} (${heldRole}), please rebind your account to this email address: **${email}**\nClick **Confirm Rebind Requested** below once you have requested the rebind.`
     : `@${midmanName}, please rebind the held account to my email address: **${email}**\nClick **Confirm Account Released** below once done.`;
 
   await prisma.$transaction([

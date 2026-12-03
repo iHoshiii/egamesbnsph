@@ -34,7 +34,6 @@ function toRows(tiers: FeeTierInput[]): TierRow[] {
 export function MidmanPricingSettings({
   initialTiers,
   initialSwapFeeCentavos = 15000,
-  initialSwapWithCashFeeCentavos = 20000,
 }: {
   initialTiers: FeeTierInput[];
   initialDescription?: string;
@@ -43,7 +42,6 @@ export function MidmanPricingSettings({
 }) {
   const [rows, setRows] = useState<TierRow[]>(() => toRows(initialTiers));
   const [swapFeePesos, setSwapFeePesos] = useState(() => String(Math.round(initialSwapFeeCentavos / 100)));
-  const [swapCashFeePesos, setSwapCashFeePesos] = useState(() => String(Math.round(initialSwapWithCashFeeCentavos / 100)));
   const [saving, setSaving] = useState(false);
 
   function updateRow(idx: number, patch: Partial<TierRow>) {
@@ -68,7 +66,6 @@ export function MidmanPricingSettings({
     const res = await updateMidmanPricingAction({
       tiers,
       swapFeePesos: Number(swapFeePesos || 0),
-      swapWithCashFeePesos: Number(swapCashFeePesos || 0),
     });
     setSaving(false);
     if (res.error) { toast.error(res.error); return; }
@@ -94,8 +91,10 @@ export function MidmanPricingSettings({
               <Input type="number" min={0} step="1" value={swapFeePesos} onChange={(e) => setSwapFeePesos(e.target.value)} placeholder="e.g. 150" className="h-9 text-xs" required />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">Swap + Add Cash Fee (₱)</label>
-              <Input type="number" min={0} step="1" value={swapCashFeePesos} onChange={(e) => setSwapCashFeePesos(e.target.value)} placeholder="e.g. 200" className="h-9 text-xs" required />
+              <label className="text-xs font-medium text-foreground">Swap + Add Cash Fee</label>
+              <p className="flex h-9 items-center rounded-md border border-dashed border-border bg-muted/40 px-2.5 text-[11px] text-muted-foreground">
+                Auto: Swapping Fee + 50% Buying Fee (min. Buying Fee)
+              </p>
             </div>
           </div>
 

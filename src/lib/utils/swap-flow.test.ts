@@ -8,7 +8,7 @@ import {
 } from "./swap-flow";
 
 describe("swap-flow state helpers", () => {
-  it("starts Account Swap at HOLD_VOTE and Swap + Add Cash at MIDMAN_EMAIL with Cash Receiver as Trader 1", () => {
+  it("starts Account Swap at HOLD_VOTE and Swap + Add Cash at MIDMAN_EMAIL with Cash Adder held first", () => {
     const swap = createInitialSwapFlow("ACCOUNT_SWAP", "buyer-1", "seller-1");
     expect(swap.step).toBe("HOLD_VOTE");
     expect(swap.trader1Id).toBeNull();
@@ -16,8 +16,8 @@ describe("swap-flow state helpers", () => {
 
     const swapCash = createInitialSwapFlow("SWAP_WITH_CASH", "buyer-1", "seller-1");
     expect(swapCash.step).toBe("MIDMAN_EMAIL");
-    expect(swapCash.trader1Id).toBe("seller-1");
-    expect(swapCash.trader2Id).toBe("buyer-1");
+    expect(swapCash.trader1Id).toBe("buyer-1");
+    expect(swapCash.trader2Id).toBe("seller-1");
   });
 
   it("round-trips serialized swap flow state and falls back cleanly on null", () => {
@@ -33,7 +33,7 @@ describe("swap-flow state helpers", () => {
 
     const fallback = parseSwapFlowState(null, "SWAP_WITH_CASH", "u1", "u2");
     expect(fallback.step).toBe("MIDMAN_EMAIL");
-    expect(fallback.trader1Id).toBe("u2");
+    expect(fallback.trader1Id).toBe("u1");
   });
 
   it("evaluates hold votes for agreement and conflict", () => {
