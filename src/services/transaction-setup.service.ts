@@ -85,6 +85,9 @@ export async function voteTransactionFeePayer(
   if (record.buyerId !== userId && record.sellerId !== userId) {
     throw new Error("Only the buyer or seller can vote on the midman fee.");
   }
+  if (record.transactionType === "ACCOUNT_SWAP" && choice === "SELLER_DEDUCT") {
+    throw new Error("Deducting the fee from cash is not available for account-only swaps.");
+  }
 
   const bName = record.buyer.profile?.displayName ?? record.buyer.profile?.username ?? "Buyer";
   const sName = record.seller.profile?.displayName ?? record.seller.profile?.username ?? "Seller";
@@ -135,23 +138,4 @@ export async function voteTransactionFeePayer(
   });
 }
 
-export async function deleteCancelledTransaction(transactionId: string, userId: string) {
-  const record = await prisma.transaction.findUnique({
-    where: { id: transactionId },
-    include: { midmanProfile: { select: { userId: true } } },
-  });
-
-  if (!record) return { ok: true };
-  if (record.midmanProfile.userId !== userId) {
-    throw new Error("Only the assigned midman can delete a declined transaction room.");
-  }
-  if (record.status !== "CANCELLED") {
-    throw new Error("Only declined or cancelled transactions can be deleted.");
-  }
-
-  await prisma.$transaction([
-    prisma.transaction.delete({ where: { id: transactionId } }),
-    prisma.conversation.delete({ where: { id: record.conversationId } }),
-  ]);
-  return { ok: true };
-}
+export { deleteCancelledTransaction } from "./transaction-terminate.service";

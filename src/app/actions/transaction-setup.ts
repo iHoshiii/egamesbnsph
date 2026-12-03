@@ -68,6 +68,7 @@ export async function stopTransactionAction(payload: unknown) {
       parsed.data.outcome,
       parsed.data.suspectedUserId,
       parsed.data.note,
+      parsed.data.proofUrl,
     );
     revalidatePath("/marketplace");
     if (parsed.data.outcome === "SCAM" && parsed.data.suspectedUserId) {

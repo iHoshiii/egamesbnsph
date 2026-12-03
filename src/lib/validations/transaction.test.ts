@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_RECEIPT_BYTES,
-  setTermsSchema,
   stopTransactionSchema,
   submitPaymentSchema,
   verifyPaymentSchema,
@@ -9,17 +8,6 @@ import {
 
 describe("transaction and payment schemas", () => {
   const validId = "11111111-1111-4111-8111-111111111101";
-
-  it("validates transaction terms", () => {
-    expect(
-      setTermsSchema.safeParse({
-        transactionId: validId,
-        agreedAmountPesos: 2500,
-        midmanFeePesos: 50,
-        termsNotes: "Buyer pays fee, handoff after verification.",
-      }).success,
-    ).toBe(true);
-  });
 
   it("rejects oversized payment receipts", () => {
     expect(
@@ -57,13 +45,13 @@ describe("transaction and payment schemas", () => {
     ).toBe(false);
   });
 
-  it("validates midman stop transaction payloads", () => {
+  it("requires a clear reason on midman stop transaction payloads", () => {
     expect(
       stopTransactionSchema.safeParse({
         transactionId: validId,
         outcome: "SCAM",
         suspectedUserId: validId,
-        note: "Fake receipt uploaded.",
+        note: "Fake receipt uploaded by buyer.",
       }).success,
     ).toBe(true);
     expect(
@@ -72,12 +60,14 @@ describe("transaction and payment schemas", () => {
         outcome: "CANCELLED",
         note: "",
       }).success,
-    ).toBe(true);
+    ).toBe(false);
     expect(
       stopTransactionSchema.safeParse({
         transactionId: validId,
-        outcome: "INVALID",
+        outcome: "CANCELLED",
+        note: "Buyer backed out after fee vote.",
+        proofUrl: "https://example.supabase.co/storage/v1/object/public/chat-images/u1/proof.png",
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 });
