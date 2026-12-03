@@ -3,10 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import { serializeSwapFlowState } from "@/lib/utils/swap-flow";
-import {
-  buildAccountBindingGuideMessage,
-  SYSTEM_MESSAGE_PREFIX,
-} from "@/lib/utils/transaction-messages";
+import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 import type { SwapStep } from "@/types/transaction";
 import { purgeListingMedia } from "./listing-media-cleanup.service";
 import { loadSwapTransaction } from "./swap-flow.service";
@@ -20,7 +17,7 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
   const now = new Date();
 
   const transitions: Partial<
-    Record<SwapStep, { actorId: string | null; next: SwapStep; event: string; summary: string; msg: string; sendGuide?: boolean }>
+    Record<SwapStep, { actorId: string | null; next: SwapStep; event: string; summary: string; msg: string }>
   > = {
     T1_REBIND: {
       actorId: state.trader1Id, next: "MIDMAN_HOLD", event: "SWAP_T1_REBIND_REQUESTED",
@@ -31,7 +28,6 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
       actorId: record.midmanProfile.userId, next: "T2_SURRENDER", event: "SWAP_MIDMAN_HOLD_CONFIRMED",
       summary: `Midman confirmed ${t1Name}'s account is on hold.`,
       msg: `${SYSTEM_MESSAGE_PREFIX}@${midmanName} confirmed that @${t1Name}'s account is now **ON HOLD**. @${t2Name} (**${otherRole}**), you can now directly surrender and bind your account to @${t1Name}. Click **Confirm Account Bound** below once done.`,
-      sendGuide: true,
     },
     T2_SURRENDER: {
       actorId: state.trader2Id, next: "T1_CONFIRM", event: "SWAP_T2_SURRENDERED",
@@ -57,9 +53,8 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
     await prisma.$transaction([
       prisma.transaction.update({ where: { id: transactionId }, data: { fulfillmentNotes: serializeSwapFlowState(nextState), updatedAt: now } }),
       prisma.transactionEvent.create({ data: { transactionId, actorId: userId, eventType: rule.event, summary: rule.summary } }),
-      ...(rule.sendGuide ? [prisma.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: buildAccountBindingGuideMessage(), createdAt: now } })] : []),
-      prisma.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: rule.msg, createdAt: new Date(now.getTime() + 10) } }),
-      prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date(now.getTime() + 10) } }),
+      prisma.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: rule.msg, createdAt: now } }),
+      prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } }),
     ]);
     return { step: rule.next, completed: false };
   }

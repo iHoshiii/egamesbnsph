@@ -6,7 +6,7 @@ import {
   serializeSwapFlowState,
 } from "@/lib/utils/swap-flow";
 import { isSurrenderBlockingProgress } from "@/lib/utils/surrender-flow";
-import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
+import { buildAccountBindingGuideMessage, SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 import { lockTransactionRow } from "./transaction-lock";
 
 export async function loadSwapTransaction(transactionId: string) {
@@ -132,7 +132,10 @@ export async function submitSwapEmail(transactionId: string, userId: string, raw
       },
     }),
     prisma.message.create({ data: { conversationId: record.conversationId, senderId: userId, body, createdAt: now } }),
-    prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } }),
+    ...(isMidmanStep
+      ? [prisma.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: buildAccountBindingGuideMessage(), createdAt: new Date(now.getTime() + 10) } })]
+      : []),
+    prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date(now.getTime() + 10) } }),
   ]);
   return { step: nextState.step };
 }
