@@ -79,7 +79,7 @@ export function DirectChatPane({
     : isBuyer ? "BUYER" : "SELLER";
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-background">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2.5 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
           <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 md:hidden" onClick={onMobileBack}>
@@ -126,7 +126,7 @@ export function DirectChatPane({
         currentUserId={currentUserId}
         initialCache={initialCache}
         lockedRedirect={acceptedTxId ? { href: `/transactions/${acceptedTxId}`, label: "Go to Transaction Room" } : null}
-        className="min-h-0 flex-1 rounded-none border-0"
+        className="h-full min-h-0 flex-1 overflow-hidden rounded-none border-0"
       />
 
       {dialogOpen && (

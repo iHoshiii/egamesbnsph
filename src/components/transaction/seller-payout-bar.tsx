@@ -76,8 +76,8 @@ export function SellerPayoutBar({
         <Input value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} placeholder="Account / Mobile No." className="h-9 text-xs" />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <input
             ref={fileRef}
             type="file"
@@ -85,18 +85,18 @@ export function SellerPayoutBar({
             onChange={(e) => { setQrFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
             className="hidden"
           />
-          <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => fileRef.current?.click()}>
-            <QrCode className="h-3.5 w-3.5" />
-            {qrFile ? qrFile.name : "Upload QR (optional)"}
+          <Button type="button" variant="outline" size="sm" className="h-8 min-w-0 max-w-full gap-1.5 text-xs" onClick={() => fileRef.current?.click()}>
+            <QrCode className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{qrFile ? qrFile.name : "Upload QR (optional)"}</span>
           </Button>
           {qrFile && (
-            <button type="button" onClick={() => setQrFile(null)} aria-label="Remove QR" className="rounded p-0.5 text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => setQrFile(null)} aria-label="Remove QR" className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground">
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
-        <Button type="submit" size="sm" disabled={busy} className="gap-1.5">
+        <Button type="submit" size="sm" disabled={busy} className="shrink-0 gap-1.5">
           <Send className="h-3.5 w-3.5" />
           {busy ? "Sending..." : "Send Payout Details"}
         </Button>

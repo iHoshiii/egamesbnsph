@@ -94,12 +94,12 @@ export function LinkedAccountsCard({ email }: { email: string }) {
       </CardHeader>
 
       <CardContent className="space-y-2.5 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/15 p-3">
-          <div>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/15 p-3">
+          <div className="min-w-0 flex-1">
             <p className="font-semibold text-foreground">Email &amp; Password (Local)</p>
-            <p className="text-[11px] text-muted-foreground">{email}</p>
+            <p className="truncate text-[11px] text-muted-foreground">{email}</p>
           </div>
-          <Badge variant={hasEmail ? "default" : "secondary"}>
+          <Badge variant={hasEmail ? "default" : "secondary"} className="shrink-0">
             {loading ? "Checking..." : hasEmail ? "Connected" : "Primary"}
           </Badge>
         </div>
@@ -112,7 +112,7 @@ export function LinkedAccountsCard({ email }: { email: string }) {
             p.description;
           const busy = busyProvider === p.id;
           return (
-            <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/15 p-3">
+            <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/15 p-3">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <p className="font-semibold text-foreground">{p.label}</p>
@@ -129,7 +129,7 @@ export function LinkedAccountsCard({ email }: { email: string }) {
                   variant="outline"
                   disabled={busy || identities.length <= 1}
                   onClick={() => handleUnlink(linked)}
-                  className="h-8 gap-1.5 text-xs text-destructive"
+                  className="h-8 shrink-0 gap-1.5 text-xs text-destructive"
                 >
                   <Unlink className="h-3.5 w-3.5" />
                   {busy ? "Unlinking..." : "Unlink"}
@@ -141,7 +141,7 @@ export function LinkedAccountsCard({ email }: { email: string }) {
                   variant="outline"
                   disabled={busy || loading}
                   onClick={() => handleLink(p.id)}
-                  className="h-8 text-xs"
+                  className="h-8 shrink-0 text-xs"
                 >
                   {busy ? "Redirecting..." : `Link ${p.label}`}
                 </Button>

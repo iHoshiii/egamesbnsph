@@ -29,9 +29,13 @@ export function SystemChatNotice({
 
   return (
     <div className="py-1.5 text-center">
-      {showDivider && sentLabel && (
-        <div className="my-2">
-          <time dateTime={createdAt} suppressHydrationWarning className="text-[11px] font-medium text-muted-foreground">
+      {(showDivider || revealed) && sentLabel && (
+        <div className={showDivider ? "my-2" : "mb-1"}>
+          <time
+            dateTime={createdAt}
+            suppressHydrationWarning
+            className={showDivider ? "text-[11px] font-medium text-muted-foreground" : "text-[10px] text-muted-foreground"}
+          >
             {sentLabel}
           </time>
         </div>
@@ -51,11 +55,6 @@ export function SystemChatNotice({
           <ChatMentionText text={cleanBody} participantNames={participantNames} currentUserName={currentUserName} boldAllCaps />
         </span>
       </button>
-      {revealed && sentLabel && (
-        <div className="mt-1 text-[10px] text-muted-foreground">
-          <time dateTime={createdAt} suppressHydrationWarning>{sentLabel}</time>
-        </div>
-      )}
     </div>
   );
 }

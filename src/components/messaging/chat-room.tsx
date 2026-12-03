@@ -91,13 +91,13 @@ export function ChatRoom({
   }
 
   return (
-    <div className={cn("flex h-[540px] flex-col rounded-xl border bg-card", className)}>
+    <div className={cn("flex h-[540px] flex-col overflow-hidden rounded-xl border bg-card", className)}>
       {showNotice && (
         <div className="flex items-center justify-between gap-2 border-b bg-cta/10 px-4 py-2 text-xs text-foreground">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0 text-cta" />
             <span>
-              Never send game passwords, OTPs, or recovery codes in chat. Agree on a verified midman before paying.
+              Never send game passwords, OTPs, or recovery codes in chat. Agree on a midman before paying.
             </span>
           </div>
           <button
@@ -111,7 +111,7 @@ export function ChatRoom({
         </div>
       )}
 
-      <div ref={listRef} className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-4">
+      <div ref={listRef} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 sm:p-4">
         {chat.isLoading ? (
           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
             Loading messages...
@@ -134,7 +134,11 @@ export function ChatRoom({
         </div>
       )}
 
-      {aboveFooter}
+      {aboveFooter && (
+        <div className="max-h-[42%] shrink-0 overflow-y-auto overscroll-contain">
+          {aboveFooter}
+        </div>
+      )}
 
       <ChatRoomFooter
         body={body}

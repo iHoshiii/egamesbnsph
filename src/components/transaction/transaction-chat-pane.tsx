@@ -31,7 +31,7 @@ export function TransactionChatPane({
   const priceCentavos = room?.agreedAmountCentavos ?? room?.listingPriceCentavos ?? item.priceCentavos;
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-background">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <TransactionRoomHeader
         item={item}
         room={room}
@@ -63,7 +63,7 @@ export function TransactionChatPane({
             aboveFooter={
               <TransactionAboveFooter room={room} currentUserId={currentUserId} onMutated={refreshRoom} />
             }
-            className="min-h-0 flex-1 rounded-none border-0"
+            className="h-full min-h-0 flex-1 overflow-hidden rounded-none border-0"
           />
         </div>
 

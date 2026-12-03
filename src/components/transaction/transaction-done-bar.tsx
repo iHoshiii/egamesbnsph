@@ -42,8 +42,8 @@ export function TransactionDoneBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-card/95 px-4 py-3 text-xs">
-      <div className="space-y-0.5">
+    <div className="flex items-center justify-between gap-2 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
+      <div className="min-w-0 flex-1 space-y-0.5">
         <p className="font-semibold text-foreground">
           Mark Transaction Done ({count}/2 confirmed)
         </p>
@@ -58,7 +58,7 @@ export function TransactionDoneBar({
         size="sm"
         disabled={busy || myConfirmed}
         onClick={handleDone}
-        className="gap-1.5"
+        className="shrink-0 gap-1.5"
       >
         <CheckCircle2 className="h-4 w-4" />
         {myConfirmed ? "Confirmed" : busy ? "Confirming..." : "Transaction Done"}

@@ -61,12 +61,12 @@ export function MessagesSidebar({
           />
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="grid w-full grid-cols-2 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setFilter("ALL")}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              filter === "ALL" ? "bg-cta text-cta-foreground font-semibold" : "text-muted-foreground hover:bg-muted"
+            className={`inline-flex w-full cursor-pointer items-center justify-center rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              filter === "ALL" ? "bg-cta text-cta-foreground font-semibold" : "bg-muted/40 text-muted-foreground hover:bg-muted"
             }`}
           >
             All
@@ -74,8 +74,8 @@ export function MessagesSidebar({
           <button
             type="button"
             onClick={() => setFilter("UNREAD")}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              filter === "UNREAD" ? "bg-cta text-cta-foreground font-semibold" : "text-muted-foreground hover:bg-muted"
+            className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              filter === "UNREAD" ? "bg-cta text-cta-foreground font-semibold" : "bg-muted/40 text-muted-foreground hover:bg-muted"
             }`}
           >
             Unread
@@ -88,7 +88,7 @@ export function MessagesSidebar({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {filtered.length === 0 ? (
           <p className="px-3 py-10 text-center text-xs text-muted-foreground">
             {filter === "UNREAD" ? "No unread messages." : "No matching chats."}

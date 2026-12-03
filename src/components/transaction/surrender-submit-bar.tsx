@@ -25,18 +25,18 @@ export function SurrenderSubmitBar({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card/95 px-4 py-3 text-xs">
-        <div className="min-w-0 space-y-0.5">
-          <p className="font-semibold text-foreground">
+      <div className="flex items-center justify-between gap-2 border-t border-border bg-card/95 px-2.5 py-2 text-xs sm:px-4 sm:py-2.5">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="truncate text-[10px] font-semibold text-foreground sm:text-xs">
             {wasRejected
               ? "Midman requested you to resubmit verification info"
               : "Surrender verification info privately to Midman"}
           </p>
           {wasRejected && existingSubmission?.reviewNotes && (
-            <p className="text-[11px] text-destructive">Note: {existingSubmission.reviewNotes}</p>
+            <p className="truncate text-[10px] text-destructive sm:text-[11px]">Note: {existingSubmission.reviewNotes}</p>
           )}
         </div>
-        <Button type="button" size="sm" onClick={() => setOpen(true)} className="h-8 shrink-0 px-4 text-xs">
+        <Button type="button" size="sm" onClick={() => setOpen(true)} className="h-7 shrink-0 px-2.5 text-[11px] sm:h-8 sm:px-4 sm:text-xs">
           {wasRejected ? "Resubmit Info" : "Surrender Info"}
         </Button>
       </div>

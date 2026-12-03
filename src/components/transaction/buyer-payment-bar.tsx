@@ -37,13 +37,13 @@ export function BuyerPaymentBar({
   const selectedLabel = selected ? (labels.get(selected.id) ?? selected.methodName) : "";
 
   return (
-    <div className="space-y-3 border-t border-border bg-card/95 px-4 py-3.5">
-      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Wallet className="h-4 w-4 text-cta" />
-        <span>Choose payment method ({formatPhpFromCentavos(expectedAmountCentavos)})</span>
+    <div className="space-y-2 border-t border-border bg-card/95 px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="flex items-center gap-2 text-xs font-semibold text-foreground sm:text-sm">
+        <Wallet className="h-4 w-4 shrink-0 text-cta" />
+        <span className="truncate">Choose payment method ({formatPhpFromCentavos(expectedAmountCentavos)})</span>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
         {sorted.map((pm) => {
           const label = labels.get(pm.id) ?? pm.methodName;
           const displayText = getPaymentDisplayText(label, pm.methodName);
@@ -55,7 +55,7 @@ export function BuyerPaymentBar({
               disabled={unavailable}
               aria-label={unavailable ? `${label} (Unavailable)` : label}
               onClick={() => !unavailable && setSelectedId(pm.id)}
-              className="flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-muted/40 px-4 text-sm font-semibold text-foreground transition hover:border-cta hover:bg-muted/80 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border disabled:hover:bg-muted/40 disabled:active:scale-100"
+              className="flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-muted/40 px-2.5 text-xs font-semibold text-foreground transition hover:border-cta hover:bg-muted/80 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border disabled:hover:bg-muted/40 disabled:active:scale-100 sm:h-12 sm:px-3 sm:text-sm"
             >
               <span className="inline-flex items-center gap-2">
                 <PaymentBrandLogo methodName={pm.methodName} size="lg" />

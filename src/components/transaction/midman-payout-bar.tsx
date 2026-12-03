@@ -78,9 +78,9 @@ export function MidmanPayoutBar({
   }
 
   return (
-    <div className="space-y-3 border-t border-border bg-card/95 px-4 py-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+    <div className="space-y-2.5 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {payout && <PaymentBrandLogo methodName={payout.methodName} size="sm" />}
           <div className="min-w-0">
             <p className="font-semibold text-foreground">
@@ -93,7 +93,7 @@ export function MidmanPayoutBar({
           </div>
         </div>
         {payout?.accountNumber && (
-          <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => handleCopy(payout.accountNumber!)}>
+          <Button type="button" variant="outline" size="sm" className="h-8 shrink-0 gap-1 text-xs" onClick={() => handleCopy(payout.accountNumber!)}>
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy"}
           </Button>

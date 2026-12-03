@@ -67,13 +67,13 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
       ];
 
   return (
-    <div className="space-y-2.5 border-t border-border bg-card/95 px-4 py-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-          <Wallet className="h-3.5 w-3.5 text-cta" />
-          Who pays the {formatPhpFromCentavos(fee)} midman fee?
+    <div className="space-y-2 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold text-foreground">
+          <Wallet className="h-3.5 w-3.5 shrink-0 text-cta" />
+          <span className="min-w-0">Who pays the {formatPhpFromCentavos(fee)} midman fee?</span>
         </span>
-        <Badge variant={ev.conflict ? "destructive" : "secondary"}>
+        <Badge variant={ev.conflict ? "destructive" : "secondary"} className="shrink-0">
           {ev.conflict ? "Mismatch (need 2/2)" : `${ev.votedCount}/2 voted`}
         </Badge>
       </div>
@@ -84,16 +84,16 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
         </p>
       )}
       {canAct ? (
-        <div className={`grid gap-2 ${opts.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`}>
+        <div className={`grid gap-1 sm:gap-2 ${opts.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
           {opts.map((o) => (
             <Button
               key={o.id} size="sm" disabled={busy}
               variant={myVote === o.id ? "default" : "outline"}
               onClick={() => submitFeeVote(o.id)}
-              className="h-auto min-w-0 flex-col whitespace-normal py-1.5 text-center text-xs"
+              className="h-auto min-w-0 flex-col whitespace-normal px-1.5 py-1.5 text-center leading-tight sm:px-3"
             >
-              <span>{o.title}</span>
-              <span className="text-[10px] opacity-80">{o.sub}</span>
+              <span className="text-[10px] font-semibold sm:text-xs">{o.title}</span>
+              <span className="text-[9px] opacity-80 sm:text-[10px]">{o.sub}</span>
             </Button>
           ))}
         </div>

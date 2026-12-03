@@ -67,7 +67,7 @@ export function TransactionsSidebar({
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search transactions..." className="h-9 rounded-full bg-muted/60 pl-8 text-xs" />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="grid w-full grid-cols-5 items-center gap-1">
           {(
             [
               { id: "ALL", label: "All", badge: null },
@@ -81,13 +81,13 @@ export function TransactionsSidebar({
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium transition-colors ${
-                filter === tab.id ? "bg-cta text-cta-foreground font-semibold" : "text-muted-foreground hover:bg-muted"
+              className={`inline-flex w-full min-w-0 cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-1 py-1.5 text-[10px] font-medium transition-colors ${
+                filter === tab.id ? "bg-cta text-cta-foreground font-semibold" : "bg-muted/40 text-muted-foreground hover:bg-muted"
               }`}
             >
-              {tab.label}
+              <span className="truncate">{tab.label}</span>
               {tab.badge && (
-                <span className={`rounded-full px-1 text-[9px] font-bold ${"alert" in tab ? "bg-destructive text-white" : "bg-muted-foreground/20"}`}>
+                <span className={`shrink-0 rounded-full px-1 text-[9px] font-bold ${"alert" in tab ? "bg-destructive text-white" : "bg-muted-foreground/20"}`}>
                   {tab.badge}
                 </span>
               )}
@@ -96,7 +96,7 @@ export function TransactionsSidebar({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {filtered.length === 0 ? (
           <p className="px-3 py-10 text-center text-xs text-muted-foreground">{emptyLabel}</p>
         ) : (

@@ -43,11 +43,11 @@ export function SurrenderMidmanBar({ submissions, onReviewed }: SurrenderMidmanB
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card/95 px-4 py-3 text-xs">
-        <p className="font-semibold text-foreground">
+      <div className="flex items-center justify-between gap-2 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
+        <p className="min-w-0 flex-1 font-semibold text-foreground">
           Private verification info from {pending.map((item) => `@${item.userName}`).join(" and ")} ready for review
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-1.5">
           {pending.map((item) => (
             <Button key={item.id} type="button" size="sm" onClick={() => setSelectedId(item.id)} className="h-8 px-3 text-xs">
               Review {item.userName}

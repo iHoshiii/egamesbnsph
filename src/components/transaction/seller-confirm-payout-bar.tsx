@@ -30,8 +30,8 @@ export function SellerConfirmPayoutBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-card/95 px-4 py-3 text-xs">
-      <div className="space-y-0.5">
+    <div className="flex items-center justify-between gap-2 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
+      <div className="min-w-0 flex-1 space-y-0.5">
         <p className="font-semibold text-foreground">
           Confirm Payout Received ({formatPhpFromCentavos(payoutCentavos)})
         </p>
@@ -39,7 +39,7 @@ export function SellerConfirmPayoutBar({
           Check the midman&apos;s receipt in chat and confirm once you receive the money.
         </p>
       </div>
-      <Button type="button" size="sm" disabled={busy} onClick={handleConfirm} className="gap-1.5">
+      <Button type="button" size="sm" disabled={busy} onClick={handleConfirm} className="shrink-0 gap-1.5">
         <CheckCircle2 className="h-4 w-4" />
         {busy ? "Confirming..." : "Payment Received"}
       </Button>
