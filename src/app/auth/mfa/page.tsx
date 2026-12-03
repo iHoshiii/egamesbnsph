@@ -6,7 +6,7 @@ import { MfaVerifyForm } from "@/components/auth/mfa-verify-form";
 
 async function MfaContent({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const sp = await searchParams;
-  const safeNext = getSafeRedirectPath(sp.next ?? null, "/dashboard");
+  const safeNext = getSafeRedirectPath(sp.next ?? null, "/");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(safeNext)}`);

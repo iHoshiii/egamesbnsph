@@ -33,6 +33,20 @@ const nextConfig: NextConfig = {
       dynamic: 30,
       static: 180,
     },
+    ...(!isProd
+      ? {
+          serverActions: {
+            allowedOrigins: [
+              "localhost:3000",
+              "*.devtunnels.ms",
+              "*.asse.devtunnels.ms",
+              "*.app.github.dev",
+              "*.trycloudflare.com",
+              "*.ngrok-free.app",
+            ],
+          },
+        }
+      : {}),
   },
   turbopack: {
     rules: {

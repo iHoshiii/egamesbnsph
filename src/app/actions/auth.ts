@@ -51,7 +51,7 @@ export async function signInAction(
     }
   }
 
-  const safeNext = getSafeRedirectPath(formData.get("next"), "/dashboard");
+  const safeNext = getSafeRedirectPath(formData.get("next"), "/");
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") {
     redirect(`/auth/mfa?next=${encodeURIComponent(safeNext)}`);
@@ -103,7 +103,7 @@ export async function signUpAction(
   }
 
   if (data.session) {
-    redirect("/dashboard");
+    redirect("/");
   }
 
   return {
@@ -136,7 +136,7 @@ export async function requestPasswordResetAction(
   const supabase = await createClient();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${siteUrl}/auth/callback?next=/dashboard`,
+    redirectTo: `${siteUrl}/auth/callback?next=/`,
   });
 
   // Always return a generic message to avoid revealing registered emails
