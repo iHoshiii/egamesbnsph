@@ -42,8 +42,19 @@ export async function proposeMidman(input: ProposeMidmanInput) {
   const otherUserId = memberIds.find((id) => id !== proposedById);
   if (!otherUserId) throw new Error("Both buyer and seller must be in the conversation.");
 
-  const buyerId = proposerRole === "BUYER" ? proposedById : otherUserId;
-  const sellerId = proposerRole === "SELLER" ? proposedById : otherUserId;
+  // Always lock sellerId to the listing owner on Direct Buy so roles cannot be spoofed
+  const isDirectBuy = transactionType === "DIRECT_BUY";
+  const sellerId = isDirectBuy
+    ? conversation.listing.sellerId
+    : proposerRole === "SELLER"
+      ? proposedById
+      : otherUserId;
+  const buyerId = isDirectBuy
+    ? (memberIds.find((id) => id !== sellerId) ?? otherUserId)
+    : proposerRole === "BUYER"
+      ? proposedById
+      : otherUserId;
+  const effectiveRole: "BUYER" | "SELLER" = proposedById === buyerId ? "BUYER" : "SELLER";
 
   const midman = await prisma.midmanProfile.findUnique({
     where: { id: midmanProfileId },
@@ -61,7 +72,7 @@ export async function proposeMidman(input: ProposeMidmanInput) {
     swapWithCashFeeCentavos: midman.swapWithCashFeeCentavos,
   });
   const now = new Date();
-  const isBuyerProposing = proposerRole === "BUYER";
+  const isBuyerProposing = effectiveRole === "BUYER";
 
   const proposerMember = conversation.members.find((m) => m.userId === proposedById);
   const proposerName =
@@ -69,7 +80,7 @@ export async function proposeMidman(input: ProposeMidmanInput) {
   const prevPending = conversation.proposals[0] ?? null;
   const proposalMsg = buildProposalChatMessage({
     proposerName,
-    proposerRole,
+    proposerRole: effectiveRole,
     midmanProfileId,
     midmanName: midman.displayName,
     agreedPriceCentavos,

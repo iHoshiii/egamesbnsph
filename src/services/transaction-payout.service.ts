@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { encodeChatImageMessage } from "@/lib/utils/chat-image";
+import { extractOwnedChatImagePath } from "@/lib/utils/chat-storage-path";
+import { downloadAndHashStorageObject } from "./storage-verify.service";
 
 import type { SellerPayoutDetails } from "@/types/transaction";
 export type { SellerPayoutDetails };
@@ -73,6 +75,17 @@ export async function sendMidmanPayoutReceipt(
     throw new Error("Only the assigned midman can send the payout receipt.");
   }
 
+  // Verify the payout receipt exists in chat-images owned by this midman and was not reused
+  const objectPath = extractOwnedChatImagePath(receiptUrl, midmanUserId);
+  const { sha256: payoutReceiptSha256 } = await downloadAndHashStorageObject("chat-images", objectPath);
+  const reused = await prisma.transaction.findFirst({
+    where: { id: { not: transactionId }, fulfillmentNotes: { contains: payoutReceiptSha256 } },
+    select: { id: true },
+  });
+  if (reused) {
+    throw new Error("This payout receipt image was already used in another transaction.");
+  }
+
   const existing = parsePayoutJson(record.fulfillmentNotes) ?? {
     methodName: "Payout",
     accountName: "",
@@ -86,7 +99,7 @@ export async function sendMidmanPayoutReceipt(
     prisma.transaction.update({
       where: { id: transactionId },
       data: {
-        fulfillmentNotes: JSON.stringify({ ...existing, payoutReceiptUrl: receiptUrl }),
+        fulfillmentNotes: JSON.stringify({ ...existing, payoutReceiptUrl: receiptUrl, payoutReceiptSha256 }),
         updatedAt: now,
       },
     }),
