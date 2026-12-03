@@ -34,11 +34,9 @@ export function useUnreadMessages(
     queryFn: fetchUnreadCounts,
     enabled: Boolean(userId),
     initialData: initialCounts,
-    staleTime: 0,
+    staleTime: 10_000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchInterval: 15_000,
-    refetchIntervalInBackground: false,
   });
 
   useEffect(() => {
