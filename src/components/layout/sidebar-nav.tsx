@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
+  Bookmark,
   ChevronRight,
   Handshake,
   HelpCircle,
@@ -45,6 +46,7 @@ export function SidebarNav({
     { href: "/scam-check", label: "Scam Check", icon: ShieldAlert, show: true, badge: 0 },
     { href: "/messages", label: "Messages", icon: MessageSquare, show: isAuthenticated, badge: unread.direct },
     { href: "/transactions", label: "Transactions", icon: ArrowLeftRight, show: isAuthenticated, badge: unread.transaction },
+    { href: "/bookmarks", label: "Bookmarked", icon: Bookmark, show: isAuthenticated, badge: 0 },
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, show: isAuthenticated, badge: 0 },
     { href: "/statistics", label: "Statistics", icon: BarChart3, show: isAuthenticated, badge: 0 },
     { href: "/admin", label: "Admin", icon: ShieldAlert, show: isAdmin, badge: 0 },

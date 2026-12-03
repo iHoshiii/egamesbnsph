@@ -16,6 +16,7 @@ export async function toggleBookmarkAction(listingId: string) {
     const result = await toggleListingBookmark(user.id, listingId);
     revalidatePath(`/listings/${listingId}`);
     revalidatePath("/dashboard");
+    revalidatePath("/bookmarks");
     return result;
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to update bookmark." };

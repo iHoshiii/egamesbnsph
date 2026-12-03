@@ -131,13 +131,13 @@ export function AdminMidmenEarningsSection({ midmen, completedFees }: AdminMidme
         revenueLabel="Total Midman Revenue"
         deductionAsRevenue
         headerControls={
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/30 p-1">
+          <div className="grid w-full grid-cols-4 items-center gap-0.5 rounded-xl border border-border bg-muted/30 p-1 sm:inline-flex sm:w-auto sm:gap-1">
             {TIME_PERIOD_OPTIONS.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPeriod(p.id)}
-                className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                className={`cursor-pointer whitespace-nowrap rounded-lg px-1 py-1 text-center text-[10px] font-medium transition-colors sm:px-2 sm:text-[11px] ${
                   period === p.id
                     ? "bg-cta font-semibold text-cta-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
