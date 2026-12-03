@@ -1,8 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatPhpFromCentavos } from "@/lib/utils/currency";
-import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 import { downloadAndHashStorageObject } from "./storage-verify.service";
 
@@ -28,7 +26,6 @@ export async function submitPayment(
   const record = await prisma.transaction.findUnique({
     where: { id: transactionId },
     include: {
-      listing: { select: { priceCentavos: true } },
       payments: { select: { purpose: true, status: true } },
       midmanProfile: { select: { displayName: true } },
     },
@@ -51,22 +48,6 @@ export async function submitPayment(
     if (!allowsSellerFee) {
       throw new Error("This transaction does not require a direct seller fee payment.");
     }
-  }
-
-  // Require the submitted amount to match the exact expected escrow or fee total
-  const breakdown = calculatePaymentBreakdown({
-    itemPriceCentavos:
-      record.transactionType === "ACCOUNT_SWAP"
-        ? 0
-        : (record.agreedAmountCentavos ?? record.listing.priceCentavos),
-    midmanFeeCentavos: record.midmanFeeCentavos ?? 0,
-    feePayer: record.feePayer,
-    sellerFeeMode: record.sellerFeeMode,
-  });
-  const expectedCentavos =
-    purpose === "SELLER_FEE" ? breakdown.sellerFeeDueCentavos : breakdown.buyerTotalCentavos;
-  if (expectedCentavos <= 0 || amountCentavos !== expectedCentavos) {
-    throw new Error(`Payment amount must match the exact due total (${formatPhpFromCentavos(expectedCentavos)}).`);
   }
 
   const alreadySubmitted = record.payments.some(
