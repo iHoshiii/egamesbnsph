@@ -33,12 +33,7 @@ interface ChooseMidmanDialogProps {
   onPropose: (payload: ProposePayload) => Promise<unknown>;
 }
 
-const FOCUS_TITLE = {
-  price: "Request Price Change",
-  midman: "Request Midman Change",
-  role: "Request Role Change",
-  type: "Request Type Change",
-} as const;
+const FOCUS_TITLE = { price: "Request Price Change", midman: "Request Midman Change", role: "Request Role Change", type: "Request Type Change" } as const;
 
 export function ChooseMidmanDialog({
   open, onOpenChange, listingPriceCentavos, defaultRole, originalRole, initialMidmanId, initialType = "DIRECT_BUY", initialFocus, midmen, busy, isUpdating, onBack, onPropose,
@@ -78,7 +73,8 @@ export function ChooseMidmanDialog({
     e.preventDefault();
     if (!selectedMidman || busy || (!isSwapOnly && numericPrice < 50) || !hasValidChange) return;
     try {
-      await onPropose({ midmanProfileId: selectedMidman.id, transactionType: txType, agreedPricePesos: numericPrice, proposerRole: role });
+      const submittedRole = txType === "DIRECT_BUY" ? defaultRole : role;
+      await onPropose({ midmanProfileId: selectedMidman.id, transactionType: txType, agreedPricePesos: numericPrice, proposerRole: submittedRole });
       toast.success(initialFocus ? "Change request sent. Waiting for the other party." : "Midman proposed. Waiting for the other party.");
       onOpenChange(false);
     } catch (err) {
@@ -102,7 +98,9 @@ export function ChooseMidmanDialog({
             <DialogDescription>
               {initialFocus
                 ? "Only the requested field can be changed. Other fields stay locked."
-                : "Enter the agreed price, choose an available midman, and select your role."}
+                : txType === "SWAP_WITH_CASH"
+                  ? "Enter the add cash amount, choose a midman, and select who is adding cash."
+                  : "Enter the agreed price and choose an available midman."}
             </DialogDescription>
           </DialogHeader>
 
@@ -128,12 +126,12 @@ export function ChooseMidmanDialog({
               )}
             </div>
 
-            {!isSwapOnly && (selectedMidman || roleLocked) && (
+            {txType === "SWAP_WITH_CASH" && (selectedMidman || roleLocked) && (
               <div className="space-y-1.5">
                 <Label className="text-xs">Choose your role</Label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "BUYER" ? "default" : "outline"} onClick={() => setRole("BUYER")}>{txType === "SWAP_WITH_CASH" ? "Adding Cash" : "Buyer"}</Button>
-                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "SELLER" ? "default" : "outline"} onClick={() => setRole("SELLER")}>{txType === "SWAP_WITH_CASH" ? "Receiving Cash" : "Seller"}</Button>
+                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "BUYER" ? "default" : "outline"} onClick={() => setRole("BUYER")}>Adding Cash</Button>
+                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "SELLER" ? "default" : "outline"} onClick={() => setRole("SELLER")}>Receiving Cash</Button>
                 </div>
               </div>
             )}
@@ -150,10 +148,7 @@ export function ChooseMidmanDialog({
         selectedId={selectedId} excludedMidmanId={initialFocus === "midman" ? initialMidmanId : undefined}
         transactionType={txType} priceCentavos={priceCentavos} onSelect={setSelectedId}
       />
-      <MidmanProfileDialog
-        midmanId={profileMidmanId}
-        onOpenChange={(next) => { if (!next) setProfileMidmanId(null); }}
-      />
+      <MidmanProfileDialog midmanId={profileMidmanId} onOpenChange={(next) => { if (!next) setProfileMidmanId(null); }} />
     </>
   );
 }

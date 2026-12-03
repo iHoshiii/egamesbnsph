@@ -113,9 +113,11 @@ export function ProposalReviewDialog({
                   <Users className="h-3.5 w-3.5 text-cta" />
                   Check Roles (You are {proposal.transactionType === "SWAP_WITH_CASH" ? (myRole === "Buyer" ? "Adding Cash" : "Receiving Cash") : myRole})
                 </p>
-                <Button type="button" variant="ghost" size="sm" onClick={() => handleChange("role")} className="h-7 px-2 text-[11px] text-cta hover:text-cta">
-                  Request Change
-                </Button>
+                {proposal.transactionType === "SWAP_WITH_CASH" && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => handleChange("role")} className="h-7 px-2 text-[11px] text-cta hover:text-cta">
+                    Request Change
+                  </Button>
+                )}
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{proposal.transactionType === "SWAP_WITH_CASH" ? "Adding Cash" : "Buyer"}</span>
