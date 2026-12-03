@@ -7,6 +7,7 @@ import {
 } from "@/lib/utils/swap-flow";
 import { isSurrenderBlockingProgress } from "@/lib/utils/surrender-flow";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
+import { lockTransactionRow } from "./transaction-lock";
 
 export async function loadSwapTransaction(transactionId: string) {
   const record = await prisma.transaction.findUnique({
@@ -54,53 +55,43 @@ export async function voteSwapHoldAccount(
     throw new Error("Invalid party selected.");
   }
 
-  const nextVotes = { ...state.holdVotes, [userId]: targetUserId };
-  const ev = evaluateHoldVotes(nextVotes, [record.buyerId, record.sellerId]);
+  return prisma.$transaction(async (tx) => {
+    await lockTransactionRow(tx, transactionId);
+    const fresh = await tx.transaction.findUnique({ where: { id: transactionId }, select: { fulfillmentNotes: true } });
+    const freshState = parseSwapFlowState(fresh?.fulfillmentNotes ?? null, record.transactionType, record.buyerId, record.sellerId);
+    if (freshState.step !== "HOLD_VOTE") return { advanced: true, votedCount: 2, conflict: false };
 
-  if (!ev.agreed || !ev.trader1Id || !ev.trader2Id) {
-    const nextState = { ...state, holdVotes: nextVotes };
-    await prisma.transaction.update({
-      where: { id: transactionId },
-      data: { fulfillmentNotes: serializeSwapFlowState(nextState) },
+    const nextVotes = { ...freshState.holdVotes, [userId]: targetUserId };
+    const ev = evaluateHoldVotes(nextVotes, [record.buyerId, record.sellerId]);
+
+    if (!ev.agreed || !ev.trader1Id || !ev.trader2Id) {
+      await tx.transaction.update({
+        where: { id: transactionId },
+        data: { fulfillmentNotes: serializeSwapFlowState({ ...freshState, holdVotes: nextVotes }) },
+      });
+      return { advanced: false, votedCount: ev.votedCount, conflict: ev.conflict };
+    }
+
+    const nextState = { ...freshState, step: "MIDMAN_EMAIL" as const, holdVotes: nextVotes, trader1Id: ev.trader1Id, trader2Id: ev.trader2Id };
+    const t1Name = nameOf(ev.trader1Id);
+    const t2Name = nameOf(ev.trader2Id);
+    const now = new Date();
+
+    await tx.transaction.update({ where: { id: transactionId }, data: { fulfillmentNotes: serializeSwapFlowState(nextState), updatedAt: now } });
+    await tx.transactionEvent.create({
+      data: { transactionId, actorId: userId, eventType: "SWAP_HOLD_AGREED", summary: `Both parties agreed to hold ${t1Name}'s account (Trader 1).` },
     });
-    return { advanced: false, votedCount: ev.votedCount, conflict: ev.conflict };
-  }
-
-  const nextState = {
-    ...state,
-    step: "MIDMAN_EMAIL" as const,
-    holdVotes: nextVotes,
-    trader1Id: ev.trader1Id,
-    trader2Id: ev.trader2Id,
-  };
-  const t1Name = nameOf(ev.trader1Id);
-  const t2Name = nameOf(ev.trader2Id);
-  const now = new Date();
-
-  await prisma.$transaction([
-    prisma.transaction.update({
-      where: { id: transactionId },
-      data: { fulfillmentNotes: serializeSwapFlowState(nextState), updatedAt: now },
-    }),
-    prisma.transactionEvent.create({
-      data: {
-        transactionId,
-        actorId: userId,
-        eventType: "SWAP_HOLD_AGREED",
-        summary: `Both parties agreed to hold ${t1Name}'s account (Trader 1).`,
-      },
-    }),
-    prisma.message.create({
+    await tx.message.create({
       data: {
         conversationId: record.conversationId,
         senderId: record.midmanProfile.userId,
         body: `${SYSTEM_MESSAGE_PREFIX}Both parties agreed to hold @${t1Name}'s account! @${t1Name} is **Trader 1** and @${t2Name} is **Trader 2**. @${midmanName}, please send the email address below where @${t1Name} can rebind the account.`,
         createdAt: now,
       },
-    }),
-    prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } }),
-  ]);
-  return { advanced: true, votedCount: 2, conflict: false };
+    });
+    await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } });
+    return { advanced: true, votedCount: 2, conflict: false };
+  });
 }
 
 export async function submitSwapEmail(transactionId: string, userId: string, rawEmail: string) {

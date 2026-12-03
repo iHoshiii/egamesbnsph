@@ -8,6 +8,7 @@ import {
   parseFeeVotes,
   type FeeVoteChoice,
 } from "@/lib/utils/setup-votes";
+import { lockTransactionRow } from "./transaction-lock";
 
 export async function acknowledgeTransactionFlow(transactionId: string, userId: string) {
   const record = await prisma.transaction.findUnique({
@@ -26,6 +27,12 @@ export async function acknowledgeTransactionFlow(transactionId: string, userId: 
   const feeLabel = formatPhpFromCentavos(record.midmanFeeCentavos ?? 0);
 
   return prisma.$transaction(async (tx) => {
+    await lockTransactionRow(tx, transactionId);
+    const fresh = await tx.transaction.findUnique({ where: { id: transactionId }, select: { setupStage: true } });
+    if (!fresh || fresh.setupStage !== "ACKNOWLEDGE_FLOW") {
+      return { advanced: true, count: 2 };
+    }
+
     await tx.transactionAgreement.upsert({
       where: { transactionId_userId: { transactionId, userId } },
       create: { transactionId, userId },
@@ -79,32 +86,39 @@ export async function voteTransactionFeePayer(
     throw new Error("Only the buyer or seller can vote on the midman fee.");
   }
 
-  const nextVotes = { ...parseFeeVotes(record.feeVotes), [userId]: choice };
-  const result = evaluateFeeVotes(nextVotes, [record.buyerId, record.sellerId]);
-
-  if (!result.agreed || !result.feePayer) {
-    await prisma.transaction.update({ where: { id: transactionId }, data: { feeVotes: nextVotes } });
-    return { advanced: false, votedCount: result.votedCount, conflict: result.conflict };
-  }
-
-  const label = formatFeePayerLabel(result.feePayer, result.sellerFeeMode);
   const bName = record.buyer.profile?.displayName ?? record.buyer.profile?.username ?? "Buyer";
   const sName = record.seller.profile?.displayName ?? record.seller.profile?.username ?? "Seller";
-  const startMsg = buildPaymentStartMessage({
-    buyerName: bName,
-    sellerName: sName,
-    itemPriceCentavos: record.agreedAmountCentavos ?? 0,
-    midmanFeeCentavos: record.midmanFeeCentavos ?? 0,
-    feePayer: result.feePayer,
-    sellerFeeMode: result.sellerFeeMode,
-    methods: record.midmanProfile.paymentMethods,
-  });
 
-  await prisma.$transaction(async (tx) => {
-    const updated = await tx.transaction.updateMany({
-      where: { id: transactionId, setupStage: "FEE_PAYER_VOTE" },
+  return prisma.$transaction(async (tx) => {
+    await lockTransactionRow(tx, transactionId);
+    const fresh = await tx.transaction.findUnique({ where: { id: transactionId }, select: { setupStage: true, feeVotes: true } });
+    if (!fresh || fresh.setupStage !== "FEE_PAYER_VOTE") {
+      return { advanced: true, votedCount: 2, conflict: false };
+    }
+
+    const nextVotes = { ...parseFeeVotes(fresh.feeVotes), [userId]: choice };
+    const result = evaluateFeeVotes(nextVotes, [record.buyerId, record.sellerId]);
+
+    if (!result.agreed || !result.feePayer) {
+      await tx.transaction.update({ where: { id: transactionId }, data: { feeVotes: nextVotes } });
+      return { advanced: false, votedCount: result.votedCount, conflict: result.conflict };
+    }
+
+    const label = formatFeePayerLabel(result.feePayer, result.sellerFeeMode);
+    const startMsg = buildPaymentStartMessage({
+      buyerName: bName,
+      sellerName: sName,
+      itemPriceCentavos: record.agreedAmountCentavos ?? 0,
+      midmanFeeCentavos: record.midmanFeeCentavos ?? 0,
+      feePayer: result.feePayer,
+      sellerFeeMode: result.sellerFeeMode,
+      methods: record.midmanProfile.paymentMethods,
+    });
+
+    await tx.transaction.update({
+      where: { id: transactionId },
       data: {
-        feePayer: result.feePayer!,
+        feePayer: result.feePayer,
         sellerFeeMode: result.sellerFeeMode,
         feeVotes: nextVotes,
         setupStage: "STARTED",
@@ -112,15 +126,13 @@ export async function voteTransactionFeePayer(
         termsNotes: record.termsNotes ?? label,
       },
     });
-    if (updated.count === 0) return;
-
     await tx.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: startMsg } });
     await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date() } });
     await tx.transactionEvent.create({
       data: { transactionId, actorId: userId, eventType: "FEE_PAYER_CONFIRMED", summary: `Fee payer confirmed (2/2): ${label}. Payment opened.` },
     });
+    return { advanced: true, votedCount: 2, conflict: false };
   });
-  return { advanced: true, votedCount: 2, conflict: false };
 }
 
 export async function deleteCancelledTransaction(transactionId: string, userId: string) {

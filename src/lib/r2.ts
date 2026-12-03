@@ -40,6 +40,17 @@ export async function createR2PresignedUploadUrl(key: string, contentType: strin
   return { uploadUrl, storagePath: `${R2_PATH_PREFIX}${key}` };
 }
 
+export async function uploadR2Object(key: string, body: ArrayBuffer, contentType: string) {
+  const { uploadUrl, storagePath } = await createR2PresignedUploadUrl(key, contentType);
+  const res = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body,
+  });
+  if (!res.ok) throw new Error(`Cloudflare R2 upload failed (${res.status}).`);
+  return storagePath;
+}
+
 export async function createR2PresignedReadUrl(
   storagePath: string,
   expiresIn = 300,

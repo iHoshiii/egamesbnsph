@@ -102,11 +102,28 @@ export async function notifyTransactionEvent(params: {
   transactionId?: string;
   actorId?: string | null;
   eventType?: string;
+  summary?: string | null;
   go: (url: string) => void;
 }) {
   if (!params.transactionId || !params.actorId || params.actorId === params.userId || !params.eventType) return;
   const meta = EVENT_TEXT[params.eventType];
   if (!meta) return;
   const tag = await resolveActorTag(params.supabase, params.queryClient, params.actorId);
+
+  if (params.eventType === "PAYMENT_VERIFIED" || params.eventType === "PAYMENT_REJECTED") {
+    const match = params.summary?.match(/^Payment from @(.+?) has been (?:verified|rejected)/i);
+    const payerName = match?.[1]?.trim();
+    if (payerName) {
+      const myTag = await resolveActorTag(params.supabase, params.queryClient, params.userId);
+      const isMine = myTag.slice(1).trim().toLowerCase() === payerName.toLowerCase();
+      const action = params.eventType === "PAYMENT_VERIFIED" ? "verified" : "rejected";
+      const text = isMine
+        ? `Your payment was ${action} by ${tag}.`
+        : `The payment of @${payerName} was ${action} by ${tag}.`;
+      showNavToast(meta.kind, text, `/transactions/${params.transactionId}`, params.go);
+      return;
+    }
+  }
+
   showNavToast(meta.kind, `${tag} ${meta.verb}`, `/transactions/${params.transactionId}`, params.go);
 }
