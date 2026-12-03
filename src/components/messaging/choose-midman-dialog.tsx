@@ -44,12 +44,13 @@ export function ChooseMidmanDialog({
   const [pickerOpen, setPickerOpen] = useState(initialFocus === "midman");
   const [profileMidmanId, setProfileMidmanId] = useState<string | null>(null);
   const [pricePesos, setPricePesos] = useState(defaultPrice);
-  const [role, setRole] = useState<"BUYER" | "SELLER">(defaultRole);
+  const [role, setRole] = useState<"BUYER" | "SELLER" | null>(initialFocus ? defaultRole : null);
   const typeLocked = Boolean(initialFocus && initialFocus !== "type");
   const priceLocked = Boolean(initialFocus && initialFocus !== "price" && initialFocus !== "type");
   const midmanLocked = Boolean(initialFocus && initialFocus !== "midman");
-  const roleLocked = Boolean(initialFocus && initialFocus !== "role");
+  const roleLocked = Boolean(initialFocus && initialFocus !== "role" && initialFocus !== "type");
   const isSwapOnly = txType === "ACCOUNT_SWAP";
+  const missingSwapRole = txType === "SWAP_WITH_CASH" && !role;
   const numericPrice = isSwapOnly ? 0 : Math.max(0, Number(pricePesos) || 0);
   const priceCentavos = pesosToCentavos(numericPrice);
   const selectedMidman = midmen.find((m) => m.id === selectedId) ?? null;
@@ -71,9 +72,9 @@ export function ChooseMidmanDialog({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedMidman || busy || (!isSwapOnly && numericPrice < 50) || !hasValidChange) return;
+    if (!selectedMidman || busy || (!isSwapOnly && numericPrice < 50) || missingSwapRole || !hasValidChange) return;
     try {
-      const submittedRole = txType === "DIRECT_BUY" ? defaultRole : role;
+      const submittedRole = txType === "SWAP_WITH_CASH" ? role! : defaultRole;
       await onPropose({ midmanProfileId: selectedMidman.id, transactionType: txType, agreedPricePesos: numericPrice, proposerRole: submittedRole });
       toast.success(initialFocus ? "Change request sent. Waiting for the other party." : "Midman proposed. Waiting for the other party.");
       onOpenChange(false);
@@ -105,7 +106,17 @@ export function ChooseMidmanDialog({
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <TransactionTypeSelector value={txType} disabled={typeLocked} onChange={setTxType} />
+            <TransactionTypeSelector value={txType} disabled={typeLocked} onChange={(next) => { setTxType(next); if (next === "SWAP_WITH_CASH") setRole(null); }} />
+
+            {txType === "SWAP_WITH_CASH" && (
+              <div className="space-y-1.5">
+                <Label className="text-xs">Choose your role *</Label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "BUYER" ? "default" : "outline"} onClick={() => setRole("BUYER")}>Adding Cash</Button>
+                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "SELLER" ? "default" : "outline"} onClick={() => setRole("SELLER")}>Receiving Cash</Button>
+                </div>
+              </div>
+            )}
 
             {!isSwapOnly && (
               <div className="space-y-1.5">
@@ -126,17 +137,7 @@ export function ChooseMidmanDialog({
               )}
             </div>
 
-            {txType === "SWAP_WITH_CASH" && (selectedMidman || roleLocked) && (
-              <div className="space-y-1.5">
-                <Label className="text-xs">Choose your role</Label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "BUYER" ? "default" : "outline"} onClick={() => setRole("BUYER")}>Adding Cash</Button>
-                  <Button type="button" size="sm" disabled={roleLocked} variant={role === "SELLER" ? "default" : "outline"} onClick={() => setRole("SELLER")}>Receiving Cash</Button>
-                </div>
-              </div>
-            )}
-
-            <Button type="submit" className="w-full" disabled={busy || !selectedMidman || (!isSwapOnly && numericPrice < 50) || !hasValidChange}>
+            <Button type="submit" className="w-full" disabled={busy || !selectedMidman || (!isSwapOnly && numericPrice < 50) || missingSwapRole || !hasValidChange}>
               {isUpdating ? "Send Change Request" : "Propose Midman"}
             </Button>
           </form>
