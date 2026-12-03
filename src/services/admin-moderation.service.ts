@@ -117,7 +117,7 @@ export async function promoteUserToMidman(targetUserId: string, adminUserId: str
           data: {
             userId: targetUserId,
             displayName: user.profile?.displayName ?? "Midman",
-            bio: "Admin-verified midman.",
+            bio: "Official platform midman.",
             feeDescription: "Standard tiered midman fee.",
             verificationStatus: "VERIFIED",
             availabilityStatus: "AVAILABLE",

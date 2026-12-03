@@ -60,7 +60,7 @@ export function ScamCheckClient() {
               <div>
                 <p className="font-semibold text-foreground">No blacklist records found.</p>
                 <p className="text-xs text-muted-foreground">
-                  Always use a verified midman on the platform even when no prior record exists.
+                  Always use a midman on the platform even when no prior record exists.
                 </p>
               </div>
             </CardContent>

@@ -76,7 +76,7 @@ export async function createReport(
       }
     } else {
       if (reporterMidman?.verificationStatus !== "VERIFIED" && !adminRole) {
-        throw new Error("Only verified midmen can report a user.");
+        throw new Error("Only midman accounts can report a user.");
       }
       if (transactionId) {
         const tx = await prisma.transaction.findUnique({

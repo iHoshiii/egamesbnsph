@@ -27,7 +27,7 @@ export const HIGHEST_RANKS = GAME_CONFIGS.MOBILE_LEGENDS.ranks;
 export const MIDMAN_PREFERENCES = [
   "Midman Required (Buyer/Seller Mutual)",
   "Midman Preferred",
-  "Open to Verified Midmen Only",
+  "Open to Midman Only",
 ] as const;
 
 export const listingMediaInputSchema = z.object({

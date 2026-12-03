@@ -31,6 +31,7 @@ export async function createReviewAction(payload: unknown) {
     );
     revalidatePath(`/transactions/${parsed.data.transactionId}`);
     revalidatePath("/midmen");
+    revalidatePath(`/midmen/${review.midmanProfileId}`);
     return { vouchSlug: review.vouchSlug };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to submit review." };
