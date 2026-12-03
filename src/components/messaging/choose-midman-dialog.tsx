@@ -110,7 +110,7 @@ export function ChooseMidmanDialog({
 
             {txType === "SWAP_WITH_CASH" && (
               <div className="space-y-1.5">
-                <Label className="text-xs">Choose your role *</Label>
+                <Label className="text-xs">Choose your role{!role && <span className="text-destructive"> *</span>}</Label>
                 <div className="grid grid-cols-2 gap-1.5">
                   <Button type="button" size="sm" disabled={roleLocked} variant={role === "BUYER" ? "default" : "outline"} onClick={() => setRole("BUYER")}>Adding Cash</Button>
                   <Button type="button" size="sm" disabled={roleLocked} variant={role === "SELLER" ? "default" : "outline"} onClick={() => setRole("SELLER")}>Receiving Cash</Button>
@@ -120,13 +120,16 @@ export function ChooseMidmanDialog({
 
             {!isSwapOnly && (
               <div className="space-y-1.5">
-                <Label className="text-xs">{txType === "SWAP_WITH_CASH" ? "Add Cash (PHP)" : "Agreed Price (PHP)"}</Label>
+                <Label className="text-xs">
+                  {txType === "SWAP_WITH_CASH" ? "Add Cash (PHP)" : "Agreed Price (PHP)"}
+                  {numericPrice < 50 && <span className="text-destructive"> *</span>}
+                </Label>
                 <Input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={7} autoFocus={initialFocus === "price"} disabled={priceLocked} value={pricePesos} onChange={(e) => setPricePesos(e.target.value.replace(/\D/g, "").slice(0, 7))} placeholder={txType === "SWAP_WITH_CASH" ? "e.g. 500" : "e.g. 1500"} required />
               </div>
             )}
 
             <div className="space-y-1.5">
-              <Label className="text-xs">Midman</Label>
+              <Label className="text-xs">Midman{!selectedMidman && <span className="text-destructive"> *</span>}</Label>
               {selectedMidman ? (
                 <SelectedMidmanCard midman={selectedMidman} calculatedFee={calculatedFee} locked={midmanLocked} onViewProfile={() => setProfileMidmanId(selectedMidman.id)} onChangeMidman={() => setPickerOpen(true)} />
               ) : (
