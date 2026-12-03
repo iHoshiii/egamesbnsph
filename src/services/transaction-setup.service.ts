@@ -88,6 +88,11 @@ export async function voteTransactionFeePayer(
   if (record.transactionType === "ACCOUNT_SWAP" && choice === "SELLER_DEDUCT") {
     throw new Error("Deducting the fee from cash is not available for account-only swaps.");
   }
+  const itemPriceCentavos = record.agreedAmountCentavos ?? 0;
+  const feeCentavos = record.midmanFeeCentavos ?? 0;
+  if (choice === "SELLER_DEDUCT" && itemPriceCentavos < feeCentavos) {
+    throw new Error("The cash amount is smaller than the midman fee, so the receiver must pay the fee directly.");
+  }
 
   const bName = record.buyer.profile?.displayName ?? record.buyer.profile?.username ?? "Buyer";
   const sName = record.seller.profile?.displayName ?? record.seller.profile?.username ?? "Seller";

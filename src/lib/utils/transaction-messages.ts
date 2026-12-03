@@ -59,8 +59,10 @@ export function buildPaymentStartMessage(params: {
   });
 
   const amountLine =
-    params.feePayer === "SPLIT" && bd.itemPriceCentavos > 0
-      ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} item + ${formatPhpFromCentavos(bd.buyerTotalCentavos - bd.itemPriceCentavos)} half fee). I will deduct the other half and release ${formatPhpFromCentavos(bd.sellerPayoutCentavos)} to ${params.sellerName}.`
+    params.feePayer === "SPLIT" && bd.itemPriceCentavos > 0 && bd.sellerFeeDueCentavos > 0
+      ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} + ${formatPhpFromCentavos(bd.buyerTotalCentavos - bd.itemPriceCentavos)} half fee). @${params.sellerName}, please send ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (your half of the midman fee).`
+      : params.feePayer === "SPLIT" && bd.itemPriceCentavos > 0
+        ? `@${params.buyerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} (${formatPhpFromCentavos(bd.itemPriceCentavos)} item + ${formatPhpFromCentavos(bd.buyerTotalCentavos - bd.itemPriceCentavos)} half fee). I will deduct the other half and release ${formatPhpFromCentavos(bd.sellerPayoutCentavos)} to ${params.sellerName}.`
       : params.feePayer === "SPLIT"
         ? `@${params.buyerName} and @${params.sellerName}, please choose a payment method below and send ${formatPhpFromCentavos(bd.buyerTotalCentavos)} and ${formatPhpFromCentavos(bd.sellerFeeDueCentavos)} (50/50 split midman fee).`
       : bd.itemPriceCentavos === 0 && params.feePayer === "BUYER"

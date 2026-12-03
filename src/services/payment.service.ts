@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 import { downloadAndHashStorageObject } from "./storage-verify.service";
 
@@ -26,6 +27,7 @@ export async function submitPayment(
   const record = await prisma.transaction.findUnique({
     where: { id: transactionId },
     include: {
+      listing: { select: { priceCentavos: true } },
       payments: { select: { purpose: true, status: true } },
       midmanProfile: { select: { displayName: true } },
     },
@@ -42,10 +44,16 @@ export async function submitPayment(
     if (record.sellerId !== userId) {
       throw new Error("Only the seller can submit the midman fee payment.");
     }
-    const allowsSellerFee =
-      (record.transactionType === "ACCOUNT_SWAP" && record.feePayer === "SPLIT") ||
-      (record.feePayer === "SELLER" && record.sellerFeeMode === "PAY_DIRECT");
-    if (!allowsSellerFee) {
+    const bd = calculatePaymentBreakdown({
+      itemPriceCentavos:
+        record.transactionType === "ACCOUNT_SWAP"
+          ? 0
+          : (record.agreedAmountCentavos ?? record.listing.priceCentavos),
+      midmanFeeCentavos: record.midmanFeeCentavos ?? 0,
+      feePayer: record.feePayer,
+      sellerFeeMode: record.sellerFeeMode,
+    });
+    if (bd.sellerFeeDueCentavos <= 0) {
       throw new Error("This transaction does not require a direct seller fee payment.");
     }
   }

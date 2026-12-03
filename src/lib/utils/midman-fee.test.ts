@@ -73,6 +73,27 @@ describe("midman fee calculator", () => {
     expect(swapSplit.sellerPayoutCentavos).toBe(0);
   });
 
+  it("forces direct seller fee payment when add cash is smaller than fee or half fee", () => {
+    const smallAddSeller = calculatePaymentBreakdown({
+      itemPriceCentavos: 10000,
+      midmanFeeCentavos: 17500,
+      feePayer: "SELLER",
+      sellerFeeMode: "DEDUCT_FROM_PAYMENT",
+    });
+    expect(smallAddSeller.buyerTotalCentavos).toBe(10000);
+    expect(smallAddSeller.sellerFeeDueCentavos).toBe(17500);
+    expect(smallAddSeller.sellerPayoutCentavos).toBe(10000);
+
+    const smallAddSplit = calculatePaymentBreakdown({
+      itemPriceCentavos: 5000,
+      midmanFeeCentavos: 17500,
+      feePayer: "SPLIT",
+    });
+    expect(smallAddSplit.buyerTotalCentavos).toBe(13750);
+    expect(smallAddSplit.sellerFeeDueCentavos).toBe(8750);
+    expect(smallAddSplit.sellerPayoutCentavos).toBe(5000);
+  });
+
   it("calculates Swap + Add Cash fee as swapping fee plus 50% buying fee with buying fee floor", () => {
     expect(
       calculateTransactionFeeCentavos({
