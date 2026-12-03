@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export async function HomeListings() {
-  const listings = await getActiveListings();
-  const recent = listings.slice(0, 3);
+  const recent = await getActiveListings({ limit: 3 });
 
   return (
     <section className="space-y-6">
