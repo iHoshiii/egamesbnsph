@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { ClipboardCheck, ShieldCheck, X } from "lucide-react";
+import { ClipboardCheck, Handshake, X } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,8 @@ interface ProposalBannerProps {
   currentUserId: string;
   canRespond: boolean;
   busy: boolean;
+  reviewOpen: boolean;
+  onReviewOpenChange: (open: boolean) => void;
   onRespond: (decision: "ACCEPT" | "REJECT") => Promise<void>;
   onRequestChange: (focus: ProposalChangeFocus) => void;
 }
@@ -22,17 +23,18 @@ export function ProposalBanner({
   currentUserId,
   canRespond,
   busy,
+  reviewOpen,
+  onReviewOpenChange,
   onRespond,
   onRequestChange,
 }: ProposalBannerProps) {
-  const [reviewOpen, setReviewOpen] = useState(false);
   const myRole = proposal.buyerId === currentUserId ? "Buyer" : "Seller";
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+          <Handshake className="h-3.5 w-3.5 text-cta" />
           <span className="font-semibold">{proposal.midmanName}</span>
           <Badge variant={proposal.status === "ACCEPTED" ? "default" : "secondary"} className="text-[10px]">
             {proposal.status === "REJECTED" ? "DECLINED" : proposal.status}
@@ -53,7 +55,7 @@ export function ProposalBanner({
               size="sm"
               className="h-7 gap-1 px-2.5 text-xs"
               disabled={busy}
-              onClick={() => setReviewOpen(true)}
+              onClick={() => onReviewOpenChange(true)}
             >
               <ClipboardCheck className="h-3.5 w-3.5" />Check
             </Button>
@@ -73,7 +75,7 @@ export function ProposalBanner({
       {canRespond && (
         <ProposalReviewDialog
           open={reviewOpen}
-          onOpenChange={setReviewOpen}
+          onOpenChange={onReviewOpenChange}
           proposal={proposal}
           currentUserId={currentUserId}
           busy={busy}

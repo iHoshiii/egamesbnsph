@@ -11,10 +11,8 @@ import { checkRateLimit } from "@/lib/utils/rate-limit";
 import { getRequestIp } from "@/lib/utils/request-ip";
 import { getSafeRedirectPath } from "@/lib/utils/redirect";
 
-export interface AuthActionState {
-  error?: string;
-  success?: string;
-}
+import type { AuthActionState } from "@/types/auth";
+export type { AuthActionState };
 
 export async function signInAction(
   _prevState: AuthActionState,

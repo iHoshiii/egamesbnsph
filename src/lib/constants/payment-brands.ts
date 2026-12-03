@@ -1,9 +1,5 @@
-export interface PaymentBrand {
-  src: string;
-  alt: string;
-  isSquare?: boolean;
-  includesWordmark?: boolean;
-}
+import type { PaymentBrand } from "@/types/payment";
+export type { PaymentBrand };
 
 const BRAND_RULES: Array<{ keywords: string[]; brand: PaymentBrand }> = [
   { keywords: ["gcash", "g-cash", "g cash"], brand: { src: "/payments/gcash.svg", alt: "GCash", includesWordmark: true } },
@@ -31,4 +27,26 @@ export function getPaymentDisplayText(label: string, methodName: string): string
   if (!brand?.includesWordmark) return label;
   const suffix = label.match(/\s(#?\d+)$/)?.[1];
   return suffix ?? null;
+}
+
+const CHANNEL_ORDER = ["gcash", "maribank", "gotyme", "maya", "bdo", "bpi"];
+
+// Group payment channels by brand in fixed order without exposing account numbers.
+export function summarizePaymentChannels(methods: { methodName: string }[]): string[] {
+  const map = new Map<string, { name: string; count: number; rank: number }>();
+  for (const m of methods) {
+    const clean = m.methodName.trim();
+    const key = clean.toLowerCase();
+    const existing = map.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      const idx = CHANNEL_ORDER.findIndex((kw) => key.includes(kw));
+      const brand = getPaymentBrand(clean);
+      map.set(key, { name: brand?.alt.replace(" Bank", "") ?? clean, count: 1, rank: idx === -1 ? CHANNEL_ORDER.length : idx });
+    }
+  }
+  return [...map.values()]
+    .sort((a, b) => a.rank - b.rank)
+    .map((g) => (g.count > 1 ? `${g.name} (${g.count})` : g.name));
 }

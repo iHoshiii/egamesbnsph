@@ -3,23 +3,31 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PlusCircle } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
-import { getUserListings, getUserVerifiedSoldCount } from "@/services/listing.service";
+import {
+  getUserListings,
+  getUserVerifiedBoughtCount,
+  getUserVerifiedSoldCount,
+} from "@/services/listing.service";
 import { getMidmanProfileByUserId } from "@/services/midman.service";
+import { getMidmanCompletedTransactions } from "@/services/midman-dashboard.service";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DashboardListingRow } from "@/components/dashboard/listing-row";
-import { MidmanPricingSettings } from "@/components/dashboard/midman-pricing-settings";
-import { MidmanPaymentMethodsSettings } from "@/components/dashboard/midman-payment-methods-settings";
-import { MidmanGamesSettings } from "@/components/dashboard/midman-games-settings";
+import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
 
 async function DashboardContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/dashboard");
-  const [listings, soldCount, midmanProfile] = await Promise.all([
+
+  const [listings, soldCount, boughtCount, midmanProfile] = await Promise.all([
     getUserListings(user.id),
     getUserVerifiedSoldCount(user.id),
+    getUserVerifiedBoughtCount(user.id),
     getMidmanProfileByUserId(user.id),
   ]);
+
+  const completedTransactions = midmanProfile
+    ? await getMidmanCompletedTransactions(midmanProfile.id)
+    : [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
@@ -30,14 +38,11 @@ async function DashboardContent() {
             <span className="font-medium text-foreground">
               {user.profile?.displayName ?? user.email}
             </span>
-            <span>@{user.profile?.username}</span>
-            {user.roles.map((r) => (
-              <Badge key={r.id} variant="secondary" className="text-xs">
-                {r.role}
-              </Badge>
-            ))}
             <Badge variant="outline" className="text-xs">
-              {soldCount} verified sold
+              {soldCount} sold
+            </Badge>
+            <Badge variant="outline" className="text-xs">
+              {boughtCount} bought
             </Badge>
           </div>
         </div>
@@ -49,47 +54,21 @@ async function DashboardContent() {
         </Link>
       </div>
 
-      {midmanProfile && (
-        <div className="space-y-6">
-          <MidmanGamesSettings initialGames={midmanProfile.supportedGames ?? []} />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <MidmanPricingSettings
-              initialTiers={midmanProfile.feeTiers.map((t) => ({
-                minAmountCentavos: t.minAmountCentavos,
-                maxAmountCentavos: t.maxAmountCentavos,
-                flatFeeCentavos: t.flatFeeCentavos,
-                percentBps: t.percentBps,
-              }))}
-              initialDescription={midmanProfile.feeDescription}
-            />
-            <MidmanPaymentMethodsSettings
-              userId={user.id}
-              initialMethods={midmanProfile.paymentMethods.map((pm) => ({
-                methodName: pm.methodName,
-                accountName: pm.accountName,
-                accountNumberMasked: pm.accountNumberMasked,
-                qrCodeUrl: pm.qrCodeUrl,
-                isActive: pm.isActive,
-              }))}
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold">My Listings ({listings.length})</h2>
-        {listings.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
-            No listings yet.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {listings.map((item) => (
-              <DashboardListingRow key={item.id} listing={item} />
-            ))}
-          </div>
-        )}
-      </div>
+      <DashboardTabs
+        isMidman={Boolean(midmanProfile)}
+        listings={listings.map((item) => ({
+          id: item.id,
+          game: item.game,
+          title: item.title,
+          priceCentavos: item.priceCentavos,
+          status: item.status,
+          createdAt: item.createdAt.toISOString(),
+          skinsCount: item.skinsCount,
+          highestRank: item.highestRank,
+          category: { name: item.category.name },
+        }))}
+        completedTransactions={completedTransactions}
+      />
     </div>
   );
 }

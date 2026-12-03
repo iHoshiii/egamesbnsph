@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Handshake } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ export function DirectChatPane({
   onMobileBack,
 }: DirectChatPaneProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [changeFocus, setChangeFocus] = useState<ProposalChangeFocus | null>(null);
   const { data: chatData } = useQuery({
     queryKey: queryKeys.chat(conversation.id),
@@ -99,7 +100,7 @@ export function DirectChatPane({
           {latestProposal?.status === "ACCEPTED" && latestProposal.transactionId ? (
             <Link href={`/transactions/${latestProposal.transactionId}`}>
               <Button size="sm" className="gap-1.5">
-                <ShieldCheck className="h-4 w-4" />Open Transaction Room
+                <ArrowLeftRight className="h-4 w-4" />Open Transaction Room
               </Button>
             </Link>
           ) : !canRespond ? (
@@ -111,7 +112,7 @@ export function DirectChatPane({
               onClick={() => { setChangeFocus(null); setDialogOpen(true); }}
               className="gap-1.5"
             >
-              <ShieldCheck className="h-4 w-4" />
+              <Handshake className="h-4 w-4" />
               {latestProposal?.status === "PENDING" ? "Change Midman" : "Choose a Midman"}
             </Button>
           ) : null}
@@ -124,6 +125,8 @@ export function DirectChatPane({
           currentUserId={currentUserId}
           canRespond={canRespond}
           busy={busy}
+          reviewOpen={reviewOpen}
+          onReviewOpenChange={setReviewOpen}
           onRespond={handleRespond}
           onRequestChange={(focus) => { setChangeFocus(focus); setDialogOpen(true); }}
         />
@@ -147,7 +150,9 @@ export function DirectChatPane({
           originalRole={pendingProposal ? (pendingProposal.buyerId === currentUserId ? "BUYER" : "SELLER") : undefined}
           initialMidmanId={pendingProposal?.midmanProfileId}
           initialFocus={changeFocus}
-          midmen={midmen} busy={busy} isUpdating={Boolean(pendingProposal)} onPropose={propose}
+          midmen={midmen} busy={busy} isUpdating={Boolean(pendingProposal)}
+          onBack={changeFocus ? () => { setDialogOpen(false); setChangeFocus(null); setReviewOpen(true); } : undefined}
+          onPropose={propose}
         />
       )}
     </div>

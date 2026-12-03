@@ -52,6 +52,7 @@ export async function verifyPayment(
       ? `Midman verified ${label}.`
       : `Midman rejected ${label}${notes ? `: ${notes}` : "."}`;
 
+  const now = new Date();
   const ops = [
     prisma.payment.update({ where: { id: paymentId }, data: { status: decision } }),
     prisma.paymentVerification.create({
@@ -74,6 +75,7 @@ export async function verifyPayment(
         conversationId: tx.conversationId,
         senderId: midmanUserId,
         body: summary,
+        createdAt: now,
       },
     }),
     ...(nextTxStatus === "PAYMENT_VERIFIED"
@@ -83,21 +85,23 @@ export async function verifyPayment(
             data: {
               conversationId: tx.conversationId,
               senderId: midmanUserId,
-              body: `@${sellerName} payment is now on hold. You can now release the account to the buyer. Once both of you confirmed the transaction as done, I will release the payment.`,
+              body: buildAccountBindingGuideMessage(),
+              createdAt: new Date(now.getTime() + 10),
             },
           }),
           prisma.message.create({
-            data: { 
+            data: {
               conversationId: tx.conversationId,
               senderId: midmanUserId,
-              body: buildAccountBindingGuideMessage(),
+              body: `@${sellerName} payment is now on hold. You can now release the account to the buyer. Once both of you confirmed the transaction as done, I will release the payment. Take your time reading the system notice above.`,
+              createdAt: new Date(now.getTime() + 20),
             },
           }),
         ]
       : []),
     prisma.conversation.update({
       where: { id: tx.conversationId },
-      data: { updatedAt: new Date() },
+      data: { updatedAt: new Date(now.getTime() + 20) },
     }),
   ];
 

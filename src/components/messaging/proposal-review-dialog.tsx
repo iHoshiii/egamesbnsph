@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ShieldCheck, User, Users, X } from "lucide-react";
+import { Check, User, Users, X } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,8 @@ import {
 import { MidmanProfileDialog } from "@/components/midman/midman-profile-dialog";
 import type { ActiveProposalView } from "./use-midman-proposal";
 
-export type ProposalChangeFocus = "midman" | "price" | "role";
+import type { ProposalChangeFocus } from "@/types/messaging";
+export type { ProposalChangeFocus };
 
 interface ProposalReviewDialogProps {
   open: boolean;
@@ -54,10 +55,7 @@ export function ProposalReviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-5 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
-            Check Midman Proposal
-          </DialogTitle>
+          <DialogTitle>Check Midman Proposal</DialogTitle>
           <DialogDescription>
             Verify the assigned roles, agreed price, and midman before confirming.
           </DialogDescription>

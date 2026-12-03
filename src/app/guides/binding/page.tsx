@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BookOpen } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SECTIONS = [
@@ -62,7 +62,7 @@ export default function BindingGuidePage() {
 
       <div className="space-y-1">
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <ShieldCheck className="h-6 w-6 text-cta" />Account Binding Guide
+          <BookOpen className="h-6 w-6 text-cta" />Account Binding Guide
         </h1>
         <p className="text-sm text-muted-foreground">
           Follow these steps carefully before clicking Transaction Done. Never share passwords after changing them.

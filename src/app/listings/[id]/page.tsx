@@ -101,7 +101,7 @@ async function ListingDetailContent({ params }: { params: Promise<{ id: string }
                   Seller
                 </CardTitle>
                 <Badge variant="secondary" className="text-xs">
-                  {listing.seller._count.sellerTransactions} verified sold
+                  {listing.seller._count.sellerTransactions} sold
                 </Badge>
               </div>
               <CardDescription>{sellerName}</CardDescription>

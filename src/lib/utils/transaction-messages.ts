@@ -44,12 +44,8 @@ export function buildMidmanAcceptedMessage(midmanName: string): string {
 
 export { buildAccountBindingGuideMessage } from "./binding-guide-message";
 
-export interface PaymentMethodSummary {
-  methodName: string;
-  accountName: string;
-  accountNumberMasked: string;
-  qrCodeUrl: string | null;
-}
+import type { PaymentMethodSummary } from "@/types/payment";
+export type { PaymentMethodSummary };
 
 export function buildPaymentStartMessage(params: {
   buyerName: string;

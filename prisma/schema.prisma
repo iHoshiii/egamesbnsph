@@ -189,8 +189,11 @@ model UserProfile {
   username    String        @unique
   displayName String        @map("display_name")
   avatarUrl   String?       @map("avatar_url")
-  bio         String?
-  status      AccountStatus @default(ACTIVE)
+  bio              String?
+  socialLinks      Json          @default("[]") @map("social_links")
+  profileUpdatedAt DateTime?     @map("profile_updated_at") @db.Timestamptz
+  avatarUpdatedAt  DateTime?     @map("avatar_updated_at") @db.Timestamptz
+  status           AccountStatus @default(ACTIVE)
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 

@@ -1,10 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 
-export interface UnreadCounts {
-  direct: number;
-  transaction: number;
-}
+import type { UnreadCounts } from "@/types/messaging";
+export type { UnreadCounts };
 
 // Uses PostgreSQL clock and latest message timestamp so client/DB clock skew never leaves unread stuck
 export async function markConversationRead(

@@ -1,10 +1,12 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { Gamepad2, ShieldCheck, Star, ExternalLink, Wallet } from "lucide-react";
+import { BadgeCheck, Gamepad2, Star, ExternalLink, Wallet } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { getGameConfig } from "@/lib/constants/games";
+import { summarizePaymentChannels } from "@/lib/constants/payment-brands";
+import { formatFeeTierLine } from "@/lib/utils/midman-fee";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { MidmanViewProfileButton } from "@/components/midman/midman-view-profile-button";
+import { SocialBrandIcon } from "@/components/midman/social-brand-icon";
 import {
   Card,
   CardContent,
@@ -35,7 +37,7 @@ async function MidmenDirectoryContent() {
                   <div>
                     <CardTitle className="flex items-center gap-1.5 text-lg">
                       {mm.displayName}
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      <BadgeCheck className="h-4 w-4 text-emerald-500" />
                     </CardTitle>
                     <CardDescription>
                       @{mm.user.profile?.username ?? "midman"}
@@ -54,10 +56,6 @@ async function MidmenDirectoryContent() {
               </CardHeader>
 
               <CardContent className="flex-1 space-y-4 text-sm">
-                {mm.bio && (
-                  <p className="text-muted-foreground">{mm.bio}</p>
-                )}
-
                 {(mm.supportedGames ?? []).length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Gamepad2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -80,22 +78,28 @@ async function MidmenDirectoryContent() {
                 </div>
 
                 <div className="rounded-lg bg-muted/60 p-3 text-xs">
-                  <p className="font-medium text-foreground">Fee Schedule</p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    {mm.feeDescription}
-                  </p>
+                  <p className="font-medium text-foreground">Midman Fees</p>
+                  {mm.feeTiers.length > 0 ? (
+                    <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+                      {mm.feeTiers.map((t) => (
+                        <li key={t.id} className="truncate">{formatFeeTierLine(t)}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-0.5 text-muted-foreground">{mm.feeDescription}</p>
+                  )}
                 </div>
 
                 {mm.paymentMethods.length > 0 && (
                   <div className="space-y-1.5">
                     <p className="flex items-center gap-1.5 text-xs font-medium">
                       <Wallet className="h-3.5 w-3.5" />
-                      Payment Channels
+                      Payment Methods
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {mm.paymentMethods.map((pm) => (
-                        <Badge key={pm.id} variant="outline" className="text-xs font-normal">
-                          {pm.methodName} ({pm.accountNumberMasked})
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {summarizePaymentChannels(mm.paymentMethods).map((channel) => (
+                        <Badge key={channel} variant="outline" className="justify-center py-1 text-xs font-normal">
+                          {channel}
                         </Badge>
                       ))}
                     </div>
@@ -104,30 +108,26 @@ async function MidmenDirectoryContent() {
 
                 {mm.socials.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <p className="text-xs font-medium">Official Socials</p>
-                    <div className="flex flex-wrap gap-2">
+                    <p className="text-xs font-medium">Social Links</p>
+                    <div className="grid grid-cols-2 gap-1.5">
                       {mm.socials.map((s) => (
                         <a
                           key={s.id}
                           href={s.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:border-cta"
                         >
-                          {s.platform}
-                          {s.handle ? ` (${s.handle})` : ""}
-                          <ExternalLink className="h-3 w-3" />
+                          <SocialBrandIcon platform={s.platform} size="sm" />
+                          <span className="truncate">{s.handle || s.platform}</span>
+                          <ExternalLink className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" />
                         </a>
                       ))}
                     </div>
                   </div>
                 )}
                 <div className="pt-2">
-                  <Link href={`/midmen/${mm.id}`}>
-                    <Button variant="outline" size="sm" className="w-full">
-                      View Profile
-                    </Button>
-                  </Link>
+                  <MidmanViewProfileButton midmanId={mm.id} />
                 </div>
               </CardContent>
             </Card>

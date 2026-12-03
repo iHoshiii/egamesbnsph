@@ -80,18 +80,20 @@ export function MidmanPaymentMethodsSettings({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSave} className="space-y-3">
-          {rows.map((row, idx) => (
-            <MidmanPaymentMethodRow
-              key={idx}
-              row={row}
-              uploading={uploadingIdx === idx}
-              canDelete={rows.length > 1}
-              onUpdate={(patch) => updateRow(idx, patch)}
-              onUploadQr={(file) => handleQrUpload(idx, file)}
-              onDelete={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
-            />
-          ))}
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            {rows.map((row, idx) => (
+              <MidmanPaymentMethodRow
+                key={idx}
+                row={row}
+                uploading={uploadingIdx === idx}
+                canDelete={rows.length > 1}
+                onUpdate={(patch) => updateRow(idx, patch)}
+                onUploadQr={(file) => handleQrUpload(idx, file)}
+                onDelete={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
+              />
+            ))}
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Button
               type="button" variant="outline" size="sm" disabled={rows.length >= 12} className="gap-1"

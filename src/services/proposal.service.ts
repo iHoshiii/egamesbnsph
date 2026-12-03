@@ -5,13 +5,8 @@ import { buildProposalChatMessage } from "@/lib/utils/transaction-messages";
 
 export { respondToProposal } from "./proposal-response.service";
 
-export interface ProposeMidmanInput {
-  conversationId: string;
-  proposedById: string;
-  midmanProfileId: string;
-  agreedPriceCentavos: number;
-  proposerRole: "BUYER" | "SELLER";
-}
+import type { ProposeMidmanInput } from "@/types/messaging";
+export type { ProposeMidmanInput };
 
 export async function proposeMidman(input: ProposeMidmanInput) {
   const { conversationId, proposedById, midmanProfileId, agreedPriceCentavos, proposerRole } = input;

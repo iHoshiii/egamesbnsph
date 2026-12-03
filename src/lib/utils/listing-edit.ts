@@ -1,9 +1,7 @@
 export const LISTING_EDIT_WINDOW_MS = 30 * 60 * 1000;
 
-export interface EditWindowStatus {
-  canEdit: boolean;
-  remainingMinutes: number;
-}
+import type { EditWindowStatus } from "@/types/listing";
+export type { EditWindowStatus };
 
 export function getListingEditWindow(
   createdAt: Date | string,

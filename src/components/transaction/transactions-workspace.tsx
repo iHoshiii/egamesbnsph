@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchChatRoom } from "@/components/messaging/chat-message-helpers";
 import { readLocalChatCache, readLocalTxCache } from "@/components/messaging/chat-local-cache";
@@ -102,8 +102,8 @@ export function TransactionsWorkspace({
   const activeTx = items.find((t) => t.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden border-t border-border">
-      <div className={`${mobileShowRoom ? "hidden md:block" : "block"} w-full shrink-0 md:w-80 lg:w-96`}>
+    <div className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] overflow-hidden border-t border-border md:h-[calc(100dvh-4rem)]">
+      <div className={`${mobileShowRoom ? "hidden md:block" : "block"} w-full shrink-0 md:w-72 lg:w-80 xl:w-96`}>
         <TransactionsSidebar
           items={items}
           selectedId={selectedId}
@@ -122,7 +122,7 @@ export function TransactionsWorkspace({
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-muted-foreground">
-            <ShieldCheck className="h-8 w-8 opacity-40" />
+            <ArrowLeftRight className="h-8 w-8 opacity-40" />
             <p>
               {items.length === 0 ? (
                 <>

@@ -35,17 +35,22 @@ export function MidmanGamesSettings({ initialGames }: { initialGames: GameValue[
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Gamepad2 className="h-4 w-4 text-cta" />Midmanship Games
-        </CardTitle>
-        <CardDescription>
-          Choose which games you accept midman transactions for.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSave} className="space-y-3">
-          <div className="flex flex-wrap gap-2">
+      <form onSubmit={handleSave}>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
+          <div className="space-y-1">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Gamepad2 className="h-4 w-4 text-cta" />Midmanship Games
+            </CardTitle>
+            <CardDescription>
+              Choose which games you accept midman transactions for.
+            </CardDescription>
+          </div>
+          <Button type="submit" size="sm" disabled={saving || selected.length === 0} className="shrink-0 gap-1.5">
+            <Save className="h-3.5 w-3.5" />{saving ? "Saving..." : "Save Games"}
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {GAME_LIST.map((game) => {
               const active = selected.includes(game.value);
               return (
@@ -53,20 +58,21 @@ export function MidmanGamesSettings({ initialGames }: { initialGames: GameValue[
                   key={game.value}
                   type="button"
                   size="sm"
+                  disabled={!game.available}
                   variant={active ? "default" : "outline"}
-                  onClick={() => toggleGame(game.value)}
-                  className="text-xs"
+                  onClick={() => game.available && toggleGame(game.value)}
+                  className="h-10 w-full flex-col gap-0 text-xs disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {game.label}
+                  <span>{game.label}</span>
+                  {!game.available && (
+                    <span className="text-[10px] font-normal text-muted-foreground">Coming soon</span>
+                  )}
                 </Button>
               );
             })}
           </div>
-          <Button type="submit" size="sm" disabled={saving || selected.length === 0} className="gap-1.5">
-            <Save className="h-3.5 w-3.5" />{saving ? "Saving..." : "Save Games"}
-          </Button>
-        </form>
-      </CardContent>
+        </CardContent>
+      </form>
     </Card>
   );
 }

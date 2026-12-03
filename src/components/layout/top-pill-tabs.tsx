@@ -28,7 +28,7 @@ export function TopPillTabs() {
             key={tab.href}
             href={tab.href}
             className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+              "rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm",
               active
                 ? "bg-cta text-cta-foreground font-semibold shadow-xs"
                 : "text-muted-foreground hover:text-foreground",

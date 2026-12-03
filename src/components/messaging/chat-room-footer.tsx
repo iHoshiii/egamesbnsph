@@ -1,19 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatMentionInput } from "./chat-mention-input";
 import type { ChatParticipant } from "./chat-sync";
 
-export interface ChatFooterAction {
-  label: string;
-  note: string;
-  busy?: boolean;
-  onClick: () => void;
-  secondaryLabel?: string;
-  onSecondaryClick?: () => void;
-}
+import type { ChatFooterAction } from "@/types/messaging";
+export type { ChatFooterAction };
 
 interface ChatRoomFooterProps {
   body: string;
@@ -48,7 +42,6 @@ export function ChatRoomFooter({
         </p>
         <Link href={lockedRedirect.href} className="block">
           <Button type="button" className="w-full gap-1.5">
-            <ShieldCheck className="h-4 w-4" />
             {lockedRedirect.label}
             <ArrowRight className="h-4 w-4" />
           </Button>

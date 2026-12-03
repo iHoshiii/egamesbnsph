@@ -10,15 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
-export interface PaymentItem {
-  id: string;
-  purpose: "ESCROW" | "SELLER_FEE";
-  paymentMethodLabel: string | null;
-  amountCentavos: number;
-  status: string;
-  referenceNumber: string | null;
-  signedReceiptUrl: string | null;
-}
+import type { PaymentItem } from "@/types/payment";
+export type { PaymentItem };
 
 export function PaymentRecordCard({
   payment,

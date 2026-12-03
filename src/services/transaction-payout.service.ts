@@ -2,13 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { encodeChatImageMessage } from "@/lib/utils/chat-image";
 
-export interface SellerPayoutDetails {
-  methodName: string;
-  accountName: string;
-  accountNumber: string;
-  qrCodeUrl: string | null;
-  payoutReceiptUrl?: string | null;
-}
+import type { SellerPayoutDetails } from "@/types/transaction";
+export type { SellerPayoutDetails };
 
 function parsePayoutJson(raw: string | null): SellerPayoutDetails | null {
   if (!raw) return null;

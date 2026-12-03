@@ -2,20 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getUserTransactions } from "./transaction.service";
 
-export interface TransactionListItem {
-  id: string;
-  conversationId: string;
-  roomTitle: string;
-  listingTitle: string;
-  role: string;
-  queuePosition: number | null;
-  midmanName: string;
-  status: string;
-  priceCentavos: number;
-  lastMessageBody: string | null;
-  lastMessageAt: string;
-  unreadCount: number;
-}
+import type { TransactionListItem } from "@/types/transaction";
+export type { TransactionListItem };
 
 export async function getTransactionListItems(
   userId: string,

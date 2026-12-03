@@ -44,6 +44,7 @@ export function ChatMessageList({
     (uid) => participants[uid] ?? { id: uid, name: "Someone", avatarUrl: null },
   );
   const participantNames = Object.values(participants).map((p) => p.name);
+  const currentUserName = participants[currentUserId]?.name ?? null;
 
   function toggleTimestamp(id: string) {
     setRevealedIds((prev) => {
@@ -86,7 +87,7 @@ export function ChatMessageList({
         if (isSys) {
           return (
             <SystemChatNotice
-              key={msg.id} body={msg.body} participantNames={participantNames} createdAt={msg.createdAt} sentLabel={sentLabel}
+              key={msg.id} body={msg.body} participantNames={participantNames} currentUserName={currentUserName} createdAt={msg.createdAt} sentLabel={sentLabel}
               showDivider={showDivider} revealed={revealedIds.has(msg.id)}
               onToggle={() => toggleTimestamp(msg.id)}
             />
@@ -99,6 +100,7 @@ export function ChatMessageList({
             msg={msg}
             sender={sender}
             participantNames={participantNames}
+            currentUserName={currentUserName}
             isMine={isMine}
             isFirstInGroup={isFirstInGroup}
             isLastInGroup={isLastInGroup}

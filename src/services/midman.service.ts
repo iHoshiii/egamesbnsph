@@ -3,7 +3,11 @@ import { prisma } from "@/lib/prisma";
 import type { GameValue } from "@/lib/constants/games";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { formatFeeTierSummary, type FeeTierInput } from "@/lib/utils/midman-fee";
-import type { FeeTierFormItem, PaymentMethodFormItem } from "@/lib/validations/midman";
+import type {
+  FeeTierFormItem,
+  PaymentMethodFormItem,
+  SocialLinkFormItem,
+} from "@/lib/validations/midman";
 
 export async function getVerifiedMidmen() {
   return prisma.midmanProfile.findMany({
@@ -43,6 +47,7 @@ export async function getMidmanProfileByUserId(userId: string) {
     include: {
       feeTiers: { orderBy: { sortOrder: "asc" } },
       paymentMethods: true,
+      socials: true,
     },
   });
 }
@@ -122,5 +127,30 @@ export async function updateMidmanSupportedGames(userId: string, games: GameValu
     where: { id: profile.id },
     data: { supportedGames: Array.from(new Set(games)) },
   });
+  return { ok: true };
+}
+
+export async function updateMidmanSocials(userId: string, socials: SocialLinkFormItem[]) {
+  const profile = await prisma.midmanProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!profile) throw new Error("Midman profile not found.");
+
+  await prisma.$transaction([
+    prisma.midmanSocial.deleteMany({ where: { midmanProfileId: profile.id } }),
+    ...(socials.length > 0
+      ? [
+          prisma.midmanSocial.createMany({
+            data: socials.map((s) => ({
+              midmanProfileId: profile.id,
+              platform: s.platform,
+              url: s.url,
+              handle: s.handle || null,
+            })),
+          }),
+        ]
+      : []),
+  ]);
   return { ok: true };
 }

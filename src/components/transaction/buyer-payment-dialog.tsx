@@ -56,7 +56,7 @@ export function BuyerPaymentDialog({
 
   return (
     <Dialog open={Boolean(method)} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-x-hidden overflow-y-auto sm:max-w-lg">
         {method && (
           <>
             <DialogHeader>
@@ -91,7 +91,7 @@ export function BuyerPaymentDialog({
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="min-w-0 space-y-3">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setMode("choose")} className="h-7 gap-1 px-2 text-xs">
                   <ArrowLeft className="h-3.5 w-3.5" /> Back to QR / Manual
                 </Button>

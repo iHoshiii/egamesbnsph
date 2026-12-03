@@ -2,51 +2,10 @@ import "server-only";
 import { getTransactionDetail } from "./transaction.service";
 import { createSignedReceiptUrl } from "./payment.service";
 import { getSignedDisputeEvidenceUrl } from "./dispute.service";
-import type { ChatMessageItem, ChatParticipant } from "@/components/messaging/chat-sync";
-import type { FeePayerValue, SellerFeeModeValue } from "@/lib/utils/midman-fee";
-import {
-  parseFeeVotes,
-  parseRoleVotes,
-  type FeeVoteChoice,
-  type RoleVoteChoice,
-  type SetupStageValue,
-} from "@/lib/utils/setup-votes";
+import { parseFeeVotes, parseRoleVotes } from "@/lib/utils/setup-votes";
 
-export interface TransactionRoomState {
-  id: string;
-  conversationId: string;
-  directConversationId: string | null;
-  status: string;
-  setupStage: SetupStageValue;
-  buyerId: string;
-  sellerId: string;
-  roleVotes: Record<string, RoleVoteChoice>;
-  feeVotes: Record<string, FeeVoteChoice>;
-  listingTitle: string;
-  listingPriceCentavos: number;
-  buyerName: string;
-  sellerName: string;
-  midmanName: string;
-  isBuyer: boolean;
-  isSeller: boolean;
-  isMidman: boolean;
-  queuePosition: number | null;
-  fulfillmentNotes: string | null;
-  agreedAmountCentavos: number | null;
-  midmanFeeCentavos: number | null;
-  feePayer: FeePayerValue;
-  sellerFeeMode: SellerFeeModeValue | null;
-  termsNotes: string | null;
-  buyerApproved: boolean;
-  sellerApproved: boolean;
-  paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string; qrCodeUrl: string | null; isActive: boolean }[];
-  payments: { id: string; purpose: "ESCROW" | "SELLER_FEE"; paymentMethodLabel: string | null; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
-  review: { vouchSlug: string; rating: number; comment: string } | null;
-  dispute: { id: string; status: string; reason: string; evidence: { id: string; notes: string | null; signedUrl: string | null }[] } | null;
-  events: { id: string; summary: string; createdAt: string }[];
-  participants: Record<string, ChatParticipant>;
-  initialMessages: ChatMessageItem[];
-}
+import type { TransactionRoomState } from "@/types/transaction";
+export type { TransactionRoomState };
 
 export async function getTransactionRoomState(
   transactionId: string,

@@ -3,6 +3,7 @@
 import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import type { TransactionRoomState } from "@/services/transaction-room-view.service";
 import { BuyerPaymentBar } from "./buyer-payment-bar";
+import { FeePayerVoteBar } from "./fee-payer-vote-bar";
 import { MidmanPayoutBar } from "./midman-payout-bar";
 import { MidmanVerifyBar } from "./midman-verify-bar";
 import { SellerConfirmPayoutBar } from "./seller-confirm-payout-bar";
@@ -27,6 +28,10 @@ function hasMidmanPayoutReceipt(raw: string | null): boolean {
 
 export function TransactionAboveFooter({ room, currentUserId, onMutated }: TransactionAboveFooterProps) {
   if (!room) return null;
+
+  if (room.setupStage === "FEE_PAYER_VOTE") {
+    return <FeePayerVoteBar room={room} currentUserId={currentUserId} onMutated={onMutated} />;
+  }
 
   const breakdown = calculatePaymentBreakdown({
     itemPriceCentavos: room.agreedAmountCentavos ?? room.listingPriceCentavos,

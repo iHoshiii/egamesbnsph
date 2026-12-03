@@ -5,12 +5,14 @@ import { getCurrentSessionUser } from "@/services/auth.service";
 import {
   updateMidmanFeeTiers,
   updateMidmanPaymentMethods,
+  updateMidmanSocials,
   updateMidmanSupportedGames,
 } from "@/services/midman.service";
 import {
   updateMidmanFeeTiersSchema,
   updateMidmanGamesSchema,
   updateMidmanPaymentMethodsSchema,
+  updateMidmanSocialsSchema,
 } from "@/lib/validations/midman";
 
 export async function updateMidmanPricingAction(payload: unknown) {
@@ -66,5 +68,24 @@ export async function updateMidmanGamesAction(payload: unknown) {
     return { ok: true };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to save games." };
+  }
+}
+
+export async function updateMidmanSocialsAction(payload: unknown) {
+  const user = await getCurrentSessionUser();
+  if (!user) return { error: "Sign in required." };
+
+  const parsed = updateMidmanSocialsSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid social links." };
+  }
+
+  try {
+    await updateMidmanSocials(user.id, parsed.data.socials);
+    revalidatePath("/dashboard");
+    revalidatePath("/midmen");
+    return { ok: true };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to save social links." };
   }
 }

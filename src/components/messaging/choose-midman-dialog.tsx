@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ChevronRight, Handshake } from "lucide-react";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { calculateMidmanFeeCentavos } from "@/lib/utils/midman-fee";
 import { Button } from "@/components/ui/button";
@@ -27,13 +27,14 @@ interface ChooseMidmanDialogProps {
   midmen: VerifiedMidmanOption[];
   busy: boolean;
   isUpdating: boolean;
+  onBack?: () => void;
   onPropose: (payload: ProposePayload) => Promise<unknown>;
 }
 
 const FOCUS_TITLE = { price: "Request Price Change", midman: "Request Midman Change", role: "Request Role Change" } as const;
 
 export function ChooseMidmanDialog({
-  open, onOpenChange, listingPriceCentavos, defaultRole, originalRole, initialMidmanId, initialFocus, midmen, busy, isUpdating, onPropose,
+  open, onOpenChange, listingPriceCentavos, defaultRole, originalRole, initialMidmanId, initialFocus, midmen, busy, isUpdating, onBack, onPropose,
 }: ChooseMidmanDialogProps) {
   const defaultPrice = listingPriceCentavos > 0 ? String(Math.round(listingPriceCentavos / 100)) : "";
   const [selectedId, setSelectedId] = useState(initialFocus === "midman" ? "" : (initialMidmanId ?? ""));
@@ -72,7 +73,11 @@ export function ChooseMidmanDialog({
         <DialogContent className="max-h-[90vh] overflow-y-auto p-5 sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-500" />
+              {onBack && (
+                <Button type="button" variant="ghost" size="icon-xs" onClick={onBack} aria-label="Back to proposal" className="-ml-1 cursor-pointer">
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              )}
               {initialFocus ? FOCUS_TITLE[initialFocus] : "Midman Proposal"}
             </DialogTitle>
             <DialogDescription>
@@ -109,7 +114,7 @@ export function ChooseMidmanDialog({
                   className="flex h-11 w-full items-center justify-between px-3 text-sm"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                    <Handshake className="h-4 w-4 text-cta" />
                     {initialFocus === "midman" ? "Choose a Different Midman" : "Choose a Midman"}
                   </span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />

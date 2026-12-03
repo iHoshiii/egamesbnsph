@@ -9,14 +9,8 @@ import { formatPaymentMethodLabels, sortPaymentMethods } from "@/lib/utils/midma
 import { getPaymentDisplayText } from "@/lib/constants/payment-brands";
 import { PaymentBrandLogo } from "./payment-brand-logo";
 
-export interface PaymentMethodItem {
-  id: string;
-  methodName: string;
-  accountName: string;
-  accountNumberMasked: string;
-  qrCodeUrl: string | null;
-  isActive?: boolean;
-}
+import type { PaymentMethodItem } from "@/types/payment";
+export type { PaymentMethodItem };
 
 interface PaymentMethodViewerProps {
   methods: PaymentMethodItem[];

@@ -10,6 +10,7 @@ interface ChatMessageRowProps {
   msg: ChatMessageItem;
   sender: ChatParticipant;
   participantNames: string[];
+  currentUserName?: string | null;
   isMine: boolean;
   isFirstInGroup: boolean;
   isLastInGroup: boolean;
@@ -23,7 +24,7 @@ interface ChatMessageRowProps {
 }
 
 export function ChatMessageRow({
-  msg, sender, participantNames, isMine, isFirstInGroup, isLastInGroup,
+  msg, sender, participantNames, currentUserName, isMine, isFirstInGroup, isLastInGroup,
   showDivider, addGroupGap, sentLabel, revealed, statusText, seenHere, onToggleTimestamp,
 }: ChatMessageRowProps) {
   const imgMsg = parseChatImageMessage(msg.body);
@@ -54,6 +55,7 @@ export function ChatMessageRow({
             imageUrl={imgMsg.imageUrl}
             caption={imgMsg.caption}
             participantNames={participantNames}
+            currentUserName={currentUserName}
             isMine={isMine}
             sending={msg.status === "sending"}
           />
@@ -66,7 +68,7 @@ export function ChatMessageRow({
               isMine ? "bg-cta text-cta-foreground font-medium" : "bg-muted text-foreground"
             } ${msg.status === "sending" ? "opacity-75" : ""}`}
           >
-            <ChatMentionText text={msg.body} participantNames={participantNames} onYellowBubble={isMine} />
+            <ChatMentionText text={msg.body} participantNames={participantNames} currentUserName={currentUserName} onYellowBubble={isMine} />
           </button>
         )}
       </div>

@@ -105,8 +105,8 @@ export function useTransactionFooter(
             }
           : room?.status === "COMPLETED" && room.isMidman
             ? {
-                href: "/transactions",
-                label: "Back to Transactions",
+                href: "/",
+                label: "Back to Home",
                 note: "Transaction completed. This room is now closed.",
               }
             : null;

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { PlusCircle, ShieldCheck, Store } from "lucide-react";
+import { Handshake, PlusCircle, Store } from "lucide-react";
 import { GAME_LIST } from "@/lib/constants/games";
 import { Button } from "@/components/ui/button";
 import { HomeListings } from "@/components/home/home-listings";
@@ -53,7 +53,7 @@ export default function HomePage() {
             </Link>
             <Link href="/midmen">
               <Button variant="outline" className="gap-2 rounded-xl">
-                <ShieldCheck className="h-4 w-4" />
+                <Handshake className="h-4 w-4" />
                 Midman
               </Button>
             </Link>
