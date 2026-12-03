@@ -99,7 +99,12 @@ export async function sendMidmanPayoutReceipt(
     prisma.transaction.update({
       where: { id: transactionId },
       data: {
-        fulfillmentNotes: JSON.stringify({ ...existing, payoutReceiptUrl: receiptUrl, payoutReceiptSha256 }),
+        fulfillmentNotes: JSON.stringify({
+          ...existing,
+          payoutReceiptUrl: receiptUrl,
+          payoutReceiptSha256,
+          payoutSentAt: now.toISOString(),
+        }),
         updatedAt: now,
       },
     }),
@@ -115,7 +120,10 @@ export async function sendMidmanPayoutReceipt(
       data: {
         conversationId: record.conversationId,
         senderId: midmanUserId,
-        body: encodeChatImageMessage(receiptUrl, `@${sellerName} I have sent your payment. Please confirm once you receive it.`),
+        body: encodeChatImageMessage(
+          receiptUrl,
+          `@${sellerName} I have sent your payment. Please confirm within 24 hours once received (or open a dispute if there is an issue).`,
+        ),
       },
     }),
     prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } }),

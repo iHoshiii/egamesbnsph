@@ -11,6 +11,7 @@ import {
 } from "@/services/blacklist.service";
 import { purgeSurrenderFiles } from "@/services/surrender-purge.service";
 import { expireStaleTransactions } from "@/services/stale-transaction.service";
+import { processPayoutAutoComplete } from "@/services/payout-auto-complete.service";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { getRequestIp } from "@/lib/utils/request-ip";
 import { toUserErrorMessage } from "@/lib/utils/user-error";
@@ -80,10 +81,13 @@ export async function runAdminMaintenanceAction() {
   const user = await getCurrentSessionUser();
   if (!user || !(await isAdminUser(user.id))) return { error: "Admin privileges required." };
   try {
-    const staleRes = await expireStaleTransactions(24);
+    const [staleRes, payoutRes] = await Promise.all([
+      expireStaleTransactions(3),
+      processPayoutAutoComplete(),
+    ]);
     revalidatePath("/admin");
     revalidatePath("/marketplace");
-    return { ok: true, expiredDeals: staleRes.expiredCount };
+    return { ok: true, expiredDeals: staleRes.expiredCount, completedPayouts: payoutRes.completedCount };
   } catch (err) {
     return { error: toUserErrorMessage(err, "Maintenance failed. Please try again.") };
   }
