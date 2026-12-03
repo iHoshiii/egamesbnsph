@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { voteSurrenderAction } from "@/app/actions/surrender";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { evaluateSurrenderVotes } from "@/lib/utils/surrender-flow";
 import { Button } from "@/components/ui/button";
 import type { SurrenderVoteChoice } from "@/types/surrender";
@@ -39,9 +39,9 @@ export function SurrenderVoteBar({ room, currentUserId, onMutated }: SurrenderVo
   async function handleVote(choice: SurrenderVoteChoice) {
     if (busy) return;
     setBusy(true);
-    const res = await voteSurrenderAction({ transactionId: room.id, choice });
+    const res = await postTransactionAction({ action: "vote_surrender", transactionId: room.id, choice });
     setBusy(false);
-    if ("error" in res && typeof res.error === "string") {
+    if (res.error) {
       toast.error(res.error);
       return;
     }

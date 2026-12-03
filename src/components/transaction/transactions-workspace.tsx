@@ -7,7 +7,7 @@ import { ArrowLeftRight } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchChatRoom } from "@/components/messaging/chat-message-helpers";
 import { readLocalChatCache, readLocalTxCache } from "@/components/messaging/chat-local-cache";
-import { useLockPageScroll } from "@/components/messaging/use-lock-page-scroll";
+import { useIsMobileViewport, useLockPageScroll } from "@/components/messaging/use-lock-page-scroll";
 import { fetchTransactionRoom } from "./use-transaction-room";
 import { TransactionsSidebar } from "./transactions-sidebar";
 import { TransactionChatPane } from "./transaction-chat-pane";
@@ -41,6 +41,7 @@ export function TransactionsWorkspace({
     initialSelectedId ?? initialItems[0]?.id ?? null,
   );
   const [mobileShowRoom, setMobileShowRoom] = useState(openRoomOnMobile);
+  const isMobile = useIsMobileViewport();
   useLockPageScroll();
 
   const { data: items } = useQuery({
@@ -110,6 +111,7 @@ export function TransactionsWorkspace({
   }
 
   const activeTx = items.find((t) => t.id === selectedId) ?? initialItems.find((t) => t.id === selectedId) ?? null;
+  const mountRoomPane = Boolean(activeTx && (!isMobile || mobileShowRoom));
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 flex min-w-0 overflow-hidden overscroll-none border-t border-border bg-background md:static md:z-auto md:h-[calc(100dvh-4rem)] md:w-full">
@@ -123,7 +125,7 @@ export function TransactionsWorkspace({
       </div>
 
       <div className={`${mobileShowRoom ? "flex" : "hidden md:flex"} h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}>
-        {activeTx ? (
+        {mountRoomPane && activeTx ? (
           <TransactionChatPane
             item={activeTx}
             currentUserId={userId}

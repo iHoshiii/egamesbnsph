@@ -26,10 +26,14 @@ export function calculateTransactionFeeCentavos(params: {
   priceCentavos: number;
   tiers: FeeTierInput[];
   swapFeeCentavos: number;
-  swapWithCashFeeCentavos: number;
+  swapWithCashFeeCentavos?: number;
 }): number {
   if (params.transactionType === "ACCOUNT_SWAP") return Math.max(0, params.swapFeeCentavos);
-  if (params.transactionType === "SWAP_WITH_CASH") return Math.max(0, params.swapWithCashFeeCentavos);
+  if (params.transactionType === "SWAP_WITH_CASH") {
+    const swapFee = Math.max(0, params.swapFeeCentavos);
+    const buyFee = calculateMidmanFeeCentavos(params.priceCentavos, params.tiers);
+    return Math.max(buyFee, swapFee + Math.round(buyFee / 2));
+  }
   return calculateMidmanFeeCentavos(params.priceCentavos, params.tiers);
 }
 

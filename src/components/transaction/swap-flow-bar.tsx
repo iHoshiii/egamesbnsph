@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { advanceSwapStepAction, voteSwapHoldAction } from "@/app/actions/swap-flow";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { parseSwapFlowState } from "@/lib/utils/swap-flow";
 import { Button } from "@/components/ui/button";
 import type { SwapStep, TransactionRoomState } from "@/types/transaction";
@@ -30,17 +29,17 @@ export function SwapFlowBar({ room, currentUserId, onMutated }: SwapFlowBarProps
 
   async function handleHoldVote(targetUserId: string) {
     setBusy(true);
-    const res = await voteSwapHoldAction({ transactionId: room.id, targetUserId });
+    const res = await postTransactionAction({ action: "vote_swap_hold", transactionId: room.id, targetUserId });
     setBusy(false);
-    if ("error" in res && typeof res.error === "string") { toast.error(res.error); return; }
+    if (res.error) { toast.error(res.error); return; }
     onMutated();
   }
 
   async function handleAdvance() {
     setBusy(true);
-    const res = await advanceSwapStepAction(room.id);
+    const res = await postTransactionAction({ action: "advance_swap_step", transactionId: room.id });
     setBusy(false);
-    if ("error" in res && typeof res.error === "string") { toast.error(res.error); return; }
+    if (res.error) { toast.error(res.error); return; }
     toast.success("Step confirmed.");
     onMutated();
   }
@@ -62,10 +61,9 @@ export function SwapFlowBar({ room, currentUserId, onMutated }: SwapFlowBarProps
     if (isMmStep ? !room.isMidman : !isT2) return null;
     return (
       <div className="space-y-2 border-t border-border bg-card/95 px-4 py-3 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-          <ArrowLeftRight className="h-3.5 w-3.5 text-cta" />
+        <p className="font-semibold text-foreground">
           {isMmStep ? `Send hold email for ${t1Name}` : "Send your email to receive the held account"}
-        </span>
+        </p>
         <SwapEmailForm
           transactionId={room.id}
           placeholder={isMmStep ? "Enter hold email for rebinding" : "Enter your email address"}
@@ -118,12 +116,10 @@ export function SwapFlowBar({ room, currentUserId, onMutated }: SwapFlowBarProps
 
   return (
     <div className="space-y-2 border-t border-border bg-card/95 px-4 py-3 text-xs">
-      <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-        <CheckCircle2 className="h-3.5 w-3.5 text-cta" />{meta.title}
-      </span>
+      <p className="font-semibold text-foreground">{meta.title}</p>
       {meta.emailChip && <SwapCopyEmailChip label={meta.emailChip.label} email={meta.emailChip.email} />}
-      <Button type="button" size="sm" disabled={busy} onClick={handleAdvance} className="w-full gap-1.5 text-xs">
-        <CheckCircle2 className="h-3.5 w-3.5" />{busy ? "Updating..." : meta.button}
+      <Button type="button" size="sm" disabled={busy} onClick={handleAdvance} className="w-full text-xs">
+        {busy ? "Updating..." : meta.button}
       </Button>
     </div>
   );

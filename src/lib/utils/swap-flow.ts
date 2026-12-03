@@ -18,14 +18,14 @@ export function createInitialSwapFlow(
   buyerId: string,
   sellerId: string,
 ): SwapFlowState {
-  // On Swap + Add Cash, Cash Receiver (sellerId) is always Trader 1 (held account) and Cash Adder (buyerId) is Trader 2
+  // On Swap + Add Cash, Cash Adder (buyerId) surrenders their account to the midman first (held slot = trader1Id)
   if (transactionType === "SWAP_WITH_CASH") {
     return {
       kind: "SWAP_FLOW",
       step: "MIDMAN_EMAIL",
       holdVotes: {},
-      trader1Id: sellerId,
-      trader2Id: buyerId,
+      trader1Id: buyerId,
+      trader2Id: sellerId,
       midmanEmail: null,
       trader2Email: null,
     };
@@ -138,12 +138,11 @@ export function getTransactionPartyOptions(room: {
     room.sellerId,
   );
   const roleFor = (userId: string): string | null => {
-    if (state.trader1Id === userId) {
-      return room.transactionType === "SWAP_WITH_CASH" ? "Trader 1 (Cash Receiver)" : "Trader 1";
+    if (room.transactionType === "SWAP_WITH_CASH") {
+      return userId === room.buyerId ? "Trader 2 (Cash Adder)" : "Trader 1 (Cash Receiver)";
     }
-    if (state.trader2Id === userId) {
-      return room.transactionType === "SWAP_WITH_CASH" ? "Trader 2 (Cash Adder)" : "Trader 2";
-    }
+    if (state.trader1Id === userId) return "Trader 1";
+    if (state.trader2Id === userId) return "Trader 2";
     return null;
   };
   return [

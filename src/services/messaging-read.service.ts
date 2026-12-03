@@ -125,6 +125,9 @@ export async function getUnreadCounts(userId: string): Promise<UnreadCounts> {
       where: {
         status: "MIDMAN_ASSIGNED",
         midmanProfile: { userId },
+        conversation: {
+          members: { some: { userId, lastReadAt: null } },
+        },
       },
     }),
   ]);

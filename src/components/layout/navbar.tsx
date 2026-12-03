@@ -13,6 +13,7 @@ async function TopBarUserArea() {
   const isAdmin = user?.roles.some((r) => r.role === "ADMIN") ?? false;
   const openReportCount = isAdmin ? await getOpenReportCount() : 0;
   const displayName = user?.profile?.displayName ?? user?.profile?.username ?? "Account";
+  const avatarUrl = user?.profile?.avatarUrl ?? null;
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
@@ -24,9 +25,18 @@ async function TopBarUserArea() {
             href="/dashboard"
             className="inline-flex items-center gap-2 rounded-full border bg-card p-1 text-xs font-medium shadow-xs transition-colors hover:bg-muted sm:py-1 sm:pl-1 sm:pr-3 sm:text-sm"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-xs font-bold text-foreground">
-              {initial}
-            </span>
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="h-7 w-7 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-foreground">
+                {initial}
+              </span>
+            )}
             <span className="hidden max-w-28 truncate sm:inline">{displayName}</span>
           </Link>
           <form action={signOutAction}>

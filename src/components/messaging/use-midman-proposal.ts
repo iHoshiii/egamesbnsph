@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
-import { proposeMidmanAction, respondProposalAction } from "@/app/actions/messaging";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 
 import type { ActiveProposalView, ProposePayload } from "@/types/messaging";
 export type { ActiveProposalView, ProposePayload };
@@ -70,7 +70,7 @@ export function useMidmanProposal(
 
   const proposeMutation = useMutation({
     mutationFn: async (input: ProposePayload) => {
-      const res = await proposeMidmanAction({ conversationId, ...input });
+      const res = await postTransactionAction({ action: "propose_midman", conversationId, ...input });
       if (res.error) throw new Error(res.error);
       return res;
     },
@@ -82,7 +82,7 @@ export function useMidmanProposal(
 
   const respondMutation = useMutation({
     mutationFn: async (input: { proposalId: string; decision: "ACCEPT" | "REJECT" }) => {
-      const res = await respondProposalAction(input.proposalId, input.decision);
+      const res = await postTransactionAction({ action: "respond_proposal", ...input });
       if (res.error) throw new Error(res.error);
       return res;
     },

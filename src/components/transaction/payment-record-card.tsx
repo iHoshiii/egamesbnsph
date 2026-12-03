@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Check, Eye, X } from "lucide-react";
-import { verifyPaymentAction } from "@/app/actions/transaction";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,8 @@ export function PaymentRecordCard({
 
   async function handleVerify(decision: "VERIFIED" | "REJECTED") {
     setBusy(true);
-    const res = await verifyPaymentAction({
+    const res = await postTransactionAction({
+      action: "verify_payment",
       paymentId: payment.id,
       decision,
       notes: notes || undefined,
