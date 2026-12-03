@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getActiveListingsPage, getListingCategories } from "@/services/listing.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import type { ListingSortOption } from "@/types/listing";
@@ -27,6 +28,7 @@ async function MarketplaceContent({
 }: {
   searchParams: Promise<MarketplaceSearchParams>;
 }) {
+  await connection();
   const sp = await searchParams;
   const minSkins = sp.minSkins ? Number(sp.minSkins) : undefined;
   const minPricePesos = sp.minPrice ? Number(sp.minPrice) : undefined;
