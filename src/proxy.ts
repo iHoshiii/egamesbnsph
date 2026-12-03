@@ -1,7 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/listings/new", "/messages", "/transactions", "/midman", "/admin"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/listings/new",
+  "/messages",
+  "/transactions",
+  "/bookmarks",
+  "/midman",
+  "/admin",
+  "/settings",
+  "/statistics",
+];
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -45,6 +55,16 @@ export async function proxy(request: NextRequest) {
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (isProtected && user) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") {
+      const mfaUrl = request.nextUrl.clone();
+      mfaUrl.pathname = "/auth/mfa";
+      mfaUrl.searchParams.set("next", pathname);
+      return NextResponse.redirect(mfaUrl);
+    }
   }
 
   return supabaseResponse;

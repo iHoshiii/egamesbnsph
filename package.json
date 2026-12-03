@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:checkpoint": "node scripts/db-checkpoint.mjs",
+    "db:checkpoints": "node scripts/db-rollback.mjs --list",
+    "db:rollback": "node scripts/db-rollback.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -19,6 +22,7 @@
     "@prisma/client": "^7.10.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "@tanstack/react-query": "^5.108.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",

@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "regions": ["sin1"],
-  "buildCommand": "npx prisma generate --config prisma7.config.ts && npm run build"
+  "buildCommand": "npx prisma generate --config prisma7.config.ts && npm run build",
+  "crons": [
+    {
+      "path": "/api/cron/cleanup-sold-media",
+      "schedule": "0 3 * * *"
+    }
+  ]
 }

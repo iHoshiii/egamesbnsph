@@ -52,7 +52,7 @@ export async function getOrCreateDirectConversation(
 
 export async function getUserConversations(userId: string) {
   return prisma.conversation.findMany({
-    where: { members: { some: { userId } } },
+    where: { type: "DIRECT", members: { some: { userId } } },
     include: {
       listing: {
         select: { id: true, title: true, priceCentavos: true, status: true },
@@ -62,7 +62,7 @@ export async function getUserConversations(userId: string) {
           user: {
             select: {
               id: true,
-              profile: { select: { username: true, displayName: true } },
+              profile: { select: { username: true, displayName: true, avatarUrl: true } },
             },
           },
         },
@@ -107,7 +107,7 @@ export async function getConversationDetail(
           user: {
             select: {
               id: true,
-              profile: { select: { username: true, displayName: true } },
+              profile: { select: { username: true, displayName: true, avatarUrl: true } },
             },
           },
         },
@@ -126,7 +126,7 @@ export async function getConversationDetail(
       proposals: {
         orderBy: { createdAt: "desc" },
         include: {
-          transaction: { select: { id: true } },
+          transaction: { select: { id: true, status: true } },
           midmanProfile: {
             select: {
               id: true,
@@ -142,38 +142,4 @@ export async function getConversationDetail(
   });
 }
 
-export async function sendMessage(
-  conversationId: string,
-  senderId: string,
-  body: string,
-) {
-  const member = await prisma.conversationMember.findUnique({
-    where: {
-      conversationId_userId: { conversationId, userId: senderId },
-    },
-  });
-
-  if (!member) {
-    throw new Error("You are not a member of this conversation.");
-  }
-
-  const [message] = await prisma.$transaction([
-    prisma.message.create({
-      data: { conversationId, senderId, body },
-      include: {
-        sender: {
-          select: {
-            id: true,
-            profile: { select: { username: true, displayName: true } },
-          },
-        },
-      },
-    }),
-    prisma.conversation.update({
-      where: { id: conversationId },
-      data: { updatedAt: new Date() },
-    }),
-  ]);
-
-  return message;
-}
+export { sendMessage } from "./messaging-read.service";

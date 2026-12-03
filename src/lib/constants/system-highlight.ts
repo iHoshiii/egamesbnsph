@@ -1,0 +1,42 @@
+export const NON_EMPHASIS_ACRONYMS = new Set(["QR", "MLBB", "PH", "ID"]);
+
+export const SYSTEM_TERM_PATTERN = new RegExp(
+  "\\b(" +
+    [
+      "Understand and Continue",
+      "Confirm Transaction Done",
+      "Confirm Rebind Requested",
+      "Confirm Account On Hold",
+      "Confirm Account Bound",
+      "Confirm Account Received",
+      "Confirm Account Released",
+      "Transaction Done",
+      "Go Back to Chat",
+      "Do not send passwords, OTPs, or recovery codes",
+      "uploads? the receipt",
+      "sends? the (?:payment|fee)",
+      "50/50 split",
+      "email address",
+      "on hold",
+      "held account",
+      "payout details",
+      "payment received",
+      "Forgot Password",
+      "verification code",
+      "recovery code",
+      "log(?:s it)? out from all devices",
+      "surrender and bind",
+      "surrender",
+      "rebind(?:s|ing)?",
+      "Trader [12]",
+      "Cash Adder",
+      "Cash Receiver",
+      "Party [AB]",
+      "(?:Buyer|Seller|Midman)(?:'s)?",
+      "secure thoroughly",
+      "secur(?:e|ed|es)",
+      "thoroughly",
+    ].join("|") +
+    ")\\b",
+  "gi",
+);

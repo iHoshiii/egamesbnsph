@@ -1,18 +1,20 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
   getOrCreateDirectConversation,
   sendMessage,
 } from "@/services/messaging.service";
+import { getUnreadCounts, markConversationRead } from "@/services/messaging-read.service";
 import { proposeMidman, respondToProposal } from "@/services/proposal.service";
 import {
   proposeMidmanSchema,
   respondProposalSchema,
   sendMessageSchema,
 } from "@/lib/validations/messaging";
+import { pesosToCentavos } from "@/lib/utils/currency";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 
 export async function startConversationAction(listingId: string) {
   const user = await getCurrentSessionUser();
@@ -20,7 +22,17 @@ export async function startConversationAction(listingId: string) {
     redirect(`/login?next=/listings/${listingId}`);
   }
 
-  const conversationId = await getOrCreateDirectConversation(user.id, listingId);
+  const rl = await checkPersistentRateLimit(`conv:start:${user.id}`, 15, 60_000);
+  if (!rl.allowed) {
+    redirect(`/listings/${listingId}?error=rate_limited`);
+  }
+
+  let conversationId: string;
+  try {
+    conversationId = await getOrCreateDirectConversation(user.id, listingId);
+  } catch {
+    redirect(`/listings/${listingId}?error=unavailable`);
+  }
   redirect(`/messages/${conversationId}`);
 }
 
@@ -30,42 +42,68 @@ export async function sendMessageAction(conversationId: string, body: string) {
     return { error: "You must be signed in to send messages." };
   }
 
+  const rl = await checkPersistentRateLimit(`msg:send:${user.id}`, 30, 60_000);
+  if (!rl.allowed) {
+    return { error: "You are sending messages too fast. Wait a moment." };
+  }
+
   const parsed = sendMessageSchema.safeParse({ conversationId, body });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid message." };
   }
 
-  const message = await sendMessage(
-    parsed.data.conversationId,
-    user.id,
-    parsed.data.body,
-  );
-  revalidatePath(`/messages/${conversationId}`);
-  revalidatePath("/messages");
-  return { message };
+  try {
+    const message = await sendMessage(
+      parsed.data.conversationId,
+      user.id,
+      parsed.data.body,
+    );
+    return {
+      message: {
+        id: message.id,
+        senderId: message.senderId,
+        senderName:
+          message.sender.profile?.displayName ??
+          message.sender.profile?.username ??
+          "User",
+        body: message.body,
+        createdAt: message.createdAt.toISOString(),
+      },
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to send message." };
+  }
 }
 
-export async function proposeMidmanAction(
-  conversationId: string,
-  midmanProfileId: string,
-) {
+export async function markConversationReadAction(conversationId: string) {
+  const user = await getCurrentSessionUser();
+  if (!user) return { ok: false, direct: 0, transaction: 0 };
+  await markConversationRead(conversationId, user.id);
+  const counts = await getUnreadCounts(user.id);
+  return { ok: true, ...counts };
+}
+
+export async function proposeMidmanAction(payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) {
     return { error: "You must be signed in." };
   }
 
-  const parsed = proposeMidmanSchema.safeParse({ conversationId, midmanProfileId });
+  const parsed = proposeMidmanSchema.safeParse(payload);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid proposal." };
   }
 
   try {
-    const proposal = await proposeMidman(
-      parsed.data.conversationId,
-      user.id,
-      parsed.data.midmanProfileId,
-    );
-    revalidatePath(`/messages/${conversationId}`);
+    const proposal = await proposeMidman({
+      conversationId: parsed.data.conversationId,
+      proposedById: user.id,
+      midmanProfileId: parsed.data.midmanProfileId,
+      transactionType: parsed.data.transactionType,
+      agreedPriceCentavos:
+        parsed.data.transactionType === "ACCOUNT_SWAP" ? 0 : pesosToCentavos(parsed.data.agreedPricePesos),
+      proposerRole: parsed.data.proposerRole,
+    });
     return { proposal };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to propose midman." };
@@ -75,7 +113,6 @@ export async function proposeMidmanAction(
 export async function respondProposalAction(
   proposalId: string,
   decision: "ACCEPT" | "REJECT",
-  conversationId: string,
 ) {
   const user = await getCurrentSessionUser();
   if (!user) {
@@ -93,7 +130,6 @@ export async function respondProposalAction(
       user.id,
       parsed.data.decision,
     );
-    revalidatePath(`/messages/${conversationId}`);
     return { proposal };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to respond." };

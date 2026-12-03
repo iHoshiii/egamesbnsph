@@ -3,23 +3,23 @@ import { prisma } from "@/lib/prisma";
 
 export async function createReview(
   transactionId: string,
-  buyerId: string,
+  reviewerId: string,
   rating: number,
   comment: string,
 ) {
   const tx = await prisma.transaction.findUnique({
     where: { id: transactionId },
-    include: { review: true },
+    include: { reviews: { select: { reviewerId: true } } },
   });
 
-  if (!tx || tx.buyerId !== buyerId) {
-    throw new Error("Only the buyer can review this transaction.");
+  if (!tx || (tx.buyerId !== reviewerId && tx.sellerId !== reviewerId)) {
+    throw new Error("Only the buyer or seller can review this transaction.");
   }
   if (tx.status !== "COMPLETED") {
     throw new Error("Reviews are only allowed for completed transactions.");
   }
-  if (tx.review) {
-    throw new Error("A review has already been submitted.");
+  if (tx.reviews.some((r) => r.reviewerId === reviewerId)) {
+    throw new Error("You have already submitted a review for this transaction.");
   }
 
   const vouchSlug = `vouch-${transactionId.slice(0, 8)}-${crypto.randomUUID().slice(0, 6)}`;
@@ -28,7 +28,7 @@ export async function createReview(
     const review = await db.review.create({
       data: {
         transactionId,
-        reviewerId: buyerId,
+        reviewerId,
         midmanProfileId: tx.midmanProfileId,
         rating,
         comment,
@@ -50,6 +50,31 @@ export async function createReview(
   });
 }
 
+export async function getEligibleTransactionsForMidmanVouch(
+  midmanProfileId: string,
+  userId: string,
+) {
+  const rows = await prisma.transaction.findMany({
+    where: {
+      midmanProfileId,
+      status: "COMPLETED",
+      OR: [{ buyerId: userId }, { sellerId: userId }],
+      reviews: { none: { reviewerId: userId } },
+    },
+    orderBy: { completedAt: "desc" },
+    select: {
+      id: true,
+      completedAt: true,
+      listing: { select: { title: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    listingTitle: r.listing.title,
+    completedAt: r.completedAt?.toISOString() ?? null,
+  }));
+}
+
 export async function getReviewByVouchSlug(vouchSlug: string) {
   return prisma.review.findUnique({
     where: { vouchSlug },
@@ -61,6 +86,10 @@ export async function getReviewByVouchSlug(vouchSlug: string) {
       transaction: {
         select: {
           id: true,
+          transactionType: true,
+          buyerId: true,
+          sellerId: true,
+          fulfillmentNotes: true,
           agreedAmountCentavos: true,
           completedAt: true,
           listing: { select: { title: true } },

@@ -11,15 +11,8 @@ import {
   MAX_VIDEO_DURATION_SECONDS,
 } from "@/lib/validations/listing";
 
-export interface PendingImage {
-  file: File;
-  previewUrl: string;
-}
-
-export interface PendingVideo {
-  file: File;
-  previewUrl: string;
-}
+import type { PendingImage, PendingVideo } from "@/types/listing";
+export type { PendingImage, PendingVideo };
 
 function getVideoDuration(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -59,7 +52,7 @@ export function useListingMedia() {
         continue;
       }
       if (file.size > MAX_IMAGE_BYTES) {
-        toast.error(`${file.name}: Image must be 0.5 MB (500 KB) or smaller.`);
+        toast.error(`${file.name}: Image is too large (max 0.5 MB).`);
         continue;
       }
       accepted.push({ file, previewUrl: URL.createObjectURL(file) });
@@ -82,7 +75,7 @@ export function useListingMedia() {
       return;
     }
     if (file.size > MAX_VIDEO_BYTES) {
-      toast.error("Video must be 15 MB or smaller.");
+      toast.error("Video is too large (max 15 MB).");
       return;
     }
 
@@ -117,5 +110,24 @@ export function useListingMedia() {
     }
   }
 
-  return { images, video, handleImageSelect, handleVideoSelect, removeImage, removeVideo };
+  function reorderImages(fromIndex: number, toIndex: number) {
+    if (fromIndex === toIndex) return;
+    setImages((prev) => {
+      if (fromIndex < 0 || toIndex < 0 || fromIndex >= prev.length || toIndex >= prev.length) {
+        return prev;
+      }
+      const copy = [...prev];
+      [copy[fromIndex], copy[toIndex]] = [copy[toIndex], copy[fromIndex]];
+      return copy;
+    });
+  }
+
+  function resetMedia() {
+    for (const img of images) URL.revokeObjectURL(img.previewUrl);
+    if (video) URL.revokeObjectURL(video.previewUrl);
+    setImages([]);
+    setVideo(null);
+  }
+
+  return { images, video, handleImageSelect, handleVideoSelect, removeImage, removeVideo, reorderImages, resetMedia };
 }

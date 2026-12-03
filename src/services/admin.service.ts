@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import type { ListingStatus, ReportStatus, ReportTargetType } from "@/generated/prisma/enums";
+import type { ListingStatus, ReportStatus } from "@/generated/prisma/enums";
 
 export async function isAdminUser(userId: string): Promise<boolean> {
   const role = await prisma.userRole.findUnique({
@@ -43,7 +43,7 @@ export async function getAdminDashboardData() {
         actor: { select: { profile: { select: { displayName: true } } } },
       },
       orderBy: { createdAt: "desc" },
-      take: 30,
+      take: 200,
     }),
   ]);
 
@@ -123,17 +123,6 @@ export async function moderateListing(
       },
     }),
   ]);
-}
-
-export async function createReport(
-  reporterId: string,
-  targetType: ReportTargetType,
-  targetId: string,
-  reason: string,
-) {
-  return prisma.report.create({
-    data: { reporterId, targetType, targetId, reason, status: "OPEN" },
-  });
 }
 
 export async function updateReportStatus(

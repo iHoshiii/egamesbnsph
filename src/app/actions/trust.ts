@@ -4,19 +4,21 @@ import { revalidatePath } from "next/cache";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { createReview } from "@/services/review.service";
 import { addDisputeEvidence, openDispute } from "@/services/dispute.service";
-import { createReport } from "@/services/admin.service";
+import { createReport } from "@/services/report.service";
 import {
   addEvidenceSchema,
   createReportSchema,
   createReviewSchema,
   openDisputeSchema,
 } from "@/lib/validations/trust";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { validateUploadFile } from "@/lib/validations/upload";
 
 export async function createReviewAction(payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
+  const rl = await checkPersistentRateLimit(`review:${user.id}`, 5, 60_000);
+  if (!rl.allowed) return { error: "Too many review attempts. Wait a minute." };
   const parsed = createReviewSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid review." };
 
@@ -29,6 +31,7 @@ export async function createReviewAction(payload: unknown) {
     );
     revalidatePath(`/transactions/${parsed.data.transactionId}`);
     revalidatePath("/midmen");
+    revalidatePath(`/midmen/${review.midmanProfileId}`);
     return { vouchSlug: review.vouchSlug };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to submit review." };
@@ -38,6 +41,8 @@ export async function createReviewAction(payload: unknown) {
 export async function openDisputeAction(payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
+  const rl = await checkPersistentRateLimit(`dispute:${user.id}`, 5, 60_000);
+  if (!rl.allowed) return { error: "Too many dispute requests. Wait a minute." };
   const parsed = openDisputeSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid dispute." };
 
@@ -87,11 +92,18 @@ export async function createReportAction(payload: unknown) {
   const parsed = createReportSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid report." };
 
-  const rl = checkRateLimit(`report:${user.id}`, 5, 60_000);
+  const rl = await checkPersistentRateLimit(`report:${user.id}`, 5, 60_000);
   if (!rl.allowed) return { error: "Too many reports submitted. Wait a minute." };
 
   try {
-    await createReport(user.id, parsed.data.targetType, parsed.data.targetId, parsed.data.reason);
+    await createReport(
+      user.id,
+      parsed.data.targetType,
+      parsed.data.targetId,
+      parsed.data.reason,
+      parsed.data.transactionId,
+      parsed.data.proof,
+    );
     revalidatePath("/admin");
     return { ok: true };
   } catch (err) {

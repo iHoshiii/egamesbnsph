@@ -1,113 +1,124 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getAdminDashboardData, isAdminUser } from "@/services/admin.service";
+import { getAdminOverviewData } from "@/services/admin-overview.service";
+import { listAdminSurrenders } from "@/services/admin-surrender.service";
+import { getAdminUsageStats } from "@/services/admin-usage.service";
+import { listScamBlacklist } from "@/services/blacklist.service";
+import { getMidmanProfileByUserId } from "@/services/midman.service";
+import { getServerMfaStatus } from "@/services/mfa.service";
+import { getReportTargetLabels } from "@/services/report.service";
 import { getSignedDisputeEvidenceUrl } from "@/services/dispute.service";
-import { moderateListingAction, updateReportStatusAction } from "@/app/actions/admin";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AdminDisputeCard } from "@/components/admin/admin-dispute-card";
+import { AdminDashboardTabs } from "@/components/admin/admin-dashboard-tabs";
+import { DashboardSwitcher } from "@/components/dashboard/dashboard-switcher";
+import { MfaSetupBanner } from "@/components/security/mfa-setup-banner";
 
 async function AdminContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/admin");
   if (!(await isAdminUser(user.id))) redirect("/dashboard");
 
-  const { disputes, reports, auditLogs } = await getAdminDashboardData();
+  const [{ disputes, reports, auditLogs }, overview, usage, surrenderRecords, midmanProfile, blacklist, mfa] = await Promise.all([
+    getAdminDashboardData(),
+    getAdminOverviewData(),
+    getAdminUsageStats(),
+    listAdminSurrenders(),
+    getMidmanProfileByUserId(user.id),
+    listScamBlacklist(),
+    getServerMfaStatus(),
+  ]);
+  if (process.env.REQUIRE_ADMIN_MIDMAN_MFA === "true" && !mfa.hasVerifiedTotp) {
+    redirect("/settings?tab=security#security-2fa");
+  }
 
-  const disputesWithUrls = await Promise.all(
-    disputes.map(async (d) => ({
-      id: d.id,
-      status: d.status,
-      reason: d.reason,
-      listingTitle: d.transaction.listing.title,
-      buyerName: d.transaction.buyer.profile?.displayName ?? "Buyer",
-      sellerName: d.transaction.seller.profile?.displayName ?? "Seller",
-      evidence: await Promise.all(
-        d.evidence.map(async (ev) => ({
-          id: ev.id,
-          notes: ev.notes,
-          signedUrl: await getSignedDisputeEvidenceUrl(ev.storagePath),
-        })),
-      ),
-    })),
-  );
+  const [targetLabels, reportProofUrls, disputesWithUrls] = await Promise.all([
+    getReportTargetLabels(reports),
+    Promise.all(
+      reports.map(async (r) => [
+        r.id,
+        r.proofStoragePath ? await getSignedDisputeEvidenceUrl(r.proofStoragePath) : null,
+      ] as const),
+    ).then((entries) => Object.fromEntries(entries)),
+    Promise.all(
+      disputes.map(async (d) => ({
+        id: d.id,
+        status: d.status,
+        reason: d.reason,
+        listingTitle: d.transaction.listing.title,
+        buyerName: d.transaction.buyer.profile?.displayName ?? "Buyer",
+        sellerName: d.transaction.seller.profile?.displayName ?? "Seller",
+        evidence: await Promise.all(
+          d.evidence.map(async (ev) => ({
+            id: ev.id,
+            notes: ev.notes,
+            signedUrl: await getSignedDisputeEvidenceUrl(ev.storagePath),
+          })),
+        ),
+      })),
+    ),
+  ]);
+
+  const reportRows = reports.map((r) => ({
+    id: r.id,
+    targetType: r.targetType,
+    targetId: r.targetId,
+    targetLabel: targetLabels[`${r.targetType}:${r.targetId}`] ?? null,
+    reporterName: r.reporter.profile?.displayName ?? "User",
+    reason: r.reason,
+    proofUrl: reportProofUrls[r.id] ?? null,
+    createdAt: r.createdAt.toISOString(),
+  }));
+
+  const auditRows = auditLogs.map((log) => ({
+    id: log.id,
+    action: log.action,
+    targetType: log.targetType,
+    actorName: log.actor.profile?.displayName ?? "Admin",
+    metadata: log.metadata,
+    createdAt: log.createdAt.toISOString(),
+  }));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
-      <div className="flex items-center gap-2">
-        <ShieldAlert className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold tracking-tight">Admin Moderation</h1>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Admin Dashboard</h1>
+          <p className="text-xs text-muted-foreground">
+            Platform metrics, user control, midman verification, reports, disputes, and audit trail.
+          </p>
+        </div>
+        <DashboardSwitcher isMidman={Boolean(midmanProfile)} openReportCount={reports.length} />
       </div>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Open Disputes ({disputesWithUrls.length})</h2>
-        {disputesWithUrls.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No open disputes.</p>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {disputesWithUrls.map((d) => (<AdminDisputeCard key={d.id} dispute={d} />))}
-          </div>
-        )}
-      </section>
+      {!mfa.hasVerifiedTotp && <MfaSetupBanner roleLabel="Admin" />}
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Open Reports ({reports.length})</h2>
-        {reports.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No open reports.</p>
-        ) : (
-          <div className="space-y-2">
-            {reports.map((r) => (
-              <Card key={r.id}>
-                <CardContent className="flex flex-wrap items-center justify-between gap-4 py-3 text-xs">
-                  <div>
-                    <Badge variant="outline" className="mr-2">{r.targetType}</Badge>
-                    <span className="font-medium">{r.reason}</span>
-                    <span className="ml-2 text-muted-foreground">by {r.reporter.profile?.displayName ?? "User"}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    {r.targetType === "LISTING" && (
-                      <form action={async () => { "use server"; await moderateListingAction(r.targetId, "REMOVED"); await updateReportStatusAction(r.id, "REVIEWED"); }}>
-                        <Button size="sm" variant="destructive" type="submit">Remove Listing</Button>
-                      </form>
-                    )}
-                    <form action={async () => { "use server"; await updateReportStatusAction(r.id, "DISMISSED"); }}>
-                      <Button size="sm" variant="outline" type="submit">Dismiss</Button>
-                    </form>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Recent Audit Logs</CardTitle></CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            {auditLogs.length === 0 ? (
-              <p className="text-muted-foreground">No audit events recorded yet.</p>
-            ) : (
-              auditLogs.map((log) => (
-                <div key={log.id} className="flex justify-between gap-2 border-b pb-1.5 last:border-0">
-                  <span><strong>{log.action}</strong> ({log.targetType}) by {log.actor.profile?.displayName ?? "Admin"}</span>
-                  <span className="text-muted-foreground">{log.createdAt.toLocaleString()}</span>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </section>
+      <AdminDashboardTabs
+        currentAdminId={user.id}
+        metrics={{
+          ...overview.metrics,
+          openReports: reports.length,
+          openDisputes: disputesWithUrls.length,
+        }}
+        usage={usage}
+        completedMidmanFees={overview.completedMidmanFees}
+        surrenderRecords={surrenderRecords}
+        reports={reportRows}
+        disputes={disputesWithUrls}
+        users={overview.users}
+        midmen={overview.midmen}
+        listings={overview.listings}
+        transactions={overview.transactions}
+        blacklist={blacklist}
+        auditLogs={auditRows}
+      />
     </div>
   );
 }
 
 export default function AdminPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><div className="h-96 animate-pulse rounded-xl bg-muted" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8"><div className="h-96 animate-pulse rounded-2xl bg-muted" /></div>}>
       <AdminContent />
     </Suspense>
   );

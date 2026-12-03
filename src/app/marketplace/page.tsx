@@ -1,18 +1,23 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { PlusCircle } from "lucide-react";
 import { getActiveListings, getListingCategories } from "@/services/listing.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
+import type { ListingSortOption } from "@/types/listing";
 import { ListingCard } from "@/components/marketplace/listing-card";
-import { Button } from "@/components/ui/button";
-import { MarketplaceFilters } from "@/components/marketplace/marketplace-filters";
+import { MarketplaceBanner } from "@/components/marketplace/marketplace-banner";
+import { MarketplaceToolbar } from "@/components/marketplace/marketplace-toolbar";
+
+const VALID_SORTS = new Set<ListingSortOption>(["latest", "oldest", "price_asc", "price_desc"]);
 
 interface MarketplaceSearchParams {
   q?: string;
+  game?: string;
   category?: string;
+  collectorLevel?: string;
   rank?: string;
   minSkins?: string;
+  minPrice?: string;
   maxPrice?: string;
+  sort?: string;
 }
 
 async function MarketplaceContent({
@@ -22,46 +27,54 @@ async function MarketplaceContent({
 }) {
   const sp = await searchParams;
   const minSkins = sp.minSkins ? Number(sp.minSkins) : undefined;
+  const minPricePesos = sp.minPrice ? Number(sp.minPrice) : undefined;
   const maxPricePesos = sp.maxPrice ? Number(sp.maxPrice) : undefined;
+  const sort: ListingSortOption =
+    sp.sort && VALID_SORTS.has(sp.sort as ListingSortOption)
+      ? (sp.sort as ListingSortOption)
+      : "latest";
 
   const [categories, listings] = await Promise.all([
     getListingCategories(),
     getActiveListings({
       query: sp.q,
+      game: sp.game,
       categorySlug: sp.category,
+      collectorLevel: sp.collectorLevel,
       highestRank: sp.rank,
       minSkins: Number.isFinite(minSkins) ? minSkins : undefined,
+      minPriceCentavos:
+        minPricePesos && Number.isFinite(minPricePesos)
+          ? pesosToCentavos(minPricePesos)
+          : undefined,
       maxPriceCentavos:
         maxPricePesos && Number.isFinite(maxPricePesos)
           ? pesosToCentavos(maxPricePesos)
           : undefined,
+      sort,
     }),
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Marketplace</h1>
-        <Link href="/listings/new">
-          <Button className="gap-1.5">
-            <PlusCircle className="h-4 w-4" />
-            Post Listing
-          </Button>
-        </Link>
-      </div>
-
-      <MarketplaceFilters categories={categories} searchParams={sp} />
+    <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+      <MarketplaceBanner
+        key={`${sp.game ?? ""}:${sp.category ?? ""}:${sp.collectorLevel ?? ""}:${sp.maxPrice ?? ""}`}
+        categories={categories}
+        searchParams={sp}
+      />
+      <MarketplaceToolbar totalCount={listings.length} currentSort={sort} />
 
       {listings.length === 0 ? (
-        <div className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-dashed bg-card py-16 text-center text-sm text-muted-foreground">
           No active listings found.
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {listings.map((item) => (
             <ListingCard
               key={item.id}
               id={item.id}
+              game={item.game}
               title={item.title}
               priceCentavos={item.priceCentavos}
               skinsCount={item.skinsCount}
@@ -74,6 +87,9 @@ async function MarketplaceContent({
                 item.seller.profile?.username ??
                 "Seller"
               }
+              sellerIsMidman={item.seller.midmanProfile?.verificationStatus === "VERIFIED"}
+              sellerSoldCount={item.seller._count.sellerTransactions}
+              createdAt={item.createdAt}
               media={item.media.map((m) => ({
                 id: m.id,
                 mediaType: m.mediaType,
@@ -95,8 +111,13 @@ export default function MarketplacePage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-8">
-          <div className="h-96 animate-pulse rounded-xl bg-muted" />
+        <div className="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+          <div className="h-28 animate-pulse rounded-2xl bg-card" />
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-60 animate-pulse rounded-2xl bg-card" />
+            ))}
+          </div>
         </div>
       }
     >

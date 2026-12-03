@@ -1,13 +1,11 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
-import { getConversationDetail } from "@/services/messaging.service";
+import { getDirectConversationListItems } from "@/services/messaging-list.service";
+import { getInitialChatCache } from "@/services/messaging-detail.service";
+import { markConversationRead } from "@/services/messaging-read.service";
 import { getVerifiedMidmen } from "@/services/midman.service";
-import { formatPhpFromCentavos } from "@/lib/utils/currency";
-import { ChatRoom } from "@/components/messaging/chat-room";
-import { MidmanProposalPanel } from "@/components/messaging/midman-proposal-panel";
+import { MessagesWorkspace } from "@/components/messaging/messages-workspace";
 
 async function ConversationDetailContent({
   params,
@@ -18,107 +16,43 @@ async function ConversationDetailContent({
   const user = await getCurrentSessionUser();
   if (!user) redirect(`/login?next=/messages/${id}`);
 
-  const [conversation, midmen] = await Promise.all([
-    getConversationDetail(id, user.id),
+  const [initialActiveCache, initialItems, midmen] = await Promise.all([
+    getInitialChatCache(id, user.id),
+    getDirectConversationListItems(user.id),
     getVerifiedMidmen(),
   ]);
-
-  if (!conversation) notFound();
-
-  const other = conversation.members.find((m) => m.userId !== user.id);
-  const otherName =
-    other?.user.profile?.displayName ??
-    other?.user.profile?.username ??
-    "Participant";
-  const latest = conversation.proposals[0] ?? null;
-  const isBuyer = conversation.listing
-    ? conversation.listing.sellerId !== user.id
-    : true;
+  if (!initialActiveCache) notFound();
+  await markConversationRead(id, user.id);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Link
-            href="/messages"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            All Messages
-          </Link>
-          <h1 className="text-2xl font-bold">Chat with {otherName}</h1>
-          {conversation.listing && (
-            <p className="text-sm text-muted-foreground">
-              Listing:{" "}
-              <Link
-                href={`/listings/${conversation.listing.id}`}
-                className="font-medium text-primary hover:underline"
-              >
-                {conversation.listing.title}
-              </Link>{" "}
-              ({formatPhpFromCentavos(conversation.listing.priceCentavos)})
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <ChatRoom
-            conversationId={conversation.id}
-            currentUserId={user.id}
-            initialMessages={conversation.messages.map((m) => ({
-              id: m.id,
-              senderId: m.senderId,
-              senderName:
-                m.sender.profile?.displayName ??
-                m.sender.profile?.username ??
-                "User",
-              body: m.body,
-              createdAt: m.createdAt.toISOString(),
-            }))}
-          />
-        </div>
-
-        <div>
-          <MidmanProposalPanel
-            conversationId={conversation.id}
-            currentUserId={user.id}
-            isBuyer={isBuyer}
-            midmen={midmen.map((mm) => ({
-              id: mm.id,
-              displayName: mm.displayName,
-              feeDescription: mm.feeDescription,
-              availabilityStatus: mm.availabilityStatus,
-            }))}
-            latestProposal={
-              latest
-                ? {
-                    id: latest.id,
-                    status: latest.status,
-                    midmanName: latest.midmanProfile.displayName,
-                    midmanFee: latest.midmanProfile.feeDescription,
-                    buyerAccepted: Boolean(latest.buyerAcceptedAt),
-                    sellerAccepted: Boolean(latest.sellerAcceptedAt),
-                    proposedById: latest.proposedById,
-                    transactionId: latest.transaction?.id ?? null,
-                  }
-                : null
-            }
-          />
-        </div>
-      </div>
-    </div>
+    <MessagesWorkspace
+      userId={user.id}
+      initialItems={initialItems}
+      initialSelectedId={id}
+      initialActiveCache={initialActiveCache}
+      openChatOnMobile
+      midmen={midmen.map((mm) => ({
+        id: mm.id,
+        displayName: mm.displayName,
+        feeDescription: mm.feeDescription,
+        availabilityStatus: mm.availabilityStatus,
+        supportedGames: mm.supportedGames ?? [],
+        feeTiers: mm.feeTiers.map((t) => ({
+          minAmountCentavos: t.minAmountCentavos,
+          maxAmountCentavos: t.maxAmountCentavos,
+          flatFeeCentavos: t.flatFeeCentavos,
+          percentBps: t.percentBps,
+        })),
+        swapFeeCentavos: mm.swapFeeCentavos,
+        swapWithCashFeeCentavos: mm.swapWithCashFeeCentavos,
+      }))}
+    />
   );
 }
 
-export default function ConversationPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><div className="h-96 animate-pulse rounded-xl bg-muted" /></div>}>
+    <Suspense fallback={<div className="h-[calc(100dvh-8rem)] animate-pulse bg-muted/30 md:h-[calc(100dvh-4rem)]" />}>
       <ConversationDetailContent params={params} />
     </Suspense>
   );

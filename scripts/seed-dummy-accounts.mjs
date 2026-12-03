@@ -17,25 +17,25 @@ const pool = new pg.Pool({ connectionString: dbUrl });
 
 const ACCOUNTS = [
   {
-    email: "buyer@egamesbnsph.com",
+    email: "user@egamesbnsph.com",
     password: "password123",
-    username: "demo_buyer",
-    displayName: "Demo Buyer",
-    roles: ["BUYER", "SELLER"],
+    username: "demo_user",
+    displayName: "Demo Seller",
+    roles: ["USER"],
   },
   {
-    email: "seller@egamesbnsph.com",
+    email: "user2@egamesbnsph.com",
     password: "password123",
-    username: "demo_seller",
-    displayName: "Demo Seller",
-    roles: ["BUYER", "SELLER"],
+    username: "demo_user2",
+    displayName: "Demo Buyer",
+    roles: ["USER"],
   },
   {
     email: "midman@egamesbnsph.com",
     password: "password123",
     username: "demo_midman",
-    displayName: "Demo Midman (Verified)",
-    roles: ["BUYER", "SELLER", "MIDMAN"],
+    displayName: "Demo Midman",
+    roles: ["USER", "MIDMAN"],
     isMidman: true,
   },
   {
@@ -43,7 +43,7 @@ const ACCOUNTS = [
     password: "password123",
     username: "demo_admin",
     displayName: "Platform Admin",
-    roles: ["BUYER", "SELLER", "ADMIN"],
+    roles: ["USER", "ADMIN"],
   },
 ];
 
@@ -107,7 +107,7 @@ async function seed() {
       const mmId = mmRes.rows[0].id;
       await pool.query(
         `INSERT INTO public.midman_payment_methods (id, midman_profile_id, method_name, account_name, account_number_masked, is_active)
-         SELECT gen_random_uuid(), $1, 'GCash', 'Demo Midman', '0917-***-0001', true
+         SELECT gen_random_uuid(), $1, 'GCash', 'Demo Midman', '0917-123-0001', true
          WHERE NOT EXISTS (SELECT 1 FROM public.midman_payment_methods WHERE midman_profile_id = $1)`,
         [mmId],
       );

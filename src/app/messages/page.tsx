@@ -1,81 +1,52 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MessageSquare } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
-import { getUserConversations } from "@/services/messaging.service";
-import { formatPhpFromCentavos } from "@/lib/utils/currency";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { getDirectConversationListItems } from "@/services/messaging-list.service";
+import { getInitialChatCache } from "@/services/messaging-detail.service";
+import { getVerifiedMidmen } from "@/services/midman.service";
+import { MessagesWorkspace } from "@/components/messaging/messages-workspace";
 
-async function MessagesListContent() {
+async function MessagesContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/messages");
 
-  const conversations = await getUserConversations(user.id);
+  const [initialItems, midmen] = await Promise.all([
+    getDirectConversationListItems(user.id),
+    getVerifiedMidmen(),
+  ]);
+
+  const firstId = initialItems[0]?.id ?? null;
+  const initialActiveCache = firstId ? await getInitialChatCache(firstId, user.id) : null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <h1 className="text-2xl font-bold tracking-tight">Messages</h1>
-
-      {conversations.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No conversations yet. Browse the{" "}
-            <Link href="/marketplace" className="font-medium text-primary hover:underline">
-              Marketplace
-            </Link>{" "}
-            to message a seller.
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {conversations.map((conv) => {
-            const other = conv.members.find((m) => m.userId !== user.id);
-            const otherName =
-              other?.user.profile?.displayName ??
-              other?.user.profile?.username ??
-              "User";
-            const lastMsg = conv.messages[0];
-
-            return (
-              <Link key={conv.id} href={`/messages/${conv.id}`} className="block">
-                <Card className="transition-colors hover:bg-accent/40">
-                  <CardContent className="flex items-center justify-between gap-4 py-4">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <MessageSquare className="h-4 w-4 text-primary" />
-                        <span className="font-semibold">{otherName}</span>
-                        {conv.listing && (
-                          <Badge variant="outline" className="truncate font-normal">
-                            {conv.listing.title}
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="truncate text-sm text-muted-foreground">
-                        {lastMsg ? lastMsg.body : "No messages yet."}
-                      </p>
-                    </div>
-                    {conv.listing && (
-                      <span className="shrink-0 text-sm font-semibold text-primary">
-                        {formatPhpFromCentavos(conv.listing.priceCentavos)}
-                      </span>
-                    )}
-                  </CardContent>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </div>
+    <MessagesWorkspace
+      userId={user.id}
+      initialItems={initialItems}
+      initialSelectedId={firstId}
+      initialActiveCache={initialActiveCache}
+      midmen={midmen.map((mm) => ({
+        id: mm.id,
+        displayName: mm.displayName,
+        feeDescription: mm.feeDescription,
+        availabilityStatus: mm.availabilityStatus,
+        supportedGames: mm.supportedGames ?? [],
+        feeTiers: mm.feeTiers.map((t) => ({
+          minAmountCentavos: t.minAmountCentavos,
+          maxAmountCentavos: t.maxAmountCentavos,
+          flatFeeCentavos: t.flatFeeCentavos,
+          percentBps: t.percentBps,
+        })),
+        swapFeeCentavos: mm.swapFeeCentavos,
+        swapWithCashFeeCentavos: mm.swapWithCashFeeCentavos,
+      }))}
+    />
   );
 }
 
 export default function MessagesPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-4xl px-4 py-8"><div className="h-72 animate-pulse rounded-xl bg-muted" /></div>}>
-      <MessagesListContent />
+    <Suspense fallback={<div className="h-[calc(100dvh-8rem)] animate-pulse bg-muted/30 md:h-[calc(100dvh-4rem)]" />}>
+      <MessagesContent />
     </Suspense>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, ExternalLink, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -20,10 +19,10 @@ interface DisputePanelProps {
   txStatus: string;
   isBuyerOrSeller: boolean;
   dispute: { id: string; status: string; reason: string; evidence: EvidenceItem[] } | null;
+  onMutated: () => void;
 }
 
 export function DisputePanel(props: DisputePanelProps) {
-  const router = useRouter();
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -36,7 +35,7 @@ export function DisputePanel(props: DisputePanelProps) {
     setBusy(false);
     if (res.error) { toast.error(res.error); return; }
     toast.success("Dispute opened. Normal progression is paused for admin review.");
-    router.refresh();
+    props.onMutated();
   }
 
   async function handleUploadEvidence(e: React.FormEvent) {
@@ -62,7 +61,7 @@ export function DisputePanel(props: DisputePanelProps) {
       if (res.error) throw new Error(res.error);
       toast.success("Evidence uploaded.");
       setFile(null); setNotes("");
-      router.refresh();
+      props.onMutated();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed.");
     } finally {

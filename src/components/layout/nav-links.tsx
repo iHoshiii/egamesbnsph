@@ -2,41 +2,68 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, MessageSquare, ShieldCheck, Store, ArrowLeftRight } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Handshake,
+  Home,
+  LayoutDashboard,
+  MessageSquare,
+  ShieldAlert,
+  Store,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { UnreadCounts } from "@/components/messaging/chat-sync";
+import { useUnreadMessages } from "./use-unread-messages";
 
-const PUBLIC_LINKS = [
-  { href: "/marketplace", label: "Marketplace", icon: Store },
-  { href: "/midmen", label: "Midmen", icon: ShieldCheck },
-];
-
-const AUTH_LINKS = [
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-];
-
-export function NavLinks({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function NavLinks({
+  userId = null,
+  isAuthenticated,
+  isAdmin = false,
+  initialUnreadCounts = { direct: 0, transaction: 0 },
+}: {
+  userId?: string | null;
+  isAuthenticated: boolean;
+  isAdmin?: boolean;
+  initialUnreadCounts?: UnreadCounts;
+}) {
   const pathname = usePathname();
-  const links = isAuthenticated ? [...PUBLIC_LINKS, ...AUTH_LINKS] : PUBLIC_LINKS;
+  const unread = useUnreadMessages(userId, initialUnreadCounts);
+
+  const links = [
+    { href: "/", label: "Home", icon: Home, show: true, badge: 0 },
+    { href: "/marketplace", label: "Marketplace", icon: Store, show: true, badge: 0 },
+    { href: "/midmen", label: "Midman", icon: Handshake, show: true, badge: 0 },
+    { href: "/messages", label: "Messages", icon: MessageSquare, show: isAuthenticated, badge: unread.direct },
+    { href: "/transactions", label: "Transactions", icon: ArrowLeftRight, show: isAuthenticated, badge: unread.transaction },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, show: isAuthenticated, badge: 0 },
+    { href: "/admin", label: "Admin", icon: ShieldAlert, show: isAdmin, badge: 0 },
+  ].filter((l) => l.show);
 
   return (
-    <nav className="flex items-center gap-1 overflow-x-auto">
-      {links.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+    <nav className="flex items-center gap-1 overflow-x-auto pb-0.5">
+      {links.map(({ href, label, icon: Icon, badge }) => {
+        const active =
+          href === "/"
+            ? pathname === "/"
+            : pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
             href={href}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors sm:text-sm",
               active
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                ? "bg-cta text-cta-foreground font-semibold shadow-xs"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4 shrink-0" />
             <span>{label}</span>
+            {badge > 0 && (
+              <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-white">
+                {badge >= 99 ? "99+" : badge}
+              </span>
+            )}
           </Link>
         );
       })}

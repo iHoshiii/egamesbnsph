@@ -192,7 +192,7 @@ Application permissions should be stored and enforced through database-backed ro
 
 Important rules:
 
-- Ordinary users can act as buyers and sellers.
+- Standard `USER` accounts can act as both buyers and sellers (account roles are `USER`, `MIDMAN`, and `ADMIN`).
 - Midman privileges require admin verification.
 - Admin privileges must never be self-assigned.
 - Never trust role values submitted by the browser.

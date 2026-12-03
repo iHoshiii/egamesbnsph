@@ -8,8 +8,9 @@ describe("currency utilities", () => {
     expect(pesosToCentavos(2500.5)).toBe(250050);
   });
 
-  it("formats centavos as PHP currency", () => {
-    expect(formatPhpFromCentavos(150000)).toBe("₱1,500.00");
-    expect(formatPhpFromCentavos(5000)).toBe("₱50.00");
+  it("formats centavos as PHP currency without .00 on whole pesos", () => {
+    expect(formatPhpFromCentavos(150000)).toBe("₱1,500");
+    expect(formatPhpFromCentavos(5000)).toBe("₱50");
+    expect(formatPhpFromCentavos(150050)).toBe("₱1,500.50");
   });
 });

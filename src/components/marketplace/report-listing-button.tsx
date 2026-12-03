@@ -37,6 +37,9 @@ export function ReportListingButton({ listingId }: { listingId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2 rounded-lg border p-3 text-xs">
+      <label className="block font-medium text-foreground">
+        Reason {!reason.trim() && <span className="text-destructive">*</span>}
+      </label>
       <textarea
         rows={2}
         value={reason}
@@ -46,7 +49,7 @@ export function ReportListingButton({ listingId }: { listingId: string }) {
         required
       />
       <div className="flex gap-2">
-        <Button type="submit" size="sm" variant="destructive" className="flex-1" disabled={busy}>Submit</Button>
+        <Button type="submit" size="sm" variant="destructive" className="flex-1" disabled={busy || !reason.trim()}>Submit</Button>
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
       </div>
     </form>
