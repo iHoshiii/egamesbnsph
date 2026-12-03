@@ -3,17 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
-  approveTransactionTerms,
-  confirmReceiptAndComplete,
-  markFulfillmentSubmitted,
   markTransactionDone,
   midmanRespondAssignment,
-  setTransactionTerms,
 } from "@/services/transaction-workflow.service";
 import { submitPayment, verifyPayment } from "@/services/payment.service";
 import {
-  fulfillSchema,
-  setTermsSchema,
   submitPaymentSchema,
   verifyPaymentSchema,
 } from "@/lib/validations/transaction";
@@ -29,37 +23,6 @@ export async function respondAssignmentAction(transactionId: string, accept: boo
     return { ok: true };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Action failed." };
-  }
-}
-
-export async function setTermsAction(payload: unknown) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  const parsed = setTermsSchema.safeParse(payload);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid terms." };
-
-  try {
-    await setTransactionTerms(
-      parsed.data.transactionId,
-      user.id,
-      pesosToCentavos(parsed.data.agreedAmountPesos),
-      pesosToCentavos(parsed.data.midmanFeePesos),
-      parsed.data.termsNotes,
-    );
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to set terms." };
-  }
-}
-
-export async function approveTermsAction(transactionId: string) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  try {
-    await approveTransactionTerms(transactionId, user.id);
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to approve terms." };
   }
 }
 
@@ -112,32 +75,6 @@ export async function verifyPaymentAction(payload: unknown) {
     return { ok: true };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to verify payment." };
-  }
-}
-
-export async function submitFulfillmentAction(payload: unknown) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  const parsed = fulfillSchema.safeParse(payload);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
-
-  try {
-    await markFulfillmentSubmitted(parsed.data.transactionId, user.id, parsed.data.fulfillmentNotes);
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit fulfillment." };
-  }
-}
-
-export async function confirmReceiptAction(transactionId: string) {
-  const user = await getCurrentSessionUser();
-  if (!user) return { error: "Sign in required." };
-  try {
-    await confirmReceiptAndComplete(transactionId, user.id);
-    revalidatePath("/marketplace");
-    return { ok: true };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to complete." };
   }
 }
 

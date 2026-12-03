@@ -121,11 +121,5 @@ export async function midmanRespondAssignment(
   });
 }
 
-export {
-  approveTransactionTerms,
-  confirmReceiptAndComplete,
-  markFulfillmentSubmitted,
-  setTransactionTerms,
-} from "./transaction-fulfillment.service";
 export { confirmSellerPayoutReceived, markTransactionDone } from "./transaction-complete.service";
 export { sendMidmanPayoutReceipt, submitSellerPayoutDetails } from "./transaction-payout.service";
