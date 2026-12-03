@@ -43,7 +43,8 @@ export async function getTransactionListItems(
       : isSeller
         ? `${buyerName} + ${midmanName}`
         : `${sellerName} + ${midmanName}`;
-    const pendingAssign = isMidman && tx.status === "MIDMAN_ASSIGNED" ? 1 : 0;
+    const myLastReadAt = tx.conversation.members[0]?.lastReadAt ?? null;
+    const pendingAssign = isMidman && tx.status === "MIDMAN_ASSIGNED" && !myLastReadAt ? 1 : 0;
     return {
       id: tx.id,
       conversationId: tx.conversationId,
