@@ -15,11 +15,11 @@ import { pesosToCentavos } from "@/lib/utils/currency";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { validateUploadFile } from "@/lib/validations/upload";
 
-export async function respondAssignmentAction(transactionId: string, accept: boolean) {
+export async function respondAssignmentAction(transactionId: string, accept: boolean, reason?: string) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
   try {
-    await midmanRespondAssignment(transactionId, user.id, accept);
+    await midmanRespondAssignment(transactionId, user.id, accept, reason);
     return { ok: true };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Action failed." };

@@ -19,7 +19,7 @@ import { pesosToCentavos } from "@/lib/utils/currency";
 
 const uuid = z.string().uuid();
 const actionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("respond_assignment"), transactionId: uuid, accept: z.boolean() }),
+  z.object({ action: z.literal("respond_assignment"), transactionId: uuid, accept: z.boolean(), reason: z.string().trim().max(300).optional() }),
   z.object({ action: z.literal("acknowledge_flow"), transactionId: uuid }),
   z.object({ action: z.literal("delete_cancelled"), transactionId: uuid }),
   z.object({ action: z.literal("vote_fee_payer"), transactionId: uuid, choice: z.enum(["BUYER", "SELLER_PAY_DIRECT", "SELLER_DEDUCT", "SPLIT"]) }),
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   try {
     switch (d.action) {
       case "respond_assignment":
-        await midmanRespondAssignment(d.transactionId, user.id, d.accept);
+        await midmanRespondAssignment(d.transactionId, user.id, d.accept, d.reason);
         return NextResponse.json({ ok: true });
       case "acknowledge_flow":
         return NextResponse.json(await acknowledgeTransactionFlow(d.transactionId, user.id));

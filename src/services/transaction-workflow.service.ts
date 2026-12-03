@@ -9,6 +9,7 @@ export async function midmanRespondAssignment(
   transactionId: string,
   midmanUserId: string,
   accept: boolean,
+  reason?: string,
 ) {
   const record = await prisma.transaction.findUnique({
     where: { id: transactionId },
@@ -28,6 +29,8 @@ export async function midmanRespondAssignment(
   if (!accept) {
     const now = new Date();
     const mmName = record.midmanProfile.displayName;
+    const cleanReason = reason?.trim().slice(0, 300) ?? "";
+    const reasonText = cleanReason ? ` Reason: ${cleanReason}` : "";
     return prisma.$transaction(async (tx) => {
       await tx.transaction.update({
         where: { id: transactionId },
@@ -45,7 +48,7 @@ export async function midmanRespondAssignment(
         data: {
           conversationId: record.conversationId,
           senderId: midmanUserId,
-          body: `${SYSTEM_MESSAGE_PREFIX}${mmName} declined this transaction assignment. Click Go Back to Chat below to return to your conversation and choose another midman.`,
+          body: `${SYSTEM_MESSAGE_PREFIX}${mmName} declined this transaction assignment.${reasonText} Click Go Back to Chat below to return to your conversation and choose another midman.`,
         },
       });
       await tx.conversation.update({
@@ -57,7 +60,7 @@ export async function midmanRespondAssignment(
           data: {
             conversationId: record.proposal.conversationId,
             senderId: midmanUserId,
-            body: `${SYSTEM_MESSAGE_PREFIX}${mmName} declined the midman request. Your chat is unlocked so you can choose another midman.`,
+            body: `${SYSTEM_MESSAGE_PREFIX}${mmName} declined the midman request.${reasonText} Your chat is unlocked so you can choose another midman.`,
           },
         });
         await tx.conversation.update({
@@ -70,7 +73,7 @@ export async function midmanRespondAssignment(
           transactionId,
           actorId: midmanUserId,
           eventType: "MIDMAN_DECLINED",
-          summary: `${mmName} declined the assignment.`,
+          summary: `${mmName} declined the assignment.${reasonText}`,
         },
       });
     });

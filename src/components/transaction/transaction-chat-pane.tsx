@@ -7,6 +7,7 @@ import { TransactionSidebar } from "./transaction-sidebar";
 import { TransactionSetupCard } from "./transaction-setup-card";
 import { TransactionAboveFooter } from "./transaction-above-footer";
 import { TransactionRoomHeader } from "./transaction-room-header";
+import { DeclineAssignmentDialog } from "./decline-assignment-dialog";
 import { useTransactionRoom } from "./use-transaction-room";
 import { useTransactionFooter } from "./use-transaction-footer";
 import type { TransactionRoomState } from "@/services/transaction-room-view.service";
@@ -27,7 +28,8 @@ export function TransactionChatPane({
 }: TransactionChatPaneProps) {
   const { room, refreshRoom } = useTransactionRoom(item.id, currentUserId, initialRoom);
   const [showDetails, setShowDetails] = useState(false);
-  const { lockedRedirect, footerAction } = useTransactionFooter(room, currentUserId, refreshRoom);
+  const { lockedRedirect, footerAction, declineOpen, declineBusy, setDeclineOpen, confirmDecline } =
+    useTransactionFooter(room, currentUserId, refreshRoom);
   const priceCentavos = room?.agreedAmountCentavos ?? room?.listingPriceCentavos ?? item.priceCentavos;
 
   return (
@@ -98,6 +100,12 @@ export function TransactionChatPane({
           </div>
         )}
       </div>
+      <DeclineAssignmentDialog
+        open={declineOpen}
+        busy={declineBusy}
+        onOpenChange={setDeclineOpen}
+        onConfirm={confirmDecline}
+      />
     </div>
   );
 }
