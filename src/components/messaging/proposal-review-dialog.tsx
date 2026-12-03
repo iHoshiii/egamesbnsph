@@ -78,30 +78,32 @@ export function ProposalReviewDialog({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2.5">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <div>
-                <p className="text-[11px] text-muted-foreground">Type</p>
-                <p className="text-xs font-semibold sm:text-sm">{formatTransactionTypeLabel(proposal.transactionType)}</p>
+          <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-2.5 py-2.5 sm:px-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
+              <div className="min-w-0">
+                <p className="text-[10px] leading-tight text-muted-foreground">Type</p>
+                <p className="truncate text-[11px] font-semibold leading-tight sm:text-xs">
+                  {formatTransactionTypeLabel(proposal.transactionType)}
+                </p>
               </div>
               {proposal.transactionType !== "ACCOUNT_SWAP" && (
-                <div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {proposal.transactionType === "SWAP_WITH_CASH" ? "Add Cash" : "Agreed Price"}
+                <div className="shrink-0">
+                  <p className="whitespace-nowrap text-[10px] leading-tight text-muted-foreground">
+                    {proposal.transactionType === "SWAP_WITH_CASH" ? "Add Cash" : "Price"}
                   </p>
-                  <p className="text-xs font-semibold sm:text-sm">
+                  <p className="whitespace-nowrap text-[11px] font-semibold leading-tight sm:text-xs">
                     {proposal.agreedPriceCentavos !== null ? formatPhpFromCentavos(proposal.agreedPriceCentavos) : "TBD"}
                   </p>
                 </div>
               )}
-              <div>
-                <p className="text-[11px] text-muted-foreground">Midman Fee</p>
-                <p className="text-xs font-semibold text-cta sm:text-sm">
+              <div className="shrink-0">
+                <p className="whitespace-nowrap text-[10px] leading-tight text-muted-foreground">MM Fee</p>
+                <p className="whitespace-nowrap text-[11px] font-semibold leading-tight text-cta sm:text-xs">
                   {proposal.midmanFeeCentavos !== null ? formatPhpFromCentavos(proposal.midmanFeeCentavos) : "TBD"}
                 </p>
               </div>
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => handleChange(proposal.transactionType === "ACCOUNT_SWAP" ? "type" : "price")} className="ml-auto h-7 shrink-0 px-1.5 text-[11px] text-cta hover:text-cta">
+            <Button type="button" variant="ghost" size="sm" onClick={() => handleChange(proposal.transactionType === "ACCOUNT_SWAP" ? "type" : "price")} className="h-7 shrink-0 px-1 text-[10px] text-cta hover:text-cta sm:px-1.5 sm:text-[11px]">
               Request Change
             </Button>
           </div>
