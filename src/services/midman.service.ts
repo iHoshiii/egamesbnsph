@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { CACHE_KEYS, cachedJson, invalidateCache } from "@/lib/redis";
 import type { GameValue } from "@/lib/constants/games";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { formatFeeTierSummary, type FeeTierInput } from "@/lib/utils/midman-fee";
@@ -10,16 +11,18 @@ import type {
 } from "@/lib/validations/midman";
 
 export async function getVerifiedMidmen() {
-  return prisma.midmanProfile.findMany({
-    where: { verificationStatus: "VERIFIED" },
-    include: {
-      user: { select: { profile: { select: { username: true, avatarUrl: true } } } },
-      socials: true,
-      paymentMethods: { where: { isActive: true } },
-      feeTiers: { orderBy: { sortOrder: "asc" } },
-    },
-    orderBy: [{ completedCount: "desc" }, { createdAt: "asc" }],
-  });
+  return cachedJson(CACHE_KEYS.VERIFIED_MIDMEN, 60, () =>
+    prisma.midmanProfile.findMany({
+      where: { verificationStatus: "VERIFIED" },
+      include: {
+        user: { select: { profile: { select: { username: true, avatarUrl: true } } } },
+        socials: true,
+        paymentMethods: { where: { isActive: true } },
+        feeTiers: { orderBy: { sortOrder: "asc" } },
+      },
+      orderBy: [{ completedCount: "desc" }, { createdAt: "asc" }],
+    }),
+  );
 }
 
 export async function getMidmanById(id: string) {
@@ -88,16 +91,13 @@ export async function updateMidmanFeeTiers(
     prisma.midmanProfile.update({ where: { id: profile.id }, data: { feeDescription, ...swapPatch } }),
   ]);
 
+  await invalidateCache(CACHE_KEYS.VERIFIED_MIDMEN);
   return { feeDescription };
 }
 
-export async function updateMidmanPaymentMethods(
-  userId: string,
-  methods: PaymentMethodFormItem[],
-) {
+export async function updateMidmanPaymentMethods(userId: string, methods: PaymentMethodFormItem[]) {
   const profile = await prisma.midmanProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!profile) throw new Error("Midman profile not found.");
-
   await prisma.$transaction([
     prisma.midmanPaymentMethod.deleteMany({ where: { midmanProfileId: profile.id } }),
     prisma.midmanPaymentMethod.createMany({
@@ -111,25 +111,21 @@ export async function updateMidmanPaymentMethods(
       })),
     }),
   ]);
-
+  await invalidateCache(CACHE_KEYS.VERIFIED_MIDMEN);
   return { ok: true };
 }
 
 export async function updateMidmanSupportedGames(userId: string, games: GameValue[]) {
   const profile = await prisma.midmanProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!profile) throw new Error("Midman profile not found.");
-
-  await prisma.midmanProfile.update({
-    where: { id: profile.id },
-    data: { supportedGames: Array.from(new Set(games)) },
-  });
+  await prisma.midmanProfile.update({ where: { id: profile.id }, data: { supportedGames: Array.from(new Set(games)) } });
+  await invalidateCache(CACHE_KEYS.VERIFIED_MIDMEN);
   return { ok: true };
 }
 
 export async function updateMidmanSocials(userId: string, socials: SocialLinkFormItem[]) {
   const profile = await prisma.midmanProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!profile) throw new Error("Midman profile not found.");
-
   await prisma.$transaction([
     prisma.midmanSocial.deleteMany({ where: { midmanProfileId: profile.id } }),
     ...(socials.length > 0
@@ -145,5 +141,6 @@ export async function updateMidmanSocials(userId: string, socials: SocialLinkFor
         ]
       : []),
   ]);
+  await invalidateCache(CACHE_KEYS.VERIFIED_MIDMEN);
   return { ok: true };
 }

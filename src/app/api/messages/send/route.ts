@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { sendMessage } from "@/services/messaging-read.service";
 import { sendMessageSchema } from "@/lib/validations/messaging";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 
 export async function POST(request: Request) {
   const user = await getCurrentSessionUser();
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "You must be signed in to send messages." }, { status: 401 });
   }
 
-  const rl = checkRateLimit(`msg:send:${user.id}`, 30, 60_000);
+  const rl = await checkPersistentRateLimit(`msg:send:${user.id}`, 30, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "You are sending messages too fast. Wait a moment." },

@@ -1,0 +1,13 @@
+[
+  {
+    "AllowedOrigins": [
+      "https://egamesbnsph.com",
+      "https://www.egamesbnsph.com",
+      "http://localhost:3000"
+    ],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["Content-Type", "Content-Length"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]

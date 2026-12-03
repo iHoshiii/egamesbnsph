@@ -2,6 +2,8 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentSessionUser } from "@/services/auth.service";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
+import { invalidateListingsCache } from "@/lib/redis";
 import { midmanRespondAssignment, markTransactionDone, confirmSellerPayoutReceived } from "@/services/transaction-workflow.service";
 import { acknowledgeTransactionFlow, deleteCancelledTransaction, voteTransactionFeePayer } from "@/services/transaction-setup.service";
 import { verifyPayment } from "@/services/payment.service";
@@ -38,6 +40,11 @@ export async function POST(request: Request) {
   const user = await getCurrentSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
+  const rl = await checkPersistentRateLimit(`tx:action:${user.id}`, 40, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many actions. Please wait a moment." }, { status: 429 });
+  }
+
   const parsed = actionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid action." }, { status: 400 });
@@ -68,17 +75,24 @@ export async function POST(request: Request) {
         return NextResponse.json(await submitSwapEmail(d.transactionId, user.id, d.email));
       case "advance_swap_step": {
         const res = await advanceSwapStep(d.transactionId, user.id);
-        if (res.completed) revalidatePath("/marketplace");
+        if (res.completed) {
+          revalidatePath("/marketplace");
+          await invalidateListingsCache();
+        }
         return NextResponse.json(res);
       }
       case "mark_done": {
         const res = await markTransactionDone(d.transactionId, user.id);
-        if (res.completed) revalidatePath("/marketplace");
+        if (res.completed) {
+          revalidatePath("/marketplace");
+          await invalidateListingsCache();
+        }
         return NextResponse.json({ ok: true, completed: res.completed });
       }
       case "confirm_payout":
         await confirmSellerPayoutReceived(d.transactionId, user.id);
         revalidatePath("/marketplace");
+        await invalidateListingsCache();
         return NextResponse.json({ ok: true });
       case "respond_proposal":
         return NextResponse.json({ proposal: await respondToProposal(d.proposalId, user.id, d.decision) });
