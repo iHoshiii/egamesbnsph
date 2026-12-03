@@ -78,30 +78,30 @@ export function ProposalReviewDialog({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 p-3">
-            <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <div>
                 <p className="text-[11px] text-muted-foreground">Type</p>
-                <p className="text-sm font-semibold">{formatTransactionTypeLabel(proposal.transactionType)}</p>
+                <p className="text-xs font-semibold sm:text-sm">{formatTransactionTypeLabel(proposal.transactionType)}</p>
               </div>
               {proposal.transactionType !== "ACCOUNT_SWAP" && (
                 <div>
                   <p className="text-[11px] text-muted-foreground">
                     {proposal.transactionType === "SWAP_WITH_CASH" ? "Add Cash" : "Agreed Price"}
                   </p>
-                  <p className="text-sm font-semibold">
+                  <p className="text-xs font-semibold sm:text-sm">
                     {proposal.agreedPriceCentavos !== null ? formatPhpFromCentavos(proposal.agreedPriceCentavos) : "TBD"}
                   </p>
                 </div>
               )}
               <div>
                 <p className="text-[11px] text-muted-foreground">Midman Fee</p>
-                <p className="text-sm font-semibold text-cta">
+                <p className="text-xs font-semibold text-cta sm:text-sm">
                   {proposal.midmanFeeCentavos !== null ? formatPhpFromCentavos(proposal.midmanFeeCentavos) : "TBD"}
                 </p>
               </div>
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => handleChange(proposal.transactionType === "ACCOUNT_SWAP" ? "type" : "price")} className="h-7 px-2 text-[11px] text-cta hover:text-cta">
+            <Button type="button" variant="ghost" size="sm" onClick={() => handleChange(proposal.transactionType === "ACCOUNT_SWAP" ? "type" : "price")} className="ml-auto h-7 shrink-0 px-1.5 text-[11px] text-cta hover:text-cta">
               Request Change
             </Button>
           </div>
