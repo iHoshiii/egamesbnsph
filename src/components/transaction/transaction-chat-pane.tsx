@@ -6,6 +6,7 @@ import { ChatRoom } from "@/components/messaging/chat-room";
 import { TransactionSidebar } from "./transaction-sidebar";
 import { TransactionSetupCard } from "./transaction-setup-card";
 import { TransactionAboveFooter } from "./transaction-above-footer";
+import { TransactionTimerBanner } from "./transaction-timer-banner";
 import { TransactionRoomHeader } from "./transaction-room-header";
 import { DeclineAssignmentDialog } from "./decline-assignment-dialog";
 import { useTransactionRoom } from "./use-transaction-room";
@@ -63,7 +64,10 @@ export function TransactionChatPane({
             lockedRedirect={lockedRedirect}
             footerAction={footerAction}
             aboveFooter={
-              <TransactionAboveFooter room={room} currentUserId={currentUserId} onMutated={refreshRoom} />
+              <>
+                <TransactionTimerBanner room={room} currentUserId={currentUserId} onMutated={refreshRoom} />
+                <TransactionAboveFooter room={room} currentUserId={currentUserId} onMutated={refreshRoom} />
+              </>
             }
             className="h-full min-h-0 flex-1 overflow-hidden rounded-none border-0"
           />
