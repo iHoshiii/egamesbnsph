@@ -3,6 +3,7 @@ import { getCurrentSessionUser } from "@/services/auth.service";
 import { sendMessage } from "@/services/messaging-read.service";
 import { sendMessageSchema } from "@/lib/validations/messaging";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 export async function POST(request: Request) {
   const user = await getCurrentSessionUser();
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to send message." },
+      { error: toUserErrorMessage(err, "Could not send your message. Please try again.") },
       { status: 400 },
     );
   }

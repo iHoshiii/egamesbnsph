@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { isR2Configured, uploadR2Object } from "@/lib/r2";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 import {
   ALLOWED_SURRENDER_IMAGE_TYPES,
   ALLOWED_SURRENDER_VIDEO_TYPES,
@@ -16,7 +17,9 @@ export async function POST(request: Request) {
 
   const rl = await checkPersistentRateLimit(`surrender:upload:${user.id}`, 30, 60_000);
   if (!rl.allowed) return NextResponse.json({ error: "Too many uploads. Wait a minute." }, { status: 429 });
-  if (!isR2Configured()) return NextResponse.json({ error: "Cloudflare R2 is not configured." }, { status: 503 });
+  if (!isR2Configured()) {
+    return NextResponse.json({ error: "File uploads are temporarily unavailable. Please try again later." }, { status: 503 });
+  }
 
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
@@ -54,7 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ storagePath });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Upload failed." },
+      { error: toUserErrorMessage(err, "Could not upload the file. Please try again.") },
       { status: 502 },
     );
   }

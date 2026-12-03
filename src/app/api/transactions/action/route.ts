@@ -16,6 +16,7 @@ import { proposeMidmanSchema, respondProposalSchema } from "@/lib/validations/me
 import { verifyPaymentSchema } from "@/lib/validations/transaction";
 import { reviewSurrenderSchema, voteSurrenderSchema } from "@/lib/validations/surrender";
 import { pesosToCentavos } from "@/lib/utils/currency";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 const uuid = z.string().uuid();
 const actionSchema = z.discriminatedUnion("action", [
@@ -109,6 +110,9 @@ export async function POST(request: Request) {
         });
     }
   } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : "Action failed." }, { status: 400 });
+    return NextResponse.json(
+      { error: toUserErrorMessage(err, "Could not complete that action. Please try again.") },
+      { status: 400 },
+    );
   }
 }

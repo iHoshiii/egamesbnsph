@@ -1,5 +1,7 @@
 "use client";
 
+import { toUserErrorMessage } from "@/lib/utils/user-error";
+
 export type TransactionActionResult<T extends Record<string, unknown> = Record<string, unknown>> =
   Partial<T> & { error?: string };
 
@@ -17,10 +19,14 @@ export async function postTransactionAction<T extends Record<string, unknown> = 
     });
     const data = (await res.json().catch(() => ({}))) as T & { error?: string };
     if (!res.ok || typeof data.error === "string") {
-      return { error: data.error ?? "Action failed." } as TransactionActionResult<T>;
+      return {
+        error: toUserErrorMessage(data.error, "Could not complete that action. Please try again."),
+      } as TransactionActionResult<T>;
     }
     return data as TransactionActionResult<T>;
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Network error." } as TransactionActionResult<T>;
+    return {
+      error: toUserErrorMessage(err, "Connection issue. Please check your internet and try again."),
+    } as TransactionActionResult<T>;
   }
 }
