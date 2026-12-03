@@ -32,19 +32,19 @@ export const metadata: Metadata = {
     template: "%s | egamesbnsph",
   },
   description:
-    "Philippine gaming marketplace with verified midman coordination.",
+    "Philippine gaming marketplace with midman coordination.",
   openGraph: {
     type: "website",
     siteName: "egamesbnsph",
     title: "egamesbnsph | PH Gaming Marketplace & Midman",
     description:
-      "Philippine gaming marketplace with verified midman coordination.",
+      "Philippine gaming marketplace with midman coordination.",
   },
   twitter: {
     card: "summary_large_image",
     title: "egamesbnsph | PH Gaming Marketplace & Midman",
     description:
-      "Philippine gaming marketplace with verified midman coordination.",
+      "Philippine gaming marketplace with midman coordination.",
   },
 };
 
@@ -56,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full bg-background text-foreground">
         <QueryProvider>
-          <div className="flex min-h-screen w-full overflow-x-clip">
+          <div className="flex min-h-dvh w-full overflow-x-clip">
             <Suspense fallback={<div className="hidden w-[72px] shrink-0 border-r border-border bg-card md:block" />}>
               <AppSidebar />
             </Suspense>

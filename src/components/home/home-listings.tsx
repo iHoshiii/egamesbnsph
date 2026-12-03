@@ -26,7 +26,7 @@ export async function HomeListings() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-3">
           {recent.map((item) => (
             <ListingCard
               key={item.id} id={item.id} game={item.game} title={item.title} priceCentavos={item.priceCentavos}

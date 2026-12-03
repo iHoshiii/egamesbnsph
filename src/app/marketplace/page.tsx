@@ -56,8 +56,12 @@ async function MarketplaceContent({
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-      <MarketplaceBanner categories={categories} searchParams={sp} />
+    <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+      <MarketplaceBanner
+        key={`${sp.game ?? ""}:${sp.category ?? ""}:${sp.collectorLevel ?? ""}:${sp.maxPrice ?? ""}`}
+        categories={categories}
+        searchParams={sp}
+      />
       <MarketplaceToolbar totalCount={listings.length} currentSort={sort} />
 
       {listings.length === 0 ? (
@@ -65,7 +69,7 @@ async function MarketplaceContent({
           No active listings found.
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {listings.map((item) => (
             <ListingCard
               key={item.id}
@@ -107,11 +111,11 @@ export default function MarketplacePage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-          <div className="h-44 animate-pulse rounded-2xl bg-card" />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+          <div className="h-28 animate-pulse rounded-2xl bg-card" />
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-80 animate-pulse rounded-2xl bg-card" />
+              <div key={i} className="h-60 animate-pulse rounded-2xl bg-card" />
             ))}
           </div>
         </div>
