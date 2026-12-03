@@ -35,11 +35,11 @@ export function ListPagination({
   const end = Math.min(totalItems, safePage * pageSize);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-      <span>
+    <div className="flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+      <span className="min-w-0 truncate">
         Showing {start} to {end} of {totalItems}
       </span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Button
           type="button"
           variant="outline"

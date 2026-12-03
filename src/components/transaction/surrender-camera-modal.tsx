@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Square, Video } from "lucide-react";
+import { Camera, Square, SwitchCamera, Video } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -30,6 +30,8 @@ export function SurrenderCameraModal({ request, onClose, onCaptured }: Surrender
   const [ready, setReady] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [facingOverride, setFacingOverride] = useState<{ req: CameraCaptureRequest; mode: "user" | "environment" } | null>(null);
+  const activeFacing = facingOverride?.req === request ? facingOverride.mode : (request?.facingMode ?? "environment");
 
   function stopTracks() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -47,21 +49,26 @@ export function SurrenderCameraModal({ request, onClose, onCaptured }: Surrender
         }
         const videoConstraints: MediaTrackConstraints =
           request.mode === "video"
-            ? { facingMode: request.facingMode, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 24 } }
-            : { facingMode: request.facingMode };
+            ? { facingMode: { ideal: activeFacing }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 24 } }
+            : { facingMode: { ideal: activeFacing } };
         const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: request.mode === "video" });
         if (!active) { stream.getTracks().forEach((t) => t.stop()); return; }
         streamRef.current = stream;
         if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); }
         setReady(true);
       } catch (err) {
+        if (facingOverride?.req === request) {
+          toast.error("Could not switch camera on this device.");
+          setFacingOverride(null);
+          return;
+        }
         toast.error(err instanceof Error ? err.message : "Could not open camera.");
         onClose();
       }
     })();
 
     return () => { active = false; setReady(false); setRecording(false); setSeconds(0); stopTracks(); };
-  }, [request, onClose]);
+  }, [request, activeFacing, facingOverride, onClose]);
 
   useEffect(() => {
     if (!recording) return;
@@ -117,16 +124,25 @@ export function SurrenderCameraModal({ request, onClose, onCaptured }: Surrender
           )}
           <div className="relative aspect-video overflow-hidden rounded-xl border bg-black">
             <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
+            {!recording && (
+              <button
+                type="button"
+                disabled={!request}
+                onClick={() => request && setFacingOverride({ req: request, mode: activeFacing === "user" ? "environment" : "user" })}
+                className="absolute left-2.5 top-2.5 inline-flex cursor-pointer items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs transition-colors hover:bg-black/80"
+              >
+                <SwitchCamera className="h-3.5 w-3.5" />
+                {activeFacing === "user" ? "Back Cam" : "Front Cam"}
+              </button>
+            )}
             {recording && (
               <span className="absolute right-2.5 top-2.5 rounded-full bg-destructive px-2 py-0.5 font-mono text-[11px] font-bold text-white">
                 REC 00:{String(Math.min(seconds, MAX_SURRENDER_VIDEO_SECONDS)).padStart(2, "0")} / 00:{MAX_SURRENDER_VIDEO_SECONDS}
               </span>
             )}
           </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => { stopTracks(); onClose(); }}>
-              Cancel
-            </Button>
+          <div className="flex items-center justify-end gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => { stopTracks(); onClose(); }}>Cancel</Button>
             {request?.mode === "photo" ? (
               <Button type="button" size="sm" disabled={!ready} onClick={handleSnapPhoto} className="gap-1.5">
                 <Camera className="h-3.5 w-3.5" />Capture Photo

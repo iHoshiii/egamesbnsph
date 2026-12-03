@@ -117,8 +117,8 @@ export function attachSharedUnreadRealtime(
         void notifyPaymentUploaded(ctx, row);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "transaction_events" }, (payload) => {
-        const row = payload.new as { transaction_id?: string; actor_id?: string | null; event_type?: string };
-        void notifyTransactionEvent({ ...ctx, transactionId: row.transaction_id, actorId: row.actor_id, eventType: row.event_type });
+        const row = payload.new as { transaction_id?: string; actor_id?: string | null; event_type?: string; summary?: string | null };
+        void notifyTransactionEvent({ ...ctx, transactionId: row.transaction_id, actorId: row.actor_id, eventType: row.event_type, summary: row.summary });
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "transactions" }, () => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });

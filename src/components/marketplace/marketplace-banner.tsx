@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { GAME_LIST, getGameConfig } from "@/lib/constants/games";
@@ -11,12 +11,34 @@ interface Category { id: string; slug: string; name: string }
 interface BannerParams { game?: string; category?: string; collectorLevel?: string; maxPrice?: string; sort?: string }
 
 const fieldClass =
-  "h-10 w-full rounded-xl bg-muted/70 px-3 text-sm outline-none focus:ring-2 focus:ring-cta/60 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-8 w-full min-w-0 rounded-xl bg-muted/70 px-1.5 text-[10px] outline-none focus:ring-2 focus:ring-cta/60 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:px-2.5 sm:text-xs";
+
+const SHORT_GAME_LABELS: Record<string, string> = {
+  MOBILE_LEGENDS: "ML",
+  CLASH_OF_CLANS: "CoC",
+  CODM: "CODM",
+  PUBG_MOBILE: "PUBG",
+  WILD_RIFT: "WR",
+};
+
+const SHORT_CATEGORY_LABELS: Record<string, string> = {
+  "mlbb-accounts": "Account",
+  "pilot-boosting": "Pilot",
+  "skins-items": "Items",
+};
+
+const subscribeMobile = (cb: () => void) => {
+  const mq = window.matchMedia("(max-width: 639px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const getIsMobile = () => window.matchMedia("(max-width: 639px)").matches;
 
 export function MarketplaceBanner({ categories, searchParams: sp }: { categories: Category[]; searchParams: BannerParams }) {
+  const isMobile = useSyncExternalStore(subscribeMobile, getIsMobile, () => false);
   const [selectedGame, setSelectedGame] = useState(sp.game ?? "all");
   const [selectedLevel, setSelectedLevel] = useState(sp.collectorLevel ?? "all");
-  const gameCfg = selectedGame !== "all" ? getGameConfig(selectedGame) : null;
+  const levelCfg = getGameConfig(selectedGame !== "all" ? selectedGame : "MOBILE_LEGENDS");
   const hasFilters = Boolean(
     (sp.game && sp.game !== "all") ||
       (sp.category && sp.category !== "all") ||
@@ -25,108 +47,108 @@ export function MarketplaceBanner({ categories, searchParams: sp }: { categories
   );
 
   return (
-    <section className="rounded-2xl border bg-card p-6 shadow-xs">
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-        <div className="space-y-4 lg:col-span-5">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">All In One Gaming Marketplace</h1>
-            <p className="text-sm text-muted-foreground">Safe PH gaming trades backed by admin-verified midman.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {GAME_LIST.map((g) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={g.value}
-                src={g.logoPath}
-                alt={g.label}
-                title={g.available ? g.label : `${g.label} (Unavailable)`}
-                className={cn("h-11 w-11 rounded-xl border shadow-xs", !g.available && "opacity-45 grayscale")}
-              />
-            ))}
-          </div>
+    <section className="space-y-2.5 rounded-2xl border bg-card p-2.5 shadow-xs sm:space-y-3 sm:p-4">
+      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+        {GAME_LIST.map((g) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={g.value}
+            src={g.logoPath}
+            alt={g.label}
+            title={g.available ? g.label : `${g.label} (Unavailable)`}
+            className={cn("h-8 w-8 shrink-0 rounded-xl border shadow-xs sm:h-10 sm:w-10", !g.available && "opacity-45 grayscale")}
+          />
+        ))}
+      </div>
+
+      <form method="GET" className="grid grid-cols-[1fr_1fr_1fr_0.9fr_auto] items-end gap-1 sm:gap-2">
+        {sp.sort && sp.sort !== "latest" && <input type="hidden" name="sort" value={sp.sort} />}
+        <div className="min-w-0 space-y-1">
+          <label htmlFor="filter-game" className="block truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">Game</label>
+          <select
+            id="filter-game"
+            name="game"
+            value={selectedGame}
+            onChange={(e) => { setSelectedGame(e.target.value); setSelectedLevel("all"); }}
+            className={fieldClass}
+          >
+            <option value="all">All</option>
+            {GAME_LIST.map((g) => {
+              const short = SHORT_GAME_LABELS[g.value] ?? g.shortLabel;
+              return (
+                <option key={g.value} value={g.value} disabled={!g.available}>
+                  {g.available ? short : `${short} (Soon)`}
+                </option>
+              );
+            })}
+          </select>
         </div>
 
-        <form method="GET" className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
-          {sp.sort && sp.sort !== "latest" && <input type="hidden" name="sort" value={sp.sort} />}
-          <div className="space-y-1">
-            <label htmlFor="filter-game" className="text-xs font-medium text-muted-foreground">Game</label>
-            <select
-              id="filter-game"
-              name="game"
-              value={selectedGame}
-              onChange={(e) => { setSelectedGame(e.target.value); setSelectedLevel("all"); }}
-              className={fieldClass}
-            >
-              <option value="all">All Games</option>
-              {GAME_LIST.map((g) => (
-                <option key={g.value} value={g.value} disabled={!g.available}>
-                  {g.available ? g.label : `${g.label} (Unavailable)`}
+        <div className="min-w-0 space-y-1">
+          <label htmlFor="filter-category" className="block truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">Category</label>
+          <select id="filter-category" name="category" defaultValue={sp.category ?? "all"} className={fieldClass}>
+            <option value="all">All</option>
+            {categories.map((cat) => {
+              const locked = cat.slug !== "mlbb-accounts";
+              const short = SHORT_CATEGORY_LABELS[cat.slug] ?? cat.name;
+              return (
+                <option key={cat.id} value={cat.slug} disabled={locked}>
+                  {locked ? `${short} (Soon)` : short}
                 </option>
-              ))}
-            </select>
-          </div>
+              );
+            })}
+          </select>
+        </div>
 
-          <div className="space-y-1">
-            <label htmlFor="filter-category" className="text-xs font-medium text-muted-foreground">Categories</label>
-            <select id="filter-category" name="category" defaultValue={sp.category ?? "all"} className={fieldClass}>
-              <option value="all">All Categories</option>
-              {categories.map((cat) => {
-                const locked = cat.slug !== "mlbb-accounts";
-                return (
-                  <option key={cat.id} value={cat.slug} disabled={locked}>
-                    {locked ? `${cat.name} (Coming Soon)` : cat.name}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
+        <div className="min-w-0 space-y-1">
+          <label htmlFor="filter-level" className="block truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">
+            {selectedGame !== "all" ? levelCfg.tierLabel : "Level"}
+          </label>
+          <select
+            id="filter-level"
+            name="collectorLevel"
+            value={selectedLevel}
+            onChange={(e) => setSelectedLevel(e.target.value)}
+            className={fieldClass}
+          >
+            <option value="all">All</option>
+            {levelCfg.tiers.map((tier) => (
+              <option key={tier} value={tier}>
+                {isMobile ? tier.replace(/\s+Collector$/i, "") : tier}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div className="space-y-1">
-            <label htmlFor="filter-level" className="text-xs font-medium text-muted-foreground">
-              {gameCfg ? gameCfg.tierLabel : "Collection Level"}
-            </label>
-            <select
-              id="filter-level"
-              name="collectorLevel"
-              value={selectedLevel}
-              onChange={(e) => setSelectedLevel(e.target.value)}
-              disabled={!gameCfg}
-              className={fieldClass}
+        <div className="min-w-0 space-y-1">
+          <label htmlFor="filter-max-price" className="block truncate text-[10px] font-medium text-muted-foreground sm:text-[11px]">Budget</label>
+          <input
+            id="filter-max-price"
+            name="maxPrice"
+            type="number"
+            min={0}
+            defaultValue={sp.maxPrice ?? ""}
+            placeholder="Max ₱"
+            className={fieldClass}
+          />
+        </div>
+
+        <div className="flex shrink-0 gap-1">
+          <Button type="submit" aria-label="Find listings" className="h-8 gap-1 rounded-xl px-2.5 text-xs sm:h-9 sm:px-4">
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">Find</span>
+          </Button>
+          {hasFilters && (
+            <Link
+              href="/marketplace"
+              title="Reset filters"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border bg-background text-muted-foreground hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
             >
-              <option value="all">{gameCfg ? `All ${gameCfg.tierLabel}s` : "Select a game first"}</option>
-              {gameCfg?.tiers.map((tier) => (<option key={tier} value={tier}>{tier}</option>))}
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="filter-max-price" className="text-xs font-medium text-muted-foreground">Max Budget (PHP)</label>
-            <div className="flex gap-2">
-              <input
-                id="filter-max-price"
-                name="maxPrice"
-                type="number"
-                min={0}
-                defaultValue={sp.maxPrice ?? ""}
-                placeholder="e.g. 5000"
-                className={fieldClass}
-              />
-              <Button type="submit" className="h-10 shrink-0 gap-1.5 rounded-xl px-4">
-                <SlidersHorizontal className="h-4 w-4" />
-                Find
-              </Button>
-              {hasFilters && (
-                <Link
-                  href="/marketplace"
-                  title="Reset filters"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </Link>
-              )}
-            </div>
-          </div>
-        </form>
-      </div>
+              <RotateCcw className="h-3.5 w-3.5" />
+            </Link>
+          )}
+        </div>
+      </form>
     </section>
   );
 }

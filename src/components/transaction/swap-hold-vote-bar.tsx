@@ -27,13 +27,13 @@ export function SwapHoldVoteBar({
   const myVote = holdVotes[currentUserId] ?? null;
 
   return (
-    <div className="space-y-2 border-t border-border bg-card/95 px-4 py-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-          <ArrowLeftRight className="h-3.5 w-3.5 text-cta" />
-          Vote: Whose account will the midman hold?
+    <div className="space-y-2 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold text-foreground">
+          <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-cta" />
+          <span className="min-w-0">Vote: Whose account will the midman hold?</span>
         </span>
-        <Badge variant={ev.conflict ? "destructive" : "secondary"}>
+        <Badge variant={ev.conflict ? "destructive" : "secondary"} className="shrink-0">
           {ev.conflict ? "Mismatch (need 2/2)" : `${ev.votedCount}/2 voted`}
         </Badge>
       </div>
@@ -43,7 +43,7 @@ export function SwapHoldVoteBar({
           Both parties must pick the same owner (2/2).
         </p>
       )}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2">
         {[
           { id: room.buyerId, label: `${room.buyerName}'s Account` },
           { id: room.sellerId, label: `${room.sellerName}'s Account` },

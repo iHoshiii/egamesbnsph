@@ -7,6 +7,7 @@ import { MessageSquare } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchChatRoom, type ChatRoomCache } from "./chat-message-helpers";
 import { readLocalChatCache } from "./chat-local-cache";
+import { useLockPageScroll } from "./use-lock-page-scroll";
 import { MessagesSidebar } from "./messages-sidebar";
 import { DirectChatPane } from "./direct-chat-pane";
 import type { ConversationListItem } from "./conversation-read-badge";
@@ -41,13 +42,22 @@ export function MessagesWorkspace({
     initialSelectedId ?? initialItems[0]?.id ?? null,
   );
   const [mobileShowChat, setMobileShowChat] = useState(openChatOnMobile);
+  useLockPageScroll();
 
   const { data: items } = useQuery({
     queryKey: queryKeys.conversations(userId),
     queryFn: fetchConversations,
     initialData: initialItems,
-    staleTime: 60_000,
+    staleTime: 10_000,
+    refetchOnMount: "always",
   });
+
+  // Sync fresh SSR items into React Query cache so newly created chats open immediately without refresh
+  useEffect(() => {
+    if (initialSelectedId && !items.some((c) => c.id === initialSelectedId) && initialItems.some((c) => c.id === initialSelectedId)) {
+      queryClient.setQueryData(queryKeys.conversations(userId), initialItems);
+    }
+  }, [initialItems, initialSelectedId, items, queryClient, userId]);
 
   // Hydrate old messages from localStorage (updatedAt: 0) so clicking any chat shows them in 0ms while syncing new ones
   const seedFromStorage = useCallback(
@@ -94,11 +104,11 @@ export function MessagesWorkspace({
     window.history.replaceState(null, "", "/messages");
   }
 
-  const activeConv = items.find((c) => c.id === selectedId) ?? null;
+  const activeConv = items.find((c) => c.id === selectedId) ?? initialItems.find((c) => c.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] w-full min-w-0 overflow-hidden border-t border-border md:h-[calc(100dvh-4rem)]">
-      <div className={`${mobileShowChat ? "hidden md:block" : "block"} min-w-0 w-full shrink-0 overflow-hidden md:w-72 lg:w-80 xl:w-96`}>
+    <div className="fixed inset-x-0 top-16 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 flex min-w-0 overflow-hidden overscroll-none border-t border-border bg-background md:static md:z-auto md:h-[calc(100dvh-4rem)] md:w-full">
+      <div className={`${mobileShowChat ? "hidden md:block" : "block"} h-full min-h-0 min-w-0 w-full shrink-0 overflow-hidden md:w-72 lg:w-80 xl:w-96`}>
         <MessagesSidebar
           items={items}
           selectedId={selectedId}
@@ -107,7 +117,7 @@ export function MessagesWorkspace({
         />
       </div>
 
-      <div className={`${mobileShowChat ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
+      <div className={`${mobileShowChat ? "flex" : "hidden md:flex"} h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}>
         {activeConv ? (
           <DirectChatPane
             conversation={activeConv}

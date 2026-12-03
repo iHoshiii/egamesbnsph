@@ -86,11 +86,11 @@ export function SurrenderInfoFields({
       </div>
 
       <div className="space-y-1.5 rounded-lg border p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-medium text-foreground">
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 flex-1 font-medium text-foreground">
             Current Location {!form.gps && <span className="text-destructive">*</span>}
           </span>
-          <Button type="button" size="sm" variant="outline" onClick={onCaptureGps} disabled={locating} className="h-7 gap-1 text-xs">
+          <Button type="button" size="sm" variant="outline" onClick={onCaptureGps} disabled={locating} className="h-7 shrink-0 gap-1 text-xs">
             <MapPin className="h-3.5 w-3.5" />
             {locating ? "Capturing GPS..." : form.gps ? "Recapture Location" : "Share Current Location"}
           </Button>

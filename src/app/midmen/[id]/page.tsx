@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Gamepad2, ShieldCheck, Star } from "lucide-react";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { getMidmanById } from "@/services/midman.service";
+import { getEligibleTransactionsForMidmanVouch } from "@/services/review.service";
 import { getGameConfig } from "@/lib/constants/games";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { ChatAvatar } from "@/components/messaging/chat-avatar";
@@ -24,6 +25,11 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
     getCurrentSessionUser(),
   ]);
   if (!mm) notFound();
+
+  const eligibleTransactions =
+    currentUser && currentUser.id !== mm.userId
+      ? await getEligibleTransactionsForMidmanVouch(mm.id, currentUser.id)
+      : [];
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
@@ -110,6 +116,8 @@ async function MidmanProfileContent({ params }: { params: Promise<{ id: string }
 
       <div id="vouches">
         <MidmanVouchesCard
+          midmanName={mm.displayName}
+          eligibleTransactions={eligibleTransactions}
           reviews={mm.reviews.map((rev) => ({
             id: rev.id,
             rating: rev.rating,

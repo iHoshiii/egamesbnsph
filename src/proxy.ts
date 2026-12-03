@@ -6,6 +6,7 @@ const PROTECTED_PREFIXES = [
   "/listings/new",
   "/messages",
   "/transactions",
+  "/bookmarks",
   "/midman",
   "/admin",
   "/settings",

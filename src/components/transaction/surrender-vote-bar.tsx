@@ -49,19 +49,19 @@ export function SurrenderVoteBar({ room, currentUserId, onMutated }: SurrenderVo
   }
 
   return (
-    <div className="space-y-2.5 border-t border-border bg-card/95 px-4 py-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold text-foreground">
+    <div className="space-y-1.5 border-t border-border bg-card/95 px-2.5 py-2 text-xs sm:space-y-2 sm:px-4 sm:py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 truncate text-[11px] font-semibold text-foreground sm:text-xs">
           {room.transactionType === "DIRECT_BUY"
             ? "Will the Seller surrender verification info to the Midman?"
             : "Who will surrender verification info to the Midman?"}
         </p>
-        <span className={`text-[11px] font-medium ${status.conflict ? "text-destructive" : "text-muted-foreground"}`}>
-          {status.conflict ? "Choices do not match" : `${status.votedCount}/2 voted`}
+        <span className={`shrink-0 text-[10px] font-medium sm:text-[11px] ${status.conflict ? "text-destructive" : "text-muted-foreground"}`}>
+          {status.conflict ? "Mismatch" : `${status.votedCount}/2 voted`}
         </span>
       </div>
 
-      <div className={`grid gap-2 ${options.length === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-4"}`}>
+      <div className={`grid gap-1 sm:gap-2 ${options.length === 2 ? "grid-cols-2" : "grid-cols-4"}`}>
         {options.map((opt) => (
           <Button
             key={opt.value}
@@ -70,10 +70,10 @@ export function SurrenderVoteBar({ room, currentUserId, onMutated }: SurrenderVo
             variant={myVote === opt.value ? "default" : "outline"}
             disabled={busy}
             onClick={() => handleVote(opt.value)}
-            className="h-auto min-w-0 flex-col gap-0.5 whitespace-normal px-3 py-2 text-center text-xs"
+            className="h-auto min-w-0 flex-col gap-0.5 whitespace-normal px-1 py-1.5 text-center leading-tight sm:px-3 sm:py-2"
           >
-            <span className="font-semibold">{opt.title}</span>
-            <span className="text-[10px] font-normal opacity-80">{opt.sub}</span>
+            <span className="text-[10px] font-semibold sm:text-xs">{opt.title}</span>
+            <span className="hidden text-[10px] font-normal opacity-80 sm:inline">{opt.sub}</span>
           </Button>
         ))}
       </div>

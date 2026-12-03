@@ -34,12 +34,12 @@ export function SurrenderDetailsCard({ item }: SurrenderDetailsCardProps) {
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-semibold text-foreground">{item.userName}</p>
-          <p className="text-[11px] text-muted-foreground">Full Name: {d.fullName}</p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-foreground">{item.userName}</p>
+          <p className="truncate text-[11px] text-muted-foreground">Full Name: {d.fullName}</p>
         </div>
-        <Badge variant={item.status === "APPROVED" ? "default" : item.status === "REJECTED" ? "destructive" : "secondary"}>
+        <Badge variant={item.status === "APPROVED" ? "default" : item.status === "REJECTED" ? "destructive" : "secondary"} className="shrink-0">
           {item.status}
         </Badge>
       </div>
@@ -51,10 +51,10 @@ export function SurrenderDetailsCard({ item }: SurrenderDetailsCardProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 p-2">
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5 shrink-0" />
-          <span>
+      <div className="flex items-center justify-between gap-2 rounded-md bg-muted/40 p-2">
+        <span className="flex min-w-0 flex-1 items-start gap-1 text-muted-foreground">
+          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0">
             {d.locationLabel && <strong className="font-semibold text-foreground">{d.locationLabel} · </strong>}
             {d.locationLat.toFixed(5)}, {d.locationLng.toFixed(5)}
             {d.locationAccuracyM !== null ? ` (~${Math.round(d.locationAccuracyM)}m)` : ""}
@@ -71,7 +71,7 @@ export function SurrenderDetailsCard({ item }: SurrenderDetailsCardProps) {
               accuracyM: d.locationAccuracyM,
             })
           }
-          className="cursor-pointer font-medium text-primary hover:underline"
+          className="shrink-0 cursor-pointer font-medium text-primary hover:underline"
         >
           View Map
         </button>

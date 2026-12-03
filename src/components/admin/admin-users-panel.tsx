@@ -115,7 +115,7 @@ export function AdminUsersPanel({ users, currentAdminId }: { users: AdminUserRow
                 {!isAdmin && !isSelf && (
                   <div className="flex flex-wrap gap-1.5">
                     {!u.midmanProfileId && u.status === "ACTIVE" && (
-                      <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={busy} onClick={() => runAction(u.id, () => promoteUserToMidmanAction(u.id), `Promoted ${u.displayName} to Verified Midman.`)}>
+                      <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={busy} onClick={() => runAction(u.id, () => promoteUserToMidmanAction(u.id), `Promoted ${u.displayName} to Midman.`)}>
                         Make Midman
                       </Button>
                     )}

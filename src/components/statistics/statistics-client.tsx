@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, ReceiptText } from "lucide-react";
+import { BarChart3, ReceiptText, Wallet } from "lucide-react";
 import { computeMidmanEarningsBreakdown } from "@/lib/utils/midman-earnings";
 import { TIME_PERIOD_OPTIONS } from "@/lib/utils/time-periods";
 import {
@@ -16,8 +16,10 @@ import { StatsBreakdownCard } from "./stats-breakdown-card";
 import { StatsKpiCards } from "./stats-kpi-cards";
 import { StatsLedgerTable } from "./stats-ledger-table";
 
+type StatsTab = "overview" | "earnings" | "ledger";
+
 export function StatisticsClient({ data }: { data: UserStatisticsData }) {
-  const [tab, setTab] = useState<"overview" | "ledger">("overview");
+  const [tab, setTab] = useState<StatsTab>("overview");
   const [period, setPeriod] = useState<StatsPeriod>("TODAY");
   const nowMs = data.generatedAtMs;
   const activePeriod = TIME_PERIOD_OPTIONS.find((p) => p.id === period) ?? TIME_PERIOD_OPTIONS[0];
@@ -41,6 +43,14 @@ export function StatisticsClient({ data }: { data: UserStatisticsData }) {
     [filtered],
   );
 
+  const tabs: { id: StatsTab; label: string; icon: typeof BarChart3; count: number | null }[] = [
+    { id: "overview", label: "Overview", icon: BarChart3, count: null },
+    ...(data.showMidmanRevenue
+      ? [{ id: "earnings" as const, label: "Earnings", icon: Wallet, count: null }]
+      : []),
+    { id: "ledger", label: "Transaction Ledger", icon: ReceiptText, count: filtered.length },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -51,20 +61,20 @@ export function StatisticsClient({ data }: { data: UserStatisticsData }) {
           </h1>
           <p className="text-sm text-muted-foreground">
             {data.showMidmanRevenue
-              ? "Track your selling revenue, buying expenses, and midmanship earnings."
-              : "Track your selling revenue and buying expenses across completed deals."}
+              ? "Track your personal selling revenue, buying expenses, and midman earnings."
+              : "Track your personal selling revenue and buying expenses across completed deals."}
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-border bg-card p-1 sm:inline-flex sm:w-auto">
+        <div className="grid w-full grid-cols-4 items-center gap-0.5 rounded-xl border border-border bg-card p-1 sm:inline-flex sm:w-auto sm:gap-1">
           {TIME_PERIOD_OPTIONS.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`cursor-pointer whitespace-nowrap rounded-lg px-1 py-1.5 text-center text-[10px] font-medium transition-colors sm:px-3 sm:text-xs ${
                 period === p.id
-                  ? "bg-cta text-cta-foreground font-semibold shadow-xs"
+                  ? "bg-cta font-semibold text-cta-foreground shadow-xs"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -74,25 +84,22 @@ export function StatisticsClient({ data }: { data: UserStatisticsData }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 border-b border-border pb-3 md:hidden">
-        {[
-          { id: "overview" as const, label: "Overview", icon: BarChart3, count: null },
-          { id: "ledger" as const, label: "Transaction Ledger", icon: ReceiptText, count: filtered.length },
-        ].map(({ id, label, icon: Icon, count }) => (
+      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card p-1.5 shadow-xs">
+        {tabs.map(({ id, label, icon: Icon, count }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors ${
+            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors sm:flex-none ${
               tab === id
-                ? "bg-cta text-cta-foreground font-semibold shadow-xs"
-                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
+                ? "bg-cta font-semibold text-cta-foreground shadow-xs"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
-            <Icon className="h-4 w-4 shrink-0" />
+            <Icon className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{label}</span>
             {count !== null && (
-              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${tab === id ? "bg-black/15" : "bg-muted-foreground/20"}`}>
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${tab === id ? "bg-black/15" : "bg-muted text-muted-foreground"}`}>
                 {count}
               </span>
             )}
@@ -100,41 +107,31 @@ export function StatisticsClient({ data }: { data: UserStatisticsData }) {
         ))}
       </div>
 
-      <div className={`${tab === "overview" ? "block" : "hidden md:block"} space-y-6`}>
-        <StatsKpiCards
-          summary={summary}
-          series={series}
-          showMidmanRevenue={data.showMidmanRevenue}
-        />
-
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <StatsAreaChart series={series} showMidmanRevenue={data.showMidmanRevenue} />
+      {tab === "overview" && (
+        <div className="space-y-6">
+          <StatsKpiCards summary={summary} series={series} showMidmanRevenue={data.showMidmanRevenue} />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <StatsAreaChart series={series} showMidmanRevenue={data.showMidmanRevenue} />
+            </div>
+            <StatsBreakdownCard summary={summary} entries={filtered} showMidmanRevenue={data.showMidmanRevenue} />
           </div>
-          <StatsBreakdownCard
-            summary={summary}
-            entries={filtered}
-            showMidmanRevenue={data.showMidmanRevenue}
-          />
         </div>
+      )}
 
-        {data.showMidmanRevenue && (
-          <MidmanEarningsExportCard
-            title="Midman Earnings Breakdown"
-            subtitle={`Your completed midman fee breakdown (${activePeriod.label}).`}
-            scopeLabel={`My Midman Earnings (${activePeriod.label})`}
-            fileSlug={`my-midman-earnings-${period.toLowerCase()}`}
-            breakdown={midmanBreakdown}
-          />
-        )}
-      </div>
-
-      <div className={tab === "ledger" ? "block" : "hidden md:block"}>
-        <StatsLedgerTable
-          entries={filtered}
-          showMidmanRevenue={data.showMidmanRevenue}
+      {tab === "earnings" && data.showMidmanRevenue && (
+        <MidmanEarningsExportCard
+          title="Earnings Breakdown"
+          subtitle={`Your completed midman fee breakdown (${activePeriod.label}).`}
+          scopeLabel={`My Midman Earnings (${activePeriod.label})`}
+          fileSlug={`my-midman-earnings-${period.toLowerCase()}`}
+          breakdown={midmanBreakdown}
         />
-      </div>
+      )}
+
+      {tab === "ledger" && (
+        <StatsLedgerTable entries={filtered} showMidmanRevenue={data.showMidmanRevenue} />
+      )}
     </div>
   );
 }

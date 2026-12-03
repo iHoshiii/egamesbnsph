@@ -7,6 +7,7 @@ import { ArrowLeftRight } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchChatRoom } from "@/components/messaging/chat-message-helpers";
 import { readLocalChatCache, readLocalTxCache } from "@/components/messaging/chat-local-cache";
+import { useLockPageScroll } from "@/components/messaging/use-lock-page-scroll";
 import { fetchTransactionRoom } from "./use-transaction-room";
 import { TransactionsSidebar } from "./transactions-sidebar";
 import { TransactionChatPane } from "./transaction-chat-pane";
@@ -40,13 +41,22 @@ export function TransactionsWorkspace({
     initialSelectedId ?? initialItems[0]?.id ?? null,
   );
   const [mobileShowRoom, setMobileShowRoom] = useState(openRoomOnMobile);
+  useLockPageScroll();
 
   const { data: items } = useQuery({
     queryKey: queryKeys.transactions(userId),
     queryFn: fetchTransactions,
     initialData: initialItems,
-    staleTime: 60_000,
+    staleTime: 10_000,
+    refetchOnMount: "always",
   });
+
+  // Sync fresh SSR items into React Query cache so newly created rooms open immediately without refresh
+  useEffect(() => {
+    if (initialSelectedId && !items.some((t) => t.id === initialSelectedId) && initialItems.some((t) => t.id === initialSelectedId)) {
+      queryClient.setQueryData(queryKeys.transactions(userId), initialItems);
+    }
+  }, [initialItems, initialSelectedId, items, queryClient, userId]);
 
   const seedFromStorage = useCallback(
     (item: TransactionListItem) => {
@@ -99,11 +109,11 @@ export function TransactionsWorkspace({
     window.history.replaceState(null, "", "/transactions");
   }
 
-  const activeTx = items.find((t) => t.id === selectedId) ?? null;
+  const activeTx = items.find((t) => t.id === selectedId) ?? initialItems.find((t) => t.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom,0px))] w-full min-w-0 overflow-hidden border-t border-border md:h-[calc(100dvh-4rem)]">
-      <div className={`${mobileShowRoom ? "hidden md:block" : "block"} min-w-0 w-full shrink-0 overflow-hidden md:w-72 lg:w-80 xl:w-96`}>
+    <div className="fixed inset-x-0 top-16 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 flex min-w-0 overflow-hidden overscroll-none border-t border-border bg-background md:static md:z-auto md:h-[calc(100dvh-4rem)] md:w-full">
+      <div className={`${mobileShowRoom ? "hidden md:block" : "block"} h-full min-h-0 min-w-0 w-full shrink-0 overflow-hidden md:w-72 lg:w-80 xl:w-96`}>
         <TransactionsSidebar
           items={items}
           selectedId={selectedId}
@@ -112,7 +122,7 @@ export function TransactionsWorkspace({
         />
       </div>
 
-      <div className={`${mobileShowRoom ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
+      <div className={`${mobileShowRoom ? "flex" : "hidden md:flex"} h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}>
         {activeTx ? (
           <TransactionChatPane
             item={activeTx}
@@ -126,7 +136,7 @@ export function TransactionsWorkspace({
             <p>
               {items.length === 0 ? (
                 <>
-                  No transactions yet. Agree on a verified midman in{" "}
+                  No transactions yet. Agree on a midman in{" "}
                   <Link href="/messages" className="font-medium text-primary hover:underline">
                     Messages
                   </Link>{" "}

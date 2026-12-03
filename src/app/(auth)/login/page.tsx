@@ -20,7 +20,7 @@ const initialState: AuthActionState = {};
 
 function LoginFormInner() {
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = searchParams.get("next") ?? "/";
   const [state, formAction, isPending] = useActionState(
     signInAction,
     initialState,

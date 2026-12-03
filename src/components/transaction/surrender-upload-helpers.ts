@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { compressImageFile, getVideoDurationSeconds } from "@/lib/utils/media-compress";
+import { uploadSurrenderViaServer } from "./surrender-r2-fallback";
 import {
   ALLOWED_SURRENDER_IMAGE_TYPES,
   ALLOWED_SURRENDER_VIDEO_TYPES,
@@ -95,13 +96,17 @@ export async function uploadSurrenderFile(
   }
   const signed = (await signRes.json()) as { provider: "r2" | "supabase"; uploadUrl?: string; storagePath?: string };
   if (signed.provider === "r2" && signed.uploadUrl && signed.storagePath) {
-    const putRes = await fetch(signed.uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": uploadFile.type },
-      body: uploadFile,
-    });
-    if (!putRes.ok) throw new Error(`${tag}: Failed to upload to Cloudflare R2.`);
-    return signed.storagePath;
+    try {
+      const putRes = await fetch(signed.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": uploadFile.type },
+        body: uploadFile,
+      });
+      if (!putRes.ok) throw new Error(`${tag}: Failed to upload to Cloudflare R2.`);
+      return signed.storagePath;
+    } catch {
+      return uploadSurrenderViaServer(uploadFile, kind, tag, ext);
+    }
   }
 
   const supabase = createClient();

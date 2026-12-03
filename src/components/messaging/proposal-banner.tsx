@@ -33,8 +33,8 @@ export function ProposalBanner({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2 text-xs sm:px-4">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <Handshake className="h-3.5 w-3.5 text-cta" />
           <span className="font-semibold">{proposal.midmanName}</span>
           <Badge variant={proposal.status === "ACCEPTED" ? "default" : "secondary"} className="text-[10px]">
@@ -58,7 +58,7 @@ export function ProposalBanner({
           )}
         </div>
         {canRespond && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button
               size="sm"
               className="h-7 gap-1 px-2.5 text-xs"

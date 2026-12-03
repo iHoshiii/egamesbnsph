@@ -50,6 +50,31 @@ export async function createReview(
   });
 }
 
+export async function getEligibleTransactionsForMidmanVouch(
+  midmanProfileId: string,
+  userId: string,
+) {
+  const rows = await prisma.transaction.findMany({
+    where: {
+      midmanProfileId,
+      status: "COMPLETED",
+      OR: [{ buyerId: userId }, { sellerId: userId }],
+      reviews: { none: { reviewerId: userId } },
+    },
+    orderBy: { completedAt: "desc" },
+    select: {
+      id: true,
+      completedAt: true,
+      listing: { select: { title: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    listingTitle: r.listing.title,
+    completedAt: r.completedAt?.toISOString() ?? null,
+  }));
+}
+
 export async function getReviewByVouchSlug(vouchSlug: string) {
   return prisma.review.findUnique({
     where: { vouchSlug },

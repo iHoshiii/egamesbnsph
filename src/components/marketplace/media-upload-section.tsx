@@ -44,21 +44,18 @@ export function MediaUploadSection({
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <Label>
-            Photos ({images.length}/{MAX_LISTING_IMAGES})
+        <div className="flex items-center justify-between gap-2">
+          <Label className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs sm:text-sm">
+            <span className="whitespace-nowrap">Photos ({images.length}/{MAX_LISTING_IMAGES})</span>
             {images.length === 0 && (
-              <>
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
-                  (at least 1 required)
-                </span>
-                <span className="text-destructive" aria-hidden="true"> *</span>
-              </>
+              <span className="whitespace-nowrap text-[11px] font-normal text-muted-foreground sm:text-xs">
+                (at least 1 required)<span className="text-destructive" aria-hidden="true"> *</span>
+              </span>
             )}
           </Label>
           {images.length < MAX_LISTING_IMAGES && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent">
-              <ImagePlus className="h-4 w-4" />
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium hover:bg-accent sm:px-3">
+              <ImagePlus className="h-4 w-4 shrink-0" />
               Add Photos
               <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={onImageSelect} className="hidden" />
             </label>
@@ -133,11 +130,11 @@ export function MediaUploadSection({
       </div>
 
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <Label>Showcase Video ({video ? 1 : 0}/{MAX_LISTING_VIDEOS})</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label className="min-w-0 flex-1 text-xs sm:text-sm">Showcase Video ({video ? 1 : 0}/{MAX_LISTING_VIDEOS})</Label>
           {!video && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent">
-              <Video className="h-4 w-4" />
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium hover:bg-accent sm:px-3">
+              <Video className="h-4 w-4 shrink-0" />
               Add Video
               <input type="file" accept="video/mp4,video/webm" onChange={onVideoSelect} className="hidden" />
             </label>
@@ -147,12 +144,7 @@ export function MediaUploadSection({
         {video && (
           <div className="relative overflow-hidden rounded-md border bg-black">
             <video src={video.previewUrl} controls className="max-h-64 w-full" />
-            <button
-              type="button"
-              onClick={onRemoveVideo}
-              className="absolute right-2 top-2 rounded-full bg-background/90 p-1 text-foreground hover:bg-destructive hover:text-white"
-              title="Remove video"
-            >
+            <button type="button" onClick={onRemoveVideo} title="Remove video" className="absolute right-2 top-2 rounded-full bg-background/90 p-1 text-foreground hover:bg-destructive hover:text-white">
               <X className="h-4 w-4" />
             </button>
           </div>

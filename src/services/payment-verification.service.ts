@@ -66,6 +66,7 @@ export async function verifyPayment(
       : `Payment from @${payerName} has been rejected${notes ? `: ${notes}` : "."}`;
 
   const now = new Date();
+  const verifiedHeader = needsEscrow && needsSellerFee ? "All payments verified!" : `Payment from @${payerName} verified!`;
   const verifiedMessages =
     nextTxStatus !== "PAYMENT_VERIFIED"
       ? []
@@ -75,8 +76,8 @@ export async function verifyPayment(
               conversationId: tx.conversationId,
               senderId: midmanUserId,
               body: isSwap
-                ? `${SYSTEM_MESSAGE_PREFIX}Payment verified! Both parties must now vote below on who will surrender verification info privately to @${midmanName} before proceeding.`
-                : `${SYSTEM_MESSAGE_PREFIX}Payment verified! Both parties must now vote below on whether @${sellerName} will surrender verification info privately to @${midmanName} before releasing the account.`,
+                ? `${SYSTEM_MESSAGE_PREFIX}${verifiedHeader} Both parties must now vote below on who will surrender verification info privately to @${midmanName} before proceeding.`
+                : `${SYSTEM_MESSAGE_PREFIX}${verifiedHeader} Both parties must now vote below on whether @${sellerName} will surrender verification info privately to @${midmanName} before releasing the account.`,
               createdAt: new Date(now.getTime() + 10),
             },
           }),

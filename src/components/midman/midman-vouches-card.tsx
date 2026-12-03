@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Star } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MidmanVouchForm, type EligibleVouchTransaction } from "./midman-vouch-form";
 
 interface MidmanVouchItem {
   id: string;
@@ -10,13 +11,27 @@ interface MidmanVouchItem {
   reviewerName: string;
 }
 
-export function MidmanVouchesCard({ reviews }: { reviews: MidmanVouchItem[] }) {
+export function MidmanVouchesCard({
+  midmanName,
+  reviews,
+  eligibleTransactions = [],
+}: {
+  midmanName?: string;
+  reviews: MidmanVouchItem[];
+  eligibleTransactions?: EligibleVouchTransaction[];
+}) {
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Vouches</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
+        {midmanName && eligibleTransactions.length > 0 && (
+          <MidmanVouchForm
+            midmanName={midmanName}
+            eligibleTransactions={eligibleTransactions}
+          />
+        )}
         {reviews.length === 0 ? (
           <p className="text-xs text-muted-foreground">No vouches yet.</p>
         ) : (

@@ -55,13 +55,13 @@ export function DashboardFilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="grid w-full grid-cols-2 items-center gap-1 rounded-lg border border-border bg-muted/30 p-0.5 sm:flex sm:w-auto sm:flex-wrap">
+        <div className="grid w-full grid-cols-4 items-center gap-0.5 rounded-lg border border-border bg-muted/30 p-0.5 sm:flex sm:w-auto sm:gap-1">
           {DATE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => onDateRangeChange(opt.id)}
-              className={`whitespace-nowrap rounded-md px-2 py-1.5 text-center text-xs font-medium transition-colors sm:px-2.5 sm:py-1 ${
+              className={`whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[10px] font-medium transition-colors sm:px-2.5 sm:py-1 sm:text-xs ${
                 dateRange === opt.id
                   ? "bg-cta text-cta-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground"

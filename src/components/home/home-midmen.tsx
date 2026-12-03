@@ -13,8 +13,8 @@ export async function HomeMidmen() {
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Verified Midman</h2>
-          <p className="text-sm text-muted-foreground">Admin-verified coordinators ready to guide your trade.</p>
+          <h2 className="text-2xl font-bold tracking-tight">Midman</h2>
+          <p className="text-sm text-muted-foreground">Platform coordinators ready to guide your trade.</p>
         </div>
         <Link href="/midmen"><Button variant="ghost" className="gap-1.5">View directory<ArrowRight className="h-4 w-4" /></Button></Link>
       </div>

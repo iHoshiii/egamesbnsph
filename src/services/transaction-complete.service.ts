@@ -5,6 +5,7 @@ import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import { isSurrenderBlockingProgress } from "@/lib/utils/surrender-flow";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 import { purgeListingMedia } from "./listing-media-cleanup.service";
+import { lockTransactionRow } from "./transaction-lock";
 
 export async function markTransactionDone(transactionId: string, userId: string) {
   const record = await prisma.transaction.findUnique({
@@ -39,6 +40,12 @@ export async function markTransactionDone(transactionId: string, userId: string)
   }).sellerPayoutCentavos;
 
   return prisma.$transaction(async (tx) => {
+    await lockTransactionRow(tx, transactionId);
+    const fresh = await tx.transaction.findUnique({ where: { id: transactionId }, select: { status: true } });
+    if (!fresh || fresh.status !== "PAYMENT_VERIFIED") {
+      return { completed: fresh?.status === "COMPLETED", awaitingPayout: fresh?.status === "FULFILLMENT_PENDING", count: 2 };
+    }
+
     await tx.transactionAgreement.upsert({
       where: { transactionId_userId: { transactionId, userId } },
       create: { transactionId, userId },

@@ -23,7 +23,7 @@ export const GAME_CONFIGS: Record<GameValue, GameConfig> = {
     tiers: [
       "Amateur Collector",
       "Junior Collector",
-      "Seasoned / Senior Collector",
+      "Seasoned Collector",
       "Expert Collector",
       "Renowned Collector",
       "Exalted Collector",
