@@ -42,7 +42,8 @@ const selectClass =
 const textareaClass =
   "flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
-function RequiredMark() {
+function RequiredMark({ filled }: { filled: boolean }) {
+  if (filled) return null;
   return <span className="text-destructive" aria-hidden="true"> *</span>;
 }
 
@@ -60,7 +61,7 @@ export function ListingFields(props: ListingFieldsProps) {
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-2 sm:col-span-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="title">Listing Title<RequiredMark /></Label>
+          <Label htmlFor="title">Listing Title<RequiredMark filled={Boolean(props.title.trim())} /></Label>
           <span className={`text-xs ${titleWords > MAX_TITLE_WORDS ? "text-destructive" : "text-muted-foreground"}`}>
             {titleWords}/{MAX_TITLE_WORDS} words
           </span>
@@ -70,15 +71,22 @@ export function ListingFields(props: ListingFieldsProps) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="categoryId">Category<RequiredMark /></Label>
+        <Label htmlFor="categoryId">Category<RequiredMark filled={Boolean(props.categoryId)} /></Label>
         <select id="categoryId" value={props.categoryId} onChange={(e) => props.setCategoryId(e.target.value)} className={selectClass}>
-          {props.categories.map((cat) => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
+          {props.categories.map((cat) => {
+            const locked = cat.slug !== "mlbb-accounts";
+            return (
+              <option key={cat.id} value={cat.id} disabled={locked}>
+                {locked ? `${cat.name} (Coming Soon)` : cat.name}
+              </option>
+            );
+          })}
         </select>
         <FieldError message={errs.categoryId} />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="pricePesos">Price (PHP)<RequiredMark /></Label>
+        <Label htmlFor="pricePesos">Price (PHP)<RequiredMark filled={Boolean(props.pricePesos.trim())} /></Label>
         <Input
           id="pricePesos" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={MAX_PRICE_DIGITS}
           value={props.pricePesos}

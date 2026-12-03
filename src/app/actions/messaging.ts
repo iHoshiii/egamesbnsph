@@ -14,7 +14,7 @@ import {
   sendMessageSchema,
 } from "@/lib/validations/messaging";
 import { pesosToCentavos } from "@/lib/utils/currency";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 
 export async function startConversationAction(listingId: string) {
   const user = await getCurrentSessionUser();
@@ -22,7 +22,7 @@ export async function startConversationAction(listingId: string) {
     redirect(`/login?next=/listings/${listingId}`);
   }
 
-  const rl = checkRateLimit(`conv:start:${user.id}`, 15, 60_000);
+  const rl = await checkPersistentRateLimit(`conv:start:${user.id}`, 15, 60_000);
   if (!rl.allowed) {
     redirect(`/listings/${listingId}?error=rate_limited`);
   }
@@ -42,7 +42,7 @@ export async function sendMessageAction(conversationId: string, body: string) {
     return { error: "You must be signed in to send messages." };
   }
 
-  const rl = checkRateLimit(`msg:send:${user.id}`, 30, 60_000);
+  const rl = await checkPersistentRateLimit(`msg:send:${user.id}`, 30, 60_000);
   if (!rl.allowed) {
     return { error: "You are sending messages too fast. Wait a moment." };
   }

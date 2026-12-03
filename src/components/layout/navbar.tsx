@@ -3,11 +3,15 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCurrentSessionUser } from "@/services/auth.service";
+import { getOpenReportCount } from "@/services/admin-case.service";
 import { signOutAction } from "@/app/actions/auth";
+import { AdminReportsBadge } from "./admin-reports-badge";
 import { TopPillTabs } from "./top-pill-tabs";
 
 async function TopBarUserArea() {
   const user = await getCurrentSessionUser();
+  const isAdmin = user?.roles.some((r) => r.role === "ADMIN") ?? false;
+  const openReportCount = isAdmin ? await getOpenReportCount() : 0;
   const displayName = user?.profile?.displayName ?? user?.profile?.username ?? "Account";
   const initial = displayName.charAt(0).toUpperCase();
 
@@ -15,6 +19,7 @@ async function TopBarUserArea() {
     <div className="flex items-center gap-1.5 sm:gap-2">
       {user ? (
         <>
+          {isAdmin && <AdminReportsBadge initialCount={openReportCount} />}
           <Link
             href="/dashboard"
             className="inline-flex items-center gap-2 rounded-full border bg-card p-1 text-xs font-medium shadow-xs transition-colors hover:bg-muted sm:py-1 sm:pl-1 sm:pr-3 sm:text-sm"
@@ -62,7 +67,9 @@ export function Navbar() {
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta text-xs font-black tracking-tighter text-cta-foreground md:hidden">
             EG
           </span>
-          <span className="truncate text-sm font-bold tracking-tight sm:text-lg">egamesbnsph</span>
+          <span className="truncate text-sm font-bold tracking-tight sm:text-lg">
+            egamesbnsph<span className="hidden font-normal text-muted-foreground sm:inline">: Gaming Marketplace</span>
+          </span>
         </Link>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">

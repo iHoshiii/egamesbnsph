@@ -18,7 +18,7 @@ import {
   verifyPaymentSchema,
 } from "@/lib/validations/transaction";
 import { pesosToCentavos } from "@/lib/utils/currency";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { validateUploadFile } from "@/lib/validations/upload";
 
 export async function respondAssignmentAction(transactionId: string, accept: boolean) {
@@ -69,7 +69,7 @@ export async function submitPaymentAction(payload: unknown) {
   const parsed = submitPaymentSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid payment." };
 
-  const rl = checkRateLimit(`payment:${user.id}`, 5, 60_000);
+  const rl = await checkPersistentRateLimit(`payment:${user.id}`, 5, 60_000);
   if (!rl.allowed) return { error: "Too many payment submissions. Wait a minute." };
 
   const uploadCheck = validateUploadFile({

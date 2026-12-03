@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { DashboardListingRow } from "./listing-row";
 import {
-  DASHBOARD_PAGE_SIZE,
   DashboardFilterBar,
   DashboardPagination,
   matchesDateRange,
@@ -12,6 +11,8 @@ import {
 
 import type { DashboardListingItem } from "@/types/profile";
 export type { DashboardListingItem };
+
+const LISTINGS_PAGE_SIZE = 10;
 
 export function DashboardListingsTab({ listings }: { listings: DashboardListingItem[] }) {
   const [search, setSearch] = useState("");
@@ -31,8 +32,8 @@ export function DashboardListingsTab({ listings }: { listings: DashboardListingI
     );
   });
 
-  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / DASHBOARD_PAGE_SIZE)));
-  const paged = filtered.slice((safePage - 1) * DASHBOARD_PAGE_SIZE, safePage * DASHBOARD_PAGE_SIZE);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / LISTINGS_PAGE_SIZE)));
+  const paged = filtered.slice((safePage - 1) * LISTINGS_PAGE_SIZE, safePage * LISTINGS_PAGE_SIZE);
 
   return (
     <div className="space-y-4">
@@ -58,7 +59,7 @@ export function DashboardListingsTab({ listings }: { listings: DashboardListingI
         </div>
       )}
 
-      <DashboardPagination page={safePage} totalItems={filtered.length} onPageChange={setPage} />
+      <DashboardPagination page={safePage} totalItems={filtered.length} pageSize={LISTINGS_PAGE_SIZE} onPageChange={setPage} />
     </div>
   );
 }

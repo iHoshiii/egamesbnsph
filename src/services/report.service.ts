@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { verifyStorageObjectExists } from "./storage-verify.service";
 import type { ReportTargetType } from "@/generated/prisma/enums";
 
 export interface ReportProofInput {
@@ -25,6 +26,9 @@ export async function createReport(
 
   if (proof && !proof.storagePath.startsWith(`${reporterId}/`)) {
     throw new Error("Invalid proof ownership path.");
+  }
+  if (proof) {
+    await verifyStorageObjectExists("private-disputes", proof.storagePath);
   }
 
   if (targetType === "USER") {
@@ -100,6 +104,7 @@ export async function createReport(
       reporterId,
       targetType,
       targetId,
+      transactionId: transactionId ?? null,
       reason: finalReason,
       proofStoragePath: proof?.storagePath ?? null,
       status: "OPEN",

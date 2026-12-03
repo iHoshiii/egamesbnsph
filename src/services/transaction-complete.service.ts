@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
+import { isSurrenderBlockingProgress } from "@/lib/utils/surrender-flow";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 import { purgeListingMedia } from "./listing-media-cleanup.service";
 
@@ -17,6 +18,9 @@ export async function markTransactionDone(transactionId: string, userId: string)
   });
   if (!record || record.status !== "PAYMENT_VERIFIED") {
     throw new Error("Transaction can only be marked done after payment verification.");
+  }
+  if (isSurrenderBlockingProgress(record.surrenderStage)) {
+    throw new Error("Complete the info surrender step before marking the transaction done.");
   }
   if (record.buyerId !== userId && record.sellerId !== userId) {
     throw new Error("Only the buyer or seller can mark the transaction done.");

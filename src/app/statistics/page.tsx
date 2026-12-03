@@ -9,10 +9,8 @@ async function StatisticsContent() {
   const user = await getCurrentSessionUser();
   if (!user) redirect("/login?next=/statistics");
 
-  const isAdmin = user.roles.some((r) => r.role === "ADMIN");
   const midmanProfile = await getMidmanProfileByUserId(user.id);
   const data = await getUserStatistics(user.id, {
-    isAdmin,
     midmanProfileId: midmanProfile?.id ?? null,
   });
 

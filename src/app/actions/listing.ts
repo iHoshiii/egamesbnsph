@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import {
   createListing,
@@ -9,7 +10,7 @@ import {
   updateListingStatus,
 } from "@/services/listing.service";
 import { createListingSchema, updateListingSchema } from "@/lib/validations/listing";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import type { ListingStatus } from "@/generated/prisma/enums";
 
 export async function createListingAction(payload: unknown) {
@@ -18,7 +19,7 @@ export async function createListingAction(payload: unknown) {
     return { error: "You must be signed in to post a listing." };
   }
 
-  const rl = checkRateLimit(`listing:create:${user.id}`, 10, 60_000);
+  const rl = await checkPersistentRateLimit(`listing:create:${user.id}`, 10, 60_000);
   if (!rl.allowed) {
     return { error: "Too many listings created. Please wait a minute." };
   }
@@ -28,6 +29,14 @@ export async function createListingAction(payload: unknown) {
     return {
       error: parsed.error.issues[0]?.message ?? "Please check your listing inputs.",
     };
+  }
+
+  const category = await prisma.listingCategory.findUnique({
+    where: { id: parsed.data.categoryId },
+    select: { slug: true },
+  });
+  if (!category || category.slug !== "mlbb-accounts") {
+    return { error: "Only the Game Accounts category is currently available." };
   }
 
   try {
@@ -45,12 +54,20 @@ export async function updateListingAction(listingId: string, payload: unknown) {
   const user = await getCurrentSessionUser();
   if (!user) return { error: "Sign in required." };
 
-  const rl = checkRateLimit(`listing:edit:${user.id}`, 10, 60_000);
+  const rl = await checkPersistentRateLimit(`listing:edit:${user.id}`, 10, 60_000);
   if (!rl.allowed) return { error: "Too many edit attempts. Wait a minute." };
 
   const parsed = updateListingSchema.safeParse(payload);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check your listing inputs." };
+  }
+
+  const category = await prisma.listingCategory.findUnique({
+    where: { id: parsed.data.categoryId },
+    select: { slug: true },
+  });
+  if (!category || category.slug !== "mlbb-accounts") {
+    return { error: "Only the Game Accounts category is currently available." };
   }
 
   try {

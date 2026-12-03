@@ -5,6 +5,7 @@ import {
   parseSwapFlowState,
   serializeSwapFlowState,
 } from "@/lib/utils/swap-flow";
+import { isSurrenderBlockingProgress } from "@/lib/utils/surrender-flow";
 import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 
 export async function loadSwapTransaction(transactionId: string) {
@@ -19,6 +20,9 @@ export async function loadSwapTransaction(transactionId: string) {
   });
   if (!record || record.status !== "PAYMENT_VERIFIED") {
     throw new Error("Swap flow is only active after payment verification.");
+  }
+  if (isSurrenderBlockingProgress(record.surrenderStage)) {
+    throw new Error("Complete the info surrender step before continuing the swap.");
   }
   if (record.transactionType !== "ACCOUNT_SWAP" && record.transactionType !== "SWAP_WITH_CASH") {
     throw new Error("Swap flow only applies to swap transactions.");

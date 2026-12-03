@@ -1,5 +1,6 @@
 import type { ChatMessageItem, ChatParticipant } from "./messaging";
 import type { FeePayerValue, SellerFeeModeValue, TransactionTypeValue } from "./payment";
+import type { RoomSurrenderState } from "./surrender";
 
 export type SetupStageValue =
   | "WAITING_MIDMAN"
@@ -90,6 +91,7 @@ export interface TransactionRoomState {
   payments: { id: string; purpose: "ESCROW" | "SELLER_FEE"; payerName?: string; paymentMethodLabel: string | null; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
   reviews: { id: string; reviewerId: string; reviewerName: string; vouchSlug: string; rating: number; comment: string }[];
   dispute: { id: string; status: string; reason: string; evidence: { id: string; notes: string | null; signedUrl: string | null }[] } | null;
+  surrender: RoomSurrenderState;
   events: { id: string; summary: string; createdAt: string }[];
   participants: Record<string, ChatParticipant>;
   initialMessages: ChatMessageItem[];

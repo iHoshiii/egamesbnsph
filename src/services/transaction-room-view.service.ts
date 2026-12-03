@@ -2,6 +2,7 @@ import "server-only";
 import { getTransactionDetail } from "./transaction.service";
 import { createSignedReceiptUrl } from "./payment.service";
 import { getSignedDisputeEvidenceUrl } from "./dispute.service";
+import { buildRoomSurrenderState } from "./surrender-view.service";
 import { parseFeeVotes, parseRoleVotes } from "@/lib/utils/setup-votes";
 
 import type { TransactionRoomState } from "@/types/transaction";
@@ -17,7 +18,7 @@ export async function getTransactionRoomState(
   const buyerName = tx.buyer.profile?.displayName ?? tx.buyer.profile?.username ?? "Buyer";
   const sellerName = tx.seller.profile?.displayName ?? tx.seller.profile?.username ?? "Seller";
 
-  const [payments, dispute] = await Promise.all([
+  const [payments, dispute, surrender] = await Promise.all([
     Promise.all(
       tx.payments.map(async (p) => ({
         id: p.id,
@@ -46,6 +47,18 @@ export async function getTransactionRoomState(
           evidence,
         }))
       : Promise.resolve(null),
+    buildRoomSurrenderState({
+      surrenderStage: tx.surrenderStage,
+      surrenderVotes: tx.surrenderVotes,
+      surrenderRequiredUserIds: tx.surrenderRequiredUserIds,
+      surrenders: tx.surrenders,
+      buyerId: tx.buyerId,
+      buyerName,
+      sellerId: tx.sellerId,
+      sellerName,
+      currentUserId: userId,
+      canViewPrivate: tx.midmanProfile.userId === userId,
+    }),
   ]);
 
   const readMap = Object.fromEntries(
@@ -99,6 +112,7 @@ export async function getTransactionRoomState(
       comment: r.comment,
     })),
     dispute,
+    surrender,
     events: tx.events.map((ev) => ({
       id: ev.id,
       summary: ev.summary,

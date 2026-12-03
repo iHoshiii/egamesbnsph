@@ -16,7 +16,7 @@ const AUTOMATED_PREFIXES = [
 ];
 
 const AUTOMATED_SNIPPETS = [
-  "payment is now on hold. You can now release the account",
+  "is now on hold. You can now release the account",
   "please rebind your account to this email address:",
   "please rebind the held account to my email address:",
   "I have sent your payment. Please confirm once you receive it.",

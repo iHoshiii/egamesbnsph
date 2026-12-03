@@ -132,6 +132,7 @@ export async function getTransactionDetail(transactionId: string, userId: string
       agreements: true,
       queueEntry: true,
       reviews: { include: { reviewer: { select: { profile: { select: { displayName: true, username: true } } } } }, orderBy: { createdAt: "asc" } },
+      surrenders: { include: { user: { select: { profile: { select: { displayName: true, username: true } } } } }, orderBy: { createdAt: "asc" } },
       dispute: { include: { evidence: true } },
       events: { orderBy: { createdAt: "desc" }, take: 20 },
       payments: { orderBy: { createdAt: "desc" }, include: { receipts: true, verifications: true } },

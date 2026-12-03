@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeftRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { formatTransactionTypeLabel } from "@/lib/utils/midman-fee";
 import { formatShortRelativeTime } from "@/lib/utils/relative-time";
@@ -24,7 +24,9 @@ export function TransactionsSidebar({
   onSelect,
   onPrefetch,
 }: TransactionsSidebarProps) {
-  const [filter, setFilter] = useState<"UNREAD" | "PENDING" | "COMPLETED" | "DECLINED" | "ALL">("UNREAD");
+  const [filter, setFilter] = useState<"ALL" | "UNREAD" | "PENDING" | "COMPLETED" | "DECLINED">(() =>
+    items.some((t) => t.unreadCount > 0) ? "UNREAD" : "ALL",
+  );
   const [search, setSearch] = useState("");
 
   const totalUnread = items.reduce((sum, t) => sum + t.unreadCount, 0);
@@ -68,11 +70,11 @@ export function TransactionsSidebar({
         <div className="flex flex-wrap items-center gap-1">
           {(
             [
+              { id: "ALL", label: "All", badge: null },
               { id: "UNREAD", label: "Unread", badge: totalUnread > 0 ? (totalUnread >= 99 ? "99+" : String(totalUnread)) : null, alert: true },
               { id: "PENDING", label: "Pending", badge: pendingCount > 0 ? String(pendingCount) : null },
               { id: "COMPLETED", label: "Completed", badge: completedCount > 0 ? String(completedCount) : null },
               { id: "DECLINED", label: "Declined", badge: declinedCount > 0 ? String(declinedCount) : null },
-              { id: "ALL", label: "All", badge: null },
             ] as const
           ).map((tab) => (
             <button
@@ -115,9 +117,6 @@ export function TransactionsSidebar({
                     isSelected ? "bg-secondary ring-1 ring-cta/50" : "hover:bg-muted/60"
                   }`}
                 >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cta/15 text-cta">
-                    <ArrowLeftRight className="h-4 w-4" />
-                  </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-1.5">
                       <span className={`truncate text-sm ${isUnread ? "font-bold text-foreground" : "font-medium"}`}>

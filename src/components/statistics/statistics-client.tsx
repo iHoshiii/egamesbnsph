@@ -2,28 +2,25 @@
 
 import { useMemo, useState } from "react";
 import { BarChart3, ReceiptText } from "lucide-react";
+import { computeMidmanEarningsBreakdown } from "@/lib/utils/midman-earnings";
+import { TIME_PERIOD_OPTIONS } from "@/lib/utils/time-periods";
 import {
   buildChartSeries,
   computeStatsSummary,
   filterEntriesByPeriod,
 } from "@/lib/utils/statistics";
 import type { StatsPeriod, UserStatisticsData } from "@/types/statistics";
+import { MidmanEarningsExportCard } from "./midman-earnings-export-card";
 import { StatsAreaChart } from "./stats-area-chart";
 import { StatsBreakdownCard } from "./stats-breakdown-card";
 import { StatsKpiCards } from "./stats-kpi-cards";
 import { StatsLedgerTable } from "./stats-ledger-table";
 
-const PERIODS: { id: StatsPeriod; label: string }[] = [
-  { id: "7D", label: "7D" },
-  { id: "30D", label: "30D" },
-  { id: "90D", label: "90D" },
-  { id: "ALL", label: "All Time" },
-];
-
 export function StatisticsClient({ data }: { data: UserStatisticsData }) {
   const [tab, setTab] = useState<"overview" | "ledger">("overview");
-  const [period, setPeriod] = useState<StatsPeriod>("30D");
+  const [period, setPeriod] = useState<StatsPeriod>("TODAY");
   const nowMs = data.generatedAtMs;
+  const activePeriod = TIME_PERIOD_OPTIONS.find((p) => p.id === period) ?? TIME_PERIOD_OPTIONS[0];
 
   const filtered = useMemo(
     () => filterEntriesByPeriod(data.entries, period, nowMs),
@@ -33,6 +30,15 @@ export function StatisticsClient({ data }: { data: UserStatisticsData }) {
   const series = useMemo(
     () => buildChartSeries(filtered, period, nowMs),
     [filtered, period, nowMs],
+  );
+  const midmanBreakdown = useMemo(
+    () =>
+      computeMidmanEarningsBreakdown(
+        filtered
+          .filter((e) => e.type === "MIDMAN_FEE")
+          .map((e) => ({ transactionType: e.transactionType ?? "OTHER", feeCentavos: e.amountCentavos })),
+      ),
+    [filtered],
   );
 
   return (
@@ -50,8 +56,8 @@ export function StatisticsClient({ data }: { data: UserStatisticsData }) {
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-4 items-center gap-1 rounded-xl border border-border bg-card p-1 sm:inline-flex sm:w-auto">
-          {PERIODS.map((p) => (
+        <div className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-border bg-card p-1 sm:inline-flex sm:w-auto">
+          {TIME_PERIOD_OPTIONS.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -111,6 +117,16 @@ export function StatisticsClient({ data }: { data: UserStatisticsData }) {
             showMidmanRevenue={data.showMidmanRevenue}
           />
         </div>
+
+        {data.showMidmanRevenue && (
+          <MidmanEarningsExportCard
+            title="Midman Earnings Breakdown"
+            subtitle={`Your completed midman fee breakdown (${activePeriod.label}).`}
+            scopeLabel={`My Midman Earnings (${activePeriod.label})`}
+            fileSlug={`my-midman-earnings-${period.toLowerCase()}`}
+            breakdown={midmanBreakdown}
+          />
+        )}
       </div>
 
       <div className={tab === "ledger" ? "block" : "hidden md:block"}>
