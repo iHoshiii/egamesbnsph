@@ -7,6 +7,7 @@ import { getOpenReportCount } from "@/services/admin-case.service";
 import { signOutAction } from "@/app/actions/auth";
 import { AdminReportsBadge } from "./admin-reports-badge";
 import { TopPillTabs } from "./top-pill-tabs";
+import { AuthTriggerButtons } from "@/components/auth/auth-trigger-buttons";
 
 async function TopBarUserArea() {
   const user = await getCurrentSessionUser();
@@ -52,18 +53,7 @@ async function TopBarUserArea() {
           </form>
         </>
       ) : (
-        <>
-          <Link href="/login">
-            <Button variant="ghost" size="sm" className="rounded-full px-2.5 sm:px-3">
-              Sign in
-            </Button>
-          </Link>
-          <Link href="/register">
-            <Button size="sm" className="rounded-full px-3">
-              Register
-            </Button>
-          </Link>
-        </>
+        <AuthTriggerButtons />
       )}
     </div>
   );
