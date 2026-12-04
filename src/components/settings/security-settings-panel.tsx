@@ -12,8 +12,8 @@ interface SecuritySettingsPanelProps {
 export function SecuritySettingsPanel({ email, isPrivileged }: SecuritySettingsPanelProps) {
   return (
     <div className="space-y-5">
-      <ChangePasswordCard />
       <LinkedAccountsCard email={email} />
+      <ChangePasswordCard />
       <MfaSecurityCard isPrivileged={isPrivileged} />
     </div>
   );
