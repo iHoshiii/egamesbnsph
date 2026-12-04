@@ -3,27 +3,26 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
-import { forgotPasswordSchema, loginSchema, registerSchema } from "@/lib/validations/auth";
+import { loginSchema, registerSchema } from "@/lib/validations/auth";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { getRequestIp } from "@/lib/utils/request-ip";
 import { getSafeRedirectPath } from "@/lib/utils/redirect";
 import { toUserErrorMessage } from "@/lib/utils/user-error";
+import { checkAuthBotGuard, findRegistrationConflict, getEmailAuthState } from "@/services/auth-check.service";
+import { isBrevoConfigured } from "@/lib/email/brevo";
+import { verifyTurnstileServerToken } from "@/lib/utils/turnstile-verify";
+import { sendSignupConfirmationEmail } from "@/services/auth-email.service";
 
 import type { AuthActionState } from "@/types/auth";
 export type { AuthActionState };
 
-export async function signInAction(
-  _prevState: AuthActionState,
-  formData: FormData,
-): Promise<AuthActionState> {
-  const parsed = loginSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
+export async function signInAction(_prevState: AuthActionState, formData: FormData): Promise<AuthActionState> {
+  const guard = checkAuthBotGuard(formData);
+  if (guard.blocked) return { error: "Request could not be processed. Please try again." };
+  if (guard.error) return { error: guard.error };
 
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid credentials." };
-  }
+  const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid credentials." };
 
   const ip = await getRequestIp();
   const [ipRl, emailRl] = await Promise.all([
@@ -36,12 +35,20 @@ export async function signInAction(
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
+    ...parsed.data,
+    options: guard.captchaToken ? { captchaToken: guard.captchaToken } : undefined,
   });
-
   if (error) {
-    return { error: toUserErrorMessage(error, "Could not sign in. Please check your details and try again.") };
+    const emailState = await getEmailAuthState(parsed.data.email);
+    if (emailState === "not_found") {
+      return { error: "No account found with this email. Please register first." };
+    }
+    if (emailState === "oauth_only") {
+      return {
+        error: "This account uses Google or Facebook log in. Log in with that button, or link a local password in Settings.",
+      };
+    }
+    return { error: toUserErrorMessage(error, "Incorrect password. Please try again.") };
   }
 
   if (data.user) {
@@ -60,90 +67,62 @@ export async function signInAction(
   redirect(safeNext);
 }
 
-export async function signUpAction(
-  _prevState: AuthActionState,
-  formData: FormData,
-): Promise<AuthActionState> {
+export async function signUpAction(_prevState: AuthActionState, formData: FormData): Promise<AuthActionState> {
+  const guard = checkAuthBotGuard(formData);
+  if (guard.blocked) return { error: "Request could not be processed. Please try again." };
+  if (guard.error) return { error: guard.error };
+
   const parsed = registerSchema.safeParse({
     email: formData.get("email"),
     username: formData.get("username"),
     displayName: formData.get("displayName"),
     password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
   });
-
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
-  }
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
 
   const ip = await getRequestIp();
-  const [ipRl, emailRl] = await Promise.all([
-    checkPersistentRateLimit(`signup:ip:${ip}`, 10, 60_000),
-    checkPersistentRateLimit(`signup:${parsed.data.email.toLowerCase()}`, 5, 60_000),
+  const [burstRl, dailyRl, emailRl] = await Promise.all([
+    checkPersistentRateLimit(`signup:ip:10m:${ip}`, 3, 600_000),
+    checkPersistentRateLimit(`signup:ip:24h:${ip}`, 5, 86_400_000),
+    checkPersistentRateLimit(`signup:${parsed.data.email.toLowerCase()}`, 3, 600_000),
   ]);
-  if (!ipRl.allowed || !emailRl.allowed) {
-    return { error: "Too many registration attempts. Please wait a minute." };
+  if (!burstRl.allowed || !dailyRl.allowed || !emailRl.allowed) {
+    return { error: "Too many registration attempts. Please try again later." };
+  }
+
+  const conflict = await findRegistrationConflict(parsed.data.email, parsed.data.username);
+  if (conflict) return { error: conflict };
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  if (isBrevoConfigured()) {
+    const captchaOk = await verifyTurnstileServerToken(guard.captchaToken, ip);
+    if (!captchaOk) return { error: "Verification check expired or failed. Please try again." };
+    const sent = await sendSignupConfirmationEmail({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      username: parsed.data.username,
+      displayName: parsed.data.displayName,
+      siteUrl,
+    });
+    if (!sent.ok) return { error: sent.error };
+    return { success: "Account created! Please check your email to confirm your address before logging in." };
   }
 
   const supabase = await createClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
       emailRedirectTo: `${siteUrl}/auth/callback`,
-      data: {
-        username: parsed.data.username,
-        display_name: parsed.data.displayName,
-      },
+      data: { username: parsed.data.username, display_name: parsed.data.displayName, registered_via_app: true },
+      ...(guard.captchaToken ? { captchaToken: guard.captchaToken } : {}),
     },
   });
+  if (error) return { error: toUserErrorMessage(error, "Could not create your account. Please try again.") };
+  if (data.session) redirect("/");
 
-  if (error) {
-    return { error: toUserErrorMessage(error, "Could not create your account. Please try again.") };
-  }
-
-  if (data.session) {
-    redirect("/");
-  }
-
-  return {
-    success:
-      "Account created! Please check your email to confirm your address before signing in.",
-  };
-}
-
-export async function requestPasswordResetAction(
-  _prevState: AuthActionState,
-  formData: FormData,
-): Promise<AuthActionState> {
-  const parsed = forgotPasswordSchema.safeParse({
-    email: formData.get("email"),
-  });
-
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid email address." };
-  }
-
-  const ip = await getRequestIp();
-  const [ipRl, emailRl] = await Promise.all([
-    checkPersistentRateLimit(`reset:ip:${ip}`, 5, 60_000),
-    checkPersistentRateLimit(`reset:${parsed.data.email.toLowerCase()}`, 3, 60_000),
-  ]);
-  if (!ipRl.allowed || !emailRl.allowed) {
-    return { error: "Too many reset requests. Please wait a minute." };
-  }
-
-  const supabase = await createClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${siteUrl}/auth/callback?next=/`,
-  });
-
-  // Always return a generic message to avoid revealing registered emails
-  return {
-    success: "If an account exists for that email, a password reset link has been sent.",
-  };
+  return { success: "Account created! Please check your email to confirm your address before logging in." };
 }
 
 export async function signOutAction() {
