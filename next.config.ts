@@ -4,12 +4,14 @@ const isProd = process.env.NODE_ENV === "production";
 
 const cspDirectives = [
   "default-src 'self'",
-  isProd ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  isProd
+    ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co https://*.r2.cloudflarestorage.com",
+  "img-src 'self' data: blob: https://*.supabase.co https://*.r2.cloudflarestorage.com https://*.googleusercontent.com https://*.fbcdn.net https://platform-lookaside.fbsbx.com",
   "media-src 'self' blob: https://*.supabase.co https://*.r2.cloudflarestorage.com",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com",
-  "frame-src 'self' https://maps.google.com https://www.google.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com https://challenges.cloudflare.com",
+  "frame-src 'self' https://maps.google.com https://www.google.com https://challenges.cloudflare.com",
   "font-src 'self' data:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
