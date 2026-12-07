@@ -87,6 +87,7 @@ export interface TransactionRoomState {
   termsNotes: string | null;
   buyerApproved: boolean;
   sellerApproved: boolean;
+  updatedAt: string;
   paymentMethods: { id: string; methodName: string; accountName: string; accountNumberMasked: string; qrCodeUrl: string | null; isActive: boolean }[];
   payments: { id: string; purpose: "ESCROW" | "SELLER_FEE"; payerName?: string; paymentMethodLabel: string | null; amountCentavos: number; status: string; referenceNumber: string | null; signedReceiptUrl: string | null }[];
   reviews: { id: string; reviewerId: string; reviewerName: string; vouchSlug: string; rating: number; comment: string }[];

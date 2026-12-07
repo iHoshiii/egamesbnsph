@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowLeft, Clock, Loader2 } from "lucide-react";
 import { updateListingAction } from "@/app/actions/listing";
-import { getGameConfig, type GameValue } from "@/lib/constants/games";
+import { getGameConfig } from "@/lib/constants/games";
 import { updateListingSchema, type ListingMediaInput } from "@/lib/validations/listing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ interface CategoryOption { id: string; slug: string; name: string }
 
 interface InitialListing {
   id: string;
-  game: GameValue;
+  game: string;
   title: string;
   categoryId: string;
   pricePesos: string;
@@ -129,7 +129,7 @@ export function ListingEditForm({
       <CardContent>
         <form noValidate onSubmit={handleSubmit} className="space-y-6">
           <ListingFields
-            game={listing.game}
+            game={gameCfg.value}
             title={form.title} setTitle={(v) => setField("title", v)}
             categoryId={categoryId} setCategoryId={setCategoryId} categories={categories}
             pricePesos={form.pricePesos} setPricePesos={(v) => setField("pricePesos", v)}

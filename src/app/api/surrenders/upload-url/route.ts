@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentSessionUser } from "@/services/auth.service";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { createR2PresignedUploadUrl, isR2Configured } from "@/lib/r2";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 import {
   ALLOWED_SURRENDER_IMAGE_TYPES,
   ALLOWED_SURRENDER_VIDEO_TYPES,
@@ -49,7 +50,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ provider: "supabase" });
   }
 
-  const key = `${user.id}/${tag}-${crypto.randomUUID()}.${ext}`;
-  const signed = await createR2PresignedUploadUrl(key, contentType);
-  return NextResponse.json({ provider: "r2", ...signed });
+  try {
+    const key = `${user.id}/${tag}-${crypto.randomUUID()}.${ext}`;
+    const signed = await createR2PresignedUploadUrl(key, contentType);
+    return NextResponse.json({ provider: "r2", ...signed });
+  } catch (err) {
+    return NextResponse.json(
+      { error: toUserErrorMessage(err, "Upload service is temporarily unavailable. Please try again.") },
+      { status: 502 },
+    );
+  }
 }

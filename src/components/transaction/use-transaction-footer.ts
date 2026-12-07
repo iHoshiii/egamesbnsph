@@ -5,11 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { queryKeys } from "@/lib/query-keys";
-import { respondAssignmentAction } from "@/app/actions/transaction";
-import {
-  acknowledgeFlowAction,
-  deleteCancelledTransactionAction,
-} from "@/app/actions/transaction-setup";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import {
   buildFooterAction,
   buildLockedRedirect,
@@ -25,6 +21,7 @@ export function useTransactionFooter(
   const router = useRouter();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [declineOpen, setDeclineOpen] = useState(false);
 
   const ackCount = (room?.buyerApproved ? 1 : 0) + (room?.sellerApproved ? 1 : 0);
   const needsAcknowledge = Boolean(
@@ -58,50 +55,52 @@ export function useTransactionFooter(
 
   async function handleAcknowledge() {
     if (!room || busy) return;
+    const txId = room.id;
     setBusy(true);
-    const res = await acknowledgeFlowAction(room.id);
-    setBusy(false);
-    if ("error" in res && typeof res.error === "string") { toast.error(res.error); return; }
-    const advanced = "advanced" in res && Boolean(res.advanced);
-    queryClient.setQueryData<TransactionRoomState>(queryKeys.transaction(room.id), (old) =>
-      old
-        ? {
-            ...old,
-            buyerApproved: old.isBuyer ? true : old.buyerApproved,
-            sellerApproved: old.isSeller ? true : old.sellerApproved,
-            setupStage: advanced ? "FEE_PAYER_VOTE" : old.setupStage,
-          }
-        : old,
+    queryClient.setQueryData<TransactionRoomState>(queryKeys.transaction(txId), (old) =>
+      old ? { ...old, buyerApproved: old.isBuyer ? true : old.buyerApproved, sellerApproved: old.isSeller ? true : old.sellerApproved } : old,
     );
+    const res = await postTransactionAction<{ advanced?: boolean }>({ action: "acknowledge_flow", transactionId: txId });
+    setBusy(false);
+    if (res.error) { toast.error(res.error); refreshRoom(); return; }
+    if (res.advanced) {
+      queryClient.setQueryData<TransactionRoomState>(queryKeys.transaction(txId), (old) =>
+        old ? { ...old, setupStage: "FEE_PAYER_VOTE" } : old,
+      );
+    }
     toast.success("Confirmed! You can chat normally now.");
+    void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
     refreshRoom();
   }
 
-  async function handleAssignment(accept: boolean) {
+  async function handleAssignment(accept: boolean, reason?: string) {
     if (!room || busy) return;
+    const txId = room.id;
     setBusy(true);
-    const res = await respondAssignmentAction(room.id, accept);
-    setBusy(false);
-    if (res.error) { toast.error(res.error); return; }
-    queryClient.setQueryData<TransactionRoomState>(queryKeys.transaction(room.id), (old) =>
-      old
-        ? {
-            ...old,
-            status: accept ? "QUEUED" : "CANCELLED",
-            setupStage: accept ? "ACKNOWLEDGE_FLOW" : old.setupStage,
-          }
-        : old,
+    queryClient.setQueryData<TransactionRoomState>(queryKeys.transaction(txId), (old) =>
+      old ? { ...old, status: accept ? "QUEUED" : "CANCELLED", setupStage: accept ? "ACKNOWLEDGE_FLOW" : old.setupStage } : old,
     );
+    const cleanReason = reason?.trim() || undefined;
+    const res = await postTransactionAction({
+      action: "respond_assignment",
+      transactionId: txId,
+      accept,
+      ...(cleanReason ? { reason: cleanReason } : {}),
+    });
+    setBusy(false);
+    if (res.error) { toast.error(res.error); refreshRoom(); return; }
     toast.success(accept ? "Assignment accepted." : "Assignment declined.");
+    void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(currentUserId) });
     refreshRoom();
   }
 
   async function handleDeleteAndGoHome() {
     if (!room || busy) return;
     setBusy(true);
-    const res = await deleteCancelledTransactionAction(room.id);
+    const res = await postTransactionAction({ action: "delete_cancelled", transactionId: room.id });
     setBusy(false);
-    if ("error" in res && typeof res.error === "string") { toast.error(res.error); return; }
+    if (res.error) { toast.error(res.error); return; }
     void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.unreadMessages(currentUserId) });
     toast.success("Transaction removed.");
@@ -111,10 +110,17 @@ export function useTransactionFooter(
   const lockedRedirect = buildLockedRedirect(room, directHref);
   const footerAction = buildFooterAction(room, busy, needsAcknowledge, ackCount, {
     onAccept: () => handleAssignment(true),
-    onDecline: () => handleAssignment(false),
+    onDecline: () => setDeclineOpen(true),
     onDelete: handleDeleteAndGoHome,
     onAcknowledge: handleAcknowledge,
   });
 
-  return { lockedRedirect, footerAction };
+  return {
+    lockedRedirect,
+    footerAction,
+    declineOpen,
+    declineBusy: busy,
+    setDeclineOpen,
+    confirmDecline: (reason: string) => void handleAssignment(false, reason),
+  };
 }

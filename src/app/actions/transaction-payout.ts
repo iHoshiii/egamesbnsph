@@ -8,6 +8,7 @@ import {
   sendMidmanPayoutReceipt,
   submitSellerPayoutDetails,
 } from "@/services/transaction-payout.service";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 const sellerPayoutSchema = z
   .object({
@@ -41,7 +42,7 @@ export async function submitSellerPayoutAction(payload: unknown) {
     });
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to send payout details." };
+    return { error: toUserErrorMessage(err, "Could not send payout details. Please try again.") };
   }
 }
 
@@ -55,7 +56,7 @@ export async function sendMidmanPayoutReceiptAction(payload: unknown) {
     await sendMidmanPayoutReceipt(parsed.data.transactionId, user.id, parsed.data.receiptUrl);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to send payout receipt." };
+    return { error: toUserErrorMessage(err, "Could not send payout receipt. Please try again.") };
   }
 }
 
@@ -67,6 +68,6 @@ export async function confirmSellerPayoutReceivedAction(transactionId: string) {
     revalidatePath("/marketplace");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to confirm payout." };
+    return { error: toUserErrorMessage(err, "Could not confirm payout. Please try again.") };
   }
 }

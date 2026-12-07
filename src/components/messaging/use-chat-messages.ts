@@ -54,6 +54,9 @@ export function useChatMessages(
 
   const resolvedParticipants = data?.participants ?? participants;
   const sendMessage = useSendChatMessage(conversationId, currentUserId);
+  const lastIncomingId =
+    [...(data?.messages ?? [])].reverse().find((m) => m.senderId !== currentUserId && !m.id.startsWith("temp-"))?.id ?? null;
+  const syncedIncomingRef = useRef<string | null>(null);
 
   useEffect(() => {
     participantsRef.current = resolvedParticipants;
@@ -79,20 +82,23 @@ export function useChatMessages(
     [conversationId, queryClient],
   );
 
-  useEffect(() => {
-    let active = true;
-    setActiveConversationId(conversationId);
+  const syncRead = useCallback(async () => {
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: queryKeys.conversations(currentUserId) }),
+      queryClient.cancelQueries({ queryKey: queryKeys.transactions(currentUserId) }),
+    ]);
     clearListUnreadCache(queryClient, currentUserId, conversationId);
+    const { lastReadAt, counts } = await postMarkRead(conversationId);
+    clearListUnreadCache(queryClient, currentUserId, conversationId);
+    if (counts) queryClient.setQueryData(queryKeys.unreadMessages(currentUserId), counts);
+    if (lastReadAt) localReadRef.current?.(lastReadAt);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.conversations(currentUserId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(currentUserId) });
+  }, [conversationId, currentUserId, queryClient]);
 
-    const syncRead = async () => {
-      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-      clearListUnreadCache(queryClient, currentUserId, conversationId);
-      const { lastReadAt, counts } = await postMarkRead(conversationId);
-      if (!active) return;
-      clearListUnreadCache(queryClient, currentUserId, conversationId);
-      if (counts) queryClient.setQueryData(queryKeys.unreadMessages(currentUserId), counts);
-      if (lastReadAt) localReadRef.current?.(lastReadAt);
-    };
+  useEffect(() => {
+    setActiveConversationId(conversationId);
     void syncRead();
 
     const handleVisible = () => {
@@ -124,12 +130,18 @@ export function useChatMessages(
     });
 
     return () => {
-      active = false;
       document.removeEventListener("visibilitychange", handleVisible);
       if (getActiveConversationId() === conversationId) setActiveConversationId(null);
       unsubscribe();
     };
-  }, [conversationId, currentUserId, queryClient, applyReadUpdate]);
+  }, [conversationId, currentUserId, queryClient, applyReadUpdate, syncRead]);
+
+  // Mark read again whenever a newer message from another user arrives via HTTP refetch while room is open
+  useEffect(() => {
+    if (!lastIncomingId || syncedIncomingRef.current === lastIncomingId) return;
+    syncedIncomingRef.current = lastIncomingId;
+    void syncRead();
+  }, [lastIncomingId, syncRead]);
 
   const messages = data?.messages ?? [];
   return {

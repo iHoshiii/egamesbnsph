@@ -58,7 +58,7 @@ export async function reverseGeocodeLocation(lat: number, lng: number): Promise<
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=14&addressdetails=1`;
     const res = await fetch(url, {
       headers: {
-        "User-Agent": "egamesbnsph/1.0 (https://egamesbnsph.com)",
+        "User-Agent": "mlbnsph/1.0 (https://mlbnsph.com)",
         "Accept-Language": "en",
       },
       signal: AbortSignal.timeout(3000),

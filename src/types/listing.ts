@@ -12,6 +12,8 @@ export interface ListingFilters {
   minPriceCentavos?: number;
   maxPriceCentavos?: number;
   sort?: ListingSortOption;
+  page?: number;
+  limit?: number;
 }
 
 export interface EditWindowStatus {

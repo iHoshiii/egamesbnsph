@@ -15,6 +15,7 @@ import {
 } from "@/lib/validations/messaging";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 export async function startConversationAction(listingId: string) {
   const user = await getCurrentSessionUser();
@@ -71,7 +72,7 @@ export async function sendMessageAction(conversationId: string, body: string) {
       },
     };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to send message." };
+    return { error: toUserErrorMessage(err, "Could not send your message. Please try again.") };
   }
 }
 
@@ -106,7 +107,7 @@ export async function proposeMidmanAction(payload: unknown) {
     });
     return { proposal };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to propose midman." };
+    return { error: toUserErrorMessage(err, "Could not send midman proposal. Please try again.") };
   }
 }
 
@@ -132,6 +133,6 @@ export async function respondProposalAction(
     );
     return { proposal };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to respond." };
+    return { error: toUserErrorMessage(err, "Could not respond to the proposal. Please try again.") };
   }
 }

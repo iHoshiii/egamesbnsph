@@ -11,8 +11,10 @@ import {
 } from "@/services/blacklist.service";
 import { purgeSurrenderFiles } from "@/services/surrender-purge.service";
 import { expireStaleTransactions } from "@/services/stale-transaction.service";
+import { processPayoutAutoComplete } from "@/services/payout-auto-complete.service";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { getRequestIp } from "@/lib/utils/request-ip";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 const blacklistSchema = z.object({
   valueType: z.enum(["GAME_ID", "GCASH_NUMBER", "FACEBOOK_URL", "USERNAME"]),
@@ -28,7 +30,7 @@ export async function searchScamBlacklistAction(query: string) {
   try {
     return await searchScamBlacklist(query);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Search failed." };
+    return { error: toUserErrorMessage(err, "Search failed. Please try again.") };
   }
 }
 
@@ -43,7 +45,7 @@ export async function addBlacklistEntryAction(payload: unknown) {
     revalidatePath("/scam-check");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to add blacklist entry." };
+    return { error: toUserErrorMessage(err, "Could not add entry. Please try again.") };
   }
 }
 
@@ -57,7 +59,7 @@ export async function removeBlacklistEntryAction(id: string) {
     revalidatePath("/scam-check");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to remove entry." };
+    return { error: toUserErrorMessage(err, "Could not remove entry. Please try again.") };
   }
 }
 
@@ -71,7 +73,7 @@ export async function purgeSurrenderFilesAction(surrenderId: string, reportId?: 
     if (reportId) revalidatePath(`/admin/reports/${reportId}`);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to purge files." };
+    return { error: toUserErrorMessage(err, "Could not purge files. Please try again.") };
   }
 }
 
@@ -79,11 +81,14 @@ export async function runAdminMaintenanceAction() {
   const user = await getCurrentSessionUser();
   if (!user || !(await isAdminUser(user.id))) return { error: "Admin privileges required." };
   try {
-    const staleRes = await expireStaleTransactions(24);
+    const [staleRes, payoutRes] = await Promise.all([
+      expireStaleTransactions(3),
+      processPayoutAutoComplete(),
+    ]);
     revalidatePath("/admin");
     revalidatePath("/marketplace");
-    return { ok: true, expiredDeals: staleRes.expiredCount };
+    return { ok: true, expiredDeals: staleRes.expiredCount, completedPayouts: payoutRes.completedCount };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Maintenance failed." };
+    return { error: toUserErrorMessage(err, "Maintenance failed. Please try again.") };
   }
 }

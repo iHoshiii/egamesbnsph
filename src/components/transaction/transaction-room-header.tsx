@@ -32,7 +32,10 @@ export function TransactionRoomHeader({
   onMutated,
 }: TransactionRoomHeaderProps) {
   const canStopDeal = Boolean(
-    room?.isMidman && !["MIDMAN_ASSIGNED", "COMPLETED", "CANCELLED"].includes(room.status),
+    room?.isMidman && !["MIDMAN_ASSIGNED", "COMPLETED", "CANCELLED", "DISPUTED"].includes(room.status),
+  );
+  const requiresStopProof = Boolean(
+    room && ["PAYMENT_VERIFIED", "FULFILLMENT_PENDING"].includes(room.status),
   );
   const parties = room ? getTransactionPartyOptions(room) : [];
   const subtitle = room
@@ -57,7 +60,13 @@ export function TransactionRoomHeader({
 
       <div className="flex shrink-0 items-center gap-1.5">
         {canStopDeal && room && (
-          <StopTransactionDialog transactionId={room.id} parties={parties} onMutated={onMutated} />
+          <StopTransactionDialog
+            transactionId={room.id}
+            currentUserId={currentUserId}
+            requiresProof={requiresStopProof}
+            parties={parties}
+            onMutated={onMutated}
+          />
         )}
         {room?.isMidman && (
           <ReportUserDialog transactionId={room.id} parties={parties} />

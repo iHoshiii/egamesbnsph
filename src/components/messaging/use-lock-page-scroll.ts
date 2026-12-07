@@ -1,6 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+
+const subscribeMobile = (cb: () => void) => {
+  const mq = window.matchMedia("(max-width: 767px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const getIsMobile = () => window.matchMedia("(max-width: 767px)").matches;
+
+// Default true on SSR so mobile index views never mount hidden chat panes and auto-mark them read
+export function useIsMobileViewport() {
+  return useSyncExternalStore(subscribeMobile, getIsMobile, () => true);
+}
 
 // Prevent outer window scroll in full-viewport chat workspaces so only inner lists scroll
 export function useLockPageScroll() {

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { changePasswordAction } from "@/app/actions/account-security";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export function ChangePasswordCard() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -15,7 +15,7 @@ export function ChangePasswordCard() {
   const [busy, setBusy] = useState(false);
 
   const ready = Boolean(
-    currentPassword.length > 0 && newPassword.length >= 8 && confirmPassword.length > 0,
+    currentPassword.length > 0 && newPassword.length > 0 && confirmPassword.length > 0,
   );
 
   async function handleSubmit(e: React.FormEvent) {
@@ -46,7 +46,7 @@ export function ChangePasswordCard() {
           Change Password
         </CardTitle>
         <CardDescription className="text-xs">
-          Update your local sign-in password. Use at least 8 characters.
+          Update your local sign-in password.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -56,9 +56,8 @@ export function ChangePasswordCard() {
               <label htmlFor="sec-cur-pw" className="font-medium text-foreground">
                 Current Password {!currentPassword && <span className="text-destructive">*</span>}
               </label>
-              <Input
+              <PasswordInput
                 id="sec-cur-pw"
-                type="password"
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -71,14 +70,13 @@ export function ChangePasswordCard() {
               <label htmlFor="sec-new-pw" className="font-medium text-foreground">
                 New Password {!newPassword && <span className="text-destructive">*</span>}
               </label>
-              <Input
+              <PasswordInput
                 id="sec-new-pw"
-                type="password"
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={busy}
-                placeholder="Min 8 characters"
+                placeholder="Enter your password"
                 className="h-9 text-xs"
                 required
               />
@@ -87,9 +85,8 @@ export function ChangePasswordCard() {
               <label htmlFor="sec-confirm-pw" className="font-medium text-foreground">
                 Confirm New Password {!confirmPassword && <span className="text-destructive">*</span>}
               </label>
-              <Input
+              <PasswordInput
                 id="sec-confirm-pw"
-                type="password"
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

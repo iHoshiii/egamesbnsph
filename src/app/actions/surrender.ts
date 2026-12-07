@@ -11,6 +11,7 @@ import {
   submitSurrenderSchema,
   voteSurrenderSchema,
 } from "@/lib/validations/surrender";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 export async function voteSurrenderAction(payload: unknown) {
   const user = await getCurrentSessionUser();
@@ -21,7 +22,7 @@ export async function voteSurrenderAction(payload: unknown) {
   try {
     return await voteSurrenderRequirement(parsed.data.transactionId, user.id, parsed.data.choice);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit vote." };
+    return { error: toUserErrorMessage(err, "Could not submit your vote. Please try again.") };
   }
 }
 
@@ -44,7 +45,7 @@ export async function submitSurrenderAction(payload: unknown) {
   try {
     return await submitSurrenderInfo(user.id, { ...parsed.data, locationIpWarning });
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to submit verification info." };
+    return { error: toUserErrorMessage(err, "Could not submit verification info. Please try again.") };
   }
 }
 
@@ -62,6 +63,6 @@ export async function reviewSurrenderAction(payload: unknown) {
       parsed.data.notes,
     );
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to review submission." };
+    return { error: toUserErrorMessage(err, "Could not review submission. Please try again.") };
   }
 }

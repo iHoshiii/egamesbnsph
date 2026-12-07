@@ -7,7 +7,7 @@ import { MessageSquare } from "lucide-react";
 import { queryKeys } from "@/lib/query-keys";
 import { fetchChatRoom, type ChatRoomCache } from "./chat-message-helpers";
 import { readLocalChatCache } from "./chat-local-cache";
-import { useLockPageScroll } from "./use-lock-page-scroll";
+import { useIsMobileViewport, useLockPageScroll } from "./use-lock-page-scroll";
 import { MessagesSidebar } from "./messages-sidebar";
 import { DirectChatPane } from "./direct-chat-pane";
 import type { ConversationListItem } from "./conversation-read-badge";
@@ -42,6 +42,7 @@ export function MessagesWorkspace({
     initialSelectedId ?? initialItems[0]?.id ?? null,
   );
   const [mobileShowChat, setMobileShowChat] = useState(openChatOnMobile);
+  const isMobile = useIsMobileViewport();
   useLockPageScroll();
 
   const { data: items } = useQuery({
@@ -105,6 +106,7 @@ export function MessagesWorkspace({
   }
 
   const activeConv = items.find((c) => c.id === selectedId) ?? initialItems.find((c) => c.id === selectedId) ?? null;
+  const mountChatPane = Boolean(activeConv && (!isMobile || mobileShowChat));
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 flex min-w-0 overflow-hidden overscroll-none border-t border-border bg-background md:static md:z-auto md:h-[calc(100dvh-4rem)] md:w-full">
@@ -118,7 +120,7 @@ export function MessagesWorkspace({
       </div>
 
       <div className={`${mobileShowChat ? "flex" : "hidden md:flex"} h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}>
-        {activeConv ? (
+        {mountChatPane && activeConv ? (
           <DirectChatPane
             conversation={activeConv}
             currentUserId={userId}

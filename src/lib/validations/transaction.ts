@@ -8,13 +8,6 @@ export const ALLOWED_RECEIPT_TYPES = [
   "application/pdf",
 ] as const;
 
-export const setTermsSchema = z.object({
-  transactionId: z.string().uuid(),
-  agreedAmountPesos: z.number().min(50).max(9_999_999),
-  midmanFeePesos: z.number().min(0).max(1_000_000),
-  termsNotes: z.string().trim().min(5).max(2000),
-});
-
 export const submitPaymentSchema = z.object({
   transactionId: z.string().uuid(),
   purpose: z.enum(["ESCROW", "SELLER_FEE"]).default("ESCROW"),
@@ -32,14 +25,14 @@ export const verifyPaymentSchema = z.object({
   notes: z.string().trim().max(1000).optional(),
 });
 
-export const fulfillSchema = z.object({
-  transactionId: z.string().uuid(),
-  fulfillmentNotes: z.string().trim().min(3).max(2000),
-});
-
 export const stopTransactionSchema = z.object({
   transactionId: z.string().uuid(),
   outcome: z.enum(["SCAM", "CANCELLED"]),
   suspectedUserId: z.string().uuid().optional(),
-  note: z.string().trim().max(500).default(""),
+  note: z
+    .string()
+    .trim()
+    .min(10, "Please explain the reason for stopping this transaction (at least 10 characters).")
+    .max(500),
+  proofUrl: z.string().url().optional(),
 });

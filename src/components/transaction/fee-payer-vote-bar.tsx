@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertCircle, Wallet } from "lucide-react";
-import { voteFeePayerAction } from "@/app/actions/transaction-setup";
+import { AlertCircle } from "lucide-react";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { formatPhpFromCentavos } from "@/lib/utils/currency";
 import { calculatePaymentBreakdown } from "@/lib/utils/midman-fee";
 import { evaluateFeeVotes, type FeeVoteChoice } from "@/lib/utils/setup-votes";
@@ -27,15 +27,16 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
 
   async function submitFeeVote(choice: FeeVoteChoice) {
     setBusy(true);
-    const res = await voteFeePayerAction({ transactionId: room.id, choice });
+    const res = await postTransactionAction({ action: "vote_fee_payer", transactionId: room.id, choice });
     setBusy(false);
-    if ("error" in res && typeof res.error === "string") { toast.error(res.error); return; }
+    if (res.error) { toast.error(res.error); return; }
     onMutated();
   }
 
   const ev = evaluateFeeVotes(room.feeVotes, parties);
   const myVote = room.feeVotes[currentUserId] ?? null;
   const buyerTotal = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "BUYER" }).buyerTotalCentavos;
+  const canDeductFull = itemPrice >= fee;
   const deductPayout = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "SELLER", sellerFeeMode: "DEDUCT_FROM_PAYMENT" }).sellerPayoutCentavos;
   const splitBd = calculatePaymentBreakdown({ itemPriceCentavos: itemPrice, midmanFeeCentavos: fee, feePayer: "SPLIT" });
   const splitHalf = formatPhpFromCentavos(Math.ceil(fee / 2));
@@ -54,25 +55,33 @@ export function FeePayerVoteBar({ room, currentUserId, onMutated }: FeePayerVote
           title: isSwapCash ? "Cash Adder Pays" : "Buyer Pays MM Fee",
           sub: `Adds fee: sends ${formatPhpFromCentavos(buyerTotal)}`,
         },
-        {
-          id: "SELLER_DEDUCT",
-          title: isSwapCash ? "Cash Receiver Pays" : "Seller Pays MM Fee",
-          sub: `Deducted: receives ${formatPhpFromCentavos(deductPayout)}`,
-        },
+        canDeductFull
+          ? {
+              id: "SELLER_DEDUCT",
+              title: isSwapCash ? "Cash Receiver Pays" : "Seller Pays MM Fee",
+              sub: `Deducted: receives ${formatPhpFromCentavos(deductPayout)}`,
+            }
+          : {
+              id: "SELLER_PAY_DIRECT",
+              title: isSwapCash ? "Cash Receiver Pays" : "Seller Pays MM Fee",
+              sub: `Pays ${formatPhpFromCentavos(fee)} directly`,
+            },
         {
           id: "SPLIT",
           title: "50/50 Split",
-          sub: `${isSwapCash ? "Adder" : "Buyer"} sends ${formatPhpFromCentavos(splitBd.buyerTotalCentavos)} · ${isSwapCash ? "Receiver" : "Seller"} gets ${formatPhpFromCentavos(splitBd.sellerPayoutCentavos)}`,
+          sub:
+            splitBd.sellerFeeDueCentavos > 0
+              ? `${isSwapCash ? "Adder" : "Buyer"} sends ${formatPhpFromCentavos(splitBd.buyerTotalCentavos)} · ${isSwapCash ? "Receiver" : "Seller"} pays ${formatPhpFromCentavos(splitBd.sellerFeeDueCentavos)}`
+              : `${isSwapCash ? "Adder" : "Buyer"} sends ${formatPhpFromCentavos(splitBd.buyerTotalCentavos)} · ${isSwapCash ? "Receiver" : "Seller"} gets ${formatPhpFromCentavos(splitBd.sellerPayoutCentavos)}`,
         },
       ];
 
   return (
     <div className="space-y-2 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold text-foreground">
-          <Wallet className="h-3.5 w-3.5 shrink-0 text-cta" />
-          <span className="min-w-0">Who pays the {formatPhpFromCentavos(fee)} midman fee?</span>
-        </span>
+        <p className="min-w-0 flex-1 font-semibold text-foreground">
+          Who pays the {formatPhpFromCentavos(fee)} midman fee?
+        </p>
         <Badge variant={ev.conflict ? "destructive" : "secondary"} className="shrink-0">
           {ev.conflict ? "Mismatch (need 2/2)" : `${ev.votedCount}/2 voted`}
         </Badge>

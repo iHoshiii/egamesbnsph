@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { reviewSurrenderAction } from "@/app/actions/surrender";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -29,9 +29,9 @@ export function SurrenderMidmanBar({ submissions, onReviewed }: SurrenderMidmanB
   async function handleReview(surrenderId: string, decision: "APPROVED" | "REJECTED") {
     if (busy) return;
     setBusy(true);
-    const res = await reviewSurrenderAction({ surrenderId, decision, notes: notes.trim() });
+    const res = await postTransactionAction({ action: "review_surrender", surrenderId, decision, notes: notes.trim() });
     setBusy(false);
-    if ("error" in res && typeof res.error === "string") {
+    if (res.error) {
       toast.error(res.error);
       return;
     }

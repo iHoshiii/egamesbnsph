@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { BadgeCheck, Gamepad2, Star, ExternalLink, Wallet } from "lucide-react";
 import { getVerifiedMidmen } from "@/services/midman.service";
 import { getGameConfig } from "@/lib/constants/games";
@@ -8,15 +9,10 @@ import { formatFeeTierLine } from "@/lib/utils/midman-fee";
 import { Badge } from "@/components/ui/badge";
 import { MidmanViewProfileButton } from "@/components/midman/midman-view-profile-button";
 import { SocialBrandIcon } from "@/components/midman/social-brand-icon";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function MidmenDirectoryContent() {
+  await connection();
   const midmen = await getVerifiedMidmen();
 
   return (
@@ -92,7 +88,7 @@ async function MidmenDirectoryContent() {
                   )}
                   <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
                     <span>Swap = {formatPhpFromCentavos(mm.swapFeeCentavos)}</span>
-                    <span>Swap+Cash = {formatPhpFromCentavos(mm.swapWithCashFeeCentavos)}</span>
+                    <span>Swap+Cash = {formatPhpFromCentavos(mm.swapFeeCentavos)} + 50% Buy fee</span>
                   </div>
                 </div>
 

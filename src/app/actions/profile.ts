@@ -12,6 +12,7 @@ import {
   updateUserSocialsSchema,
 } from "@/lib/validations/profile";
 import { z } from "zod";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 
 const avatarUrlSchema = z.string().url().nullable();
 
@@ -32,7 +33,7 @@ export async function updateUserProfileAction(payload: unknown) {
     revalidatePath("/midmen");
     return res;
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to update profile." };
+    return { error: toUserErrorMessage(err, "Could not update your profile. Please try again.") };
   }
 }
 
@@ -50,7 +51,7 @@ export async function updateUserSocialsAction(payload: unknown) {
     revalidatePath("/settings");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to save social links." };
+    return { error: toUserErrorMessage(err, "Could not save social links. Please try again.") };
   }
 }
 
@@ -69,6 +70,6 @@ export async function updateUserAvatarAction(avatarUrl: string | null) {
     revalidatePath("/midmen");
     return res;
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to update profile picture." };
+    return { error: toUserErrorMessage(err, "Could not update your profile picture. Please try again.") };
   }
 }

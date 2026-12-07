@@ -70,6 +70,7 @@ export function attachSharedUnreadRealtime(
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "conversation_members" }, () => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.conversations(userId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(userId) });
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "transaction_proposals" }, (payload) => {
         const row = payload.new as { conversation_id?: string; proposed_by_id?: string; status?: string };

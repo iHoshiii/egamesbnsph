@@ -11,6 +11,7 @@ import {
 import { getListingEditWindow } from "@/lib/utils/listing-edit";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { purgeListingMedia } from "./listing-media-cleanup.service";
+import { invalidateListingsCache } from "@/lib/redis";
 import type { ListingStatus } from "@/generated/prisma/enums";
 
 function mapMediaRows(media: ListingMediaInput[]) {
@@ -40,7 +41,7 @@ export async function createListing(sellerId: string, rawInput: CreateListingInp
   }
 
   try {
-    return await prisma.listing.create({
+    const created = await prisma.listing.create({
       data: {
         sellerId,
         game: input.game,
@@ -58,6 +59,8 @@ export async function createListing(sellerId: string, rawInput: CreateListingInp
       },
       include: { media: true, category: true },
     });
+    await invalidateListingsCache();
+    return created;
   } catch (err) {
     const isUniqueConflict =
       typeof err === "object" && err !== null && "code" in err && (err as { code?: string }).code === "P2002";
@@ -69,32 +72,15 @@ export async function createListing(sellerId: string, rawInput: CreateListingInp
   }
 }
 
-export async function updateListing(
-  listingId: string,
-  sellerId: string,
-  rawInput: UpdateListingInput,
-) {
+export async function updateListing(listingId: string, sellerId: string, rawInput: UpdateListingInput) {
   const input = updateListingSchema.parse(rawInput);
   const existing = await prisma.listing.findUnique({
     where: { id: listingId },
-    select: {
-      sellerId: true,
-      status: true,
-      createdAt: true,
-      media: { select: { storagePath: true } },
-      _count: { select: { transactions: true } },
-    },
+    select: { sellerId: true, status: true, createdAt: true, media: { select: { storagePath: true } }, _count: { select: { transactions: true } } },
   });
-
-  if (!existing || existing.sellerId !== sellerId) {
-    throw new Error("Unauthorized or listing not found.");
-  }
-  if (existing._count.transactions > 0) {
-    throw new Error("Listings with an active or completed transaction cannot be edited.");
-  }
-  if (!getListingEditWindow(existing.createdAt, existing.status).canEdit) {
-    throw new Error("The 30-minute edit window for this listing has expired.");
-  }
+  if (!existing || existing.sellerId !== sellerId) throw new Error("Unauthorized or listing not found.");
+  if (existing._count.transactions > 0) throw new Error("Listings with an active or completed transaction cannot be edited.");
+  if (!getListingEditWindow(existing.createdAt, existing.status).canEdit) throw new Error("The 30-minute edit window for this listing has expired.");
 
   const keptPaths = new Set(input.media.map((m) => m.storagePath));
   const orphanPaths = existing.media.map((m) => m.storagePath).filter((p) => !keptPaths.has(p));
@@ -121,32 +107,20 @@ export async function updateListing(
     const admin = createAdminClient();
     await admin.storage.from("public-listings").remove(orphanPaths).catch(() => {});
   }
-
+  await invalidateListingsCache();
   return updated;
 }
 
-export async function updateListingStatus(
-  listingId: string,
-  sellerId: string,
-  status: ListingStatus,
-) {
+export async function updateListingStatus(listingId: string, sellerId: string, status: ListingStatus) {
   // Only verified transaction completion can officially mark a listing SOLD
   if (status !== "ACTIVE" && status !== "PAUSED" && status !== "REMOVED") {
     throw new Error("Listings can only be marked SOLD through a completed midman transaction.");
   }
-
-  const existing = await prisma.listing.findUnique({
-    where: { id: listingId },
-    select: { sellerId: true, status: true },
-  });
-
-  if (!existing || existing.sellerId !== sellerId) {
-    throw new Error("Unauthorized or listing not found.");
-  }
+  const existing = await prisma.listing.findUnique({ where: { id: listingId }, select: { sellerId: true, status: true } });
+  if (!existing || existing.sellerId !== sellerId) throw new Error("Unauthorized or listing not found.");
   if (existing.status === "SOLD" || existing.status === "RESERVED") {
     throw new Error("Listings in an active or completed transaction cannot change status.");
   }
-
   const updated = await prisma.$transaction(async (tx) => {
     if (status === "PAUSED" || status === "REMOVED") {
       await tx.transactionProposal.updateMany({ where: { listingId, status: "PENDING" }, data: { status: "EXPIRED" } });
@@ -154,5 +128,6 @@ export async function updateListingStatus(
     return tx.listing.update({ where: { id: listingId }, data: { status } });
   });
   if (status === "REMOVED") await purgeListingMedia(listingId);
+  await invalidateListingsCache();
   return updated;
 }

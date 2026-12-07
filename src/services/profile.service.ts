@@ -38,10 +38,10 @@ export async function updateUserProfile(
   }
 
   const taken = await prisma.userProfile.findFirst({
-    where: { username: input.username, userId: { not: userId } },
+    where: { username: { equals: input.username.trim(), mode: "insensitive" }, userId: { not: userId } },
     select: { id: true },
   });
-  if (taken) throw new Error("That username is already taken.");
+  if (taken) throw new Error("This username is already in use.");
 
   const now = new Date();
   await prisma.userProfile.update({

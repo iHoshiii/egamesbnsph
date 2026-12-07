@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Mail } from "lucide-react";
 import { toast } from "sonner";
-import { submitSwapEmailAction } from "@/app/actions/swap-flow";
+import { postTransactionAction } from "@/lib/transaction-action-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -27,9 +27,9 @@ export function SwapEmailForm({
     e.preventDefault();
     if (!email.trim() || busy) return;
     setBusy(true);
-    const res = await submitSwapEmailAction({ transactionId, email: email.trim() });
+    const res = await postTransactionAction({ action: "submit_swap_email", transactionId, email: email.trim() });
     setBusy(false);
-    if ("error" in res && typeof res.error === "string") {
+    if (res.error) {
       toast.error(res.error);
       return;
     }

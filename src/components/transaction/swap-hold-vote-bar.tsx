@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowLeftRight } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { evaluateHoldVotes } from "@/lib/utils/swap-flow";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,10 +29,9 @@ export function SwapHoldVoteBar({
   return (
     <div className="space-y-2 border-t border-border bg-card/95 px-3 py-2.5 text-xs sm:px-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold text-foreground">
-          <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-cta" />
-          <span className="min-w-0">Vote: Whose account will the midman hold?</span>
-        </span>
+        <p className="min-w-0 flex-1 font-semibold text-foreground">
+          Vote: Whose account will the midman hold?
+        </p>
         <Badge variant={ev.conflict ? "destructive" : "secondary"} className="shrink-0">
           {ev.conflict ? "Mismatch (need 2/2)" : `${ev.votedCount}/2 voted`}
         </Badge>

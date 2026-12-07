@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
 import { getActiveListings } from "@/services/listing.service";
 import { ListingCard } from "@/components/marketplace/listing-card";
@@ -6,15 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export async function HomeListings() {
-  const listings = await getActiveListings();
-  const recent = listings.slice(0, 3);
+  await connection();
+  const recent = await getActiveListings({ limit: 3 });
 
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Latest Listings</h2>
-          <p className="text-sm text-muted-foreground">Fresh gaming accounts and items on the marketplace.</p>
+          <p className="text-sm text-muted-foreground">Fresh Mobile Legends accounts on the marketplace.</p>
         </div>
         <Link href="/marketplace"><Button variant="ghost" className="gap-1.5">Browse all<ArrowRight className="h-4 w-4" /></Button></Link>
       </div>

@@ -15,13 +15,13 @@ export function TransactionTypeSelector({
   disabled,
   onChange,
 }: {
-  value: TransactionTypeValue;
+  value: TransactionTypeValue | null;
   disabled: boolean;
   onChange: (next: TransactionTypeValue) => void;
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs">Transaction Type</Label>
+      <Label className="text-xs">Transaction Type{!value && <span className="text-destructive"> *</span>}</Label>
       <div className="grid grid-cols-3 gap-1.5">
         {TYPE_OPTS.map((opt) => (
           <Button

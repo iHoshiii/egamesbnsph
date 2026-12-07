@@ -73,6 +73,7 @@ export async function getUserConversations(userId: string) {
       },
     },
     orderBy: { updatedAt: "desc" },
+    take: 50,
   });
 }
 
@@ -90,7 +91,7 @@ export async function getConversationDetail(
     return null;
   }
 
-  return prisma.conversation.findUnique({
+  const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
     include: {
       listing: {
@@ -113,7 +114,8 @@ export async function getConversationDetail(
         },
       },
       messages: {
-        orderBy: { createdAt: "asc" },
+        orderBy: { createdAt: "desc" },
+        take: 100,
         include: {
           sender: {
             select: {
@@ -125,6 +127,7 @@ export async function getConversationDetail(
       },
       proposals: {
         orderBy: { createdAt: "desc" },
+        take: 10,
         include: {
           transaction: { select: { id: true, status: true } },
           midmanProfile: {
@@ -140,6 +143,11 @@ export async function getConversationDetail(
       },
     },
   });
+
+  if (!conversation) return null;
+  // Reverse latest 100 messages back into ascending chronological order
+  conversation.messages.reverse();
+  return conversation;
 }
 
 export { sendMessage } from "./messaging-read.service";

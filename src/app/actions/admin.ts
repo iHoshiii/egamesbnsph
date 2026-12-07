@@ -13,6 +13,7 @@ import {
   promoteUserToMidman,
 } from "@/services/admin-moderation.service";
 import { resolveDisputeSchema } from "@/lib/validations/trust";
+import { toUserErrorMessage } from "@/lib/utils/user-error";
 import type {
   AccountStatus,
   ListingStatus,
@@ -38,7 +39,7 @@ export async function resolveDisputeAction(payload: unknown) {
     revalidatePath("/marketplace");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to resolve dispute." };
+    return { error: toUserErrorMessage(err, "Could not resolve this dispute. Please try again.") };
   }
 }
 
@@ -51,7 +52,7 @@ export async function moderateListingAction(listingId: string, status: ListingSt
     revalidatePath("/marketplace");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Moderation failed." };
+    return { error: toUserErrorMessage(err, "Could not update listing status. Please try again.") };
   }
 }
 
@@ -64,7 +65,7 @@ export async function updateReportStatusAction(reportId: string, status: ReportS
     revalidatePath(`/admin/reports/${reportId}`);
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Report update failed." };
+    return { error: toUserErrorMessage(err, "Could not update report status. Please try again.") };
   }
 }
 
@@ -83,7 +84,7 @@ export async function moderateUserAccountAction(
     revalidatePath("/midmen");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "User moderation failed." };
+    return { error: toUserErrorMessage(err, "Could not update user account status. Please try again.") };
   }
 }
 
@@ -101,7 +102,7 @@ export async function moderateMidmanStatusAction(
     revalidatePath("/midmen");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Midman moderation failed." };
+    return { error: toUserErrorMessage(err, "Could not update midman status. Please try again.") };
   }
 }
 
@@ -114,6 +115,6 @@ export async function promoteUserToMidmanAction(targetUserId: string) {
     revalidatePath("/midmen");
     return { ok: true };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to promote user to midman." };
+    return { error: toUserErrorMessage(err, "Could not promote user to midman. Please try again.") };
   }
 }

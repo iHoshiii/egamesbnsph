@@ -1,9 +1,11 @@
 import { Suspense } from "react";
-import { getActiveListings, getListingCategories } from "@/services/listing.service";
+import { connection } from "next/server";
+import { getActiveListingsPage, getListingCategories } from "@/services/listing.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import type { ListingSortOption } from "@/types/listing";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { MarketplaceBanner } from "@/components/marketplace/marketplace-banner";
+import { MarketplacePagination } from "@/components/marketplace/marketplace-pagination";
 import { MarketplaceToolbar } from "@/components/marketplace/marketplace-toolbar";
 
 const VALID_SORTS = new Set<ListingSortOption>(["latest", "oldest", "price_asc", "price_desc"]);
@@ -18,6 +20,7 @@ interface MarketplaceSearchParams {
   minPrice?: string;
   maxPrice?: string;
   sort?: string;
+  page?: string;
 }
 
 async function MarketplaceContent({
@@ -25,18 +28,20 @@ async function MarketplaceContent({
 }: {
   searchParams: Promise<MarketplaceSearchParams>;
 }) {
+  await connection();
   const sp = await searchParams;
   const minSkins = sp.minSkins ? Number(sp.minSkins) : undefined;
   const minPricePesos = sp.minPrice ? Number(sp.minPrice) : undefined;
   const maxPricePesos = sp.maxPrice ? Number(sp.maxPrice) : undefined;
+  const pageNum = sp.page ? Number(sp.page) : 1;
   const sort: ListingSortOption =
     sp.sort && VALID_SORTS.has(sp.sort as ListingSortOption)
       ? (sp.sort as ListingSortOption)
       : "latest";
 
-  const [categories, listings] = await Promise.all([
+  const [categories, listingPage] = await Promise.all([
     getListingCategories(),
-    getActiveListings({
+    getActiveListingsPage({
       query: sp.q,
       game: sp.game,
       categorySlug: sp.category,
@@ -52,8 +57,10 @@ async function MarketplaceContent({
           ? pesosToCentavos(maxPricePesos)
           : undefined,
       sort,
+      page: Number.isFinite(pageNum) && pageNum > 0 ? pageNum : 1,
     }),
   ]);
+  const listings = listingPage.items;
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
@@ -62,7 +69,7 @@ async function MarketplaceContent({
         categories={categories}
         searchParams={sp}
       />
-      <MarketplaceToolbar totalCount={listings.length} currentSort={sort} />
+      <MarketplaceToolbar totalCount={listingPage.totalCount} currentSort={sort} />
 
       {listings.length === 0 ? (
         <div className="rounded-2xl border border-dashed bg-card py-16 text-center text-sm text-muted-foreground">
@@ -99,6 +106,11 @@ async function MarketplaceContent({
           ))}
         </div>
       )}
+      <MarketplacePagination
+        page={listingPage.page}
+        totalPages={listingPage.totalPages}
+        searchParams={sp as Record<string, string | undefined>}
+      />
     </div>
   );
 }

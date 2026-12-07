@@ -20,7 +20,7 @@ const AUTOMATED_SNIPPETS = [
   "please rebind your account to this email address:",
   "please rebind the held account to my email address:",
   "I have sent your payment. Please confirm once you receive it.",
-  "and egamesbnsph! Consider rating and leaving a comment here:",
+  "and mlbnsph! Consider rating and leaving a comment here:",
   ". Click Check above to ",
 ];
 

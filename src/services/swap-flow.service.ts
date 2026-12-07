@@ -6,7 +6,7 @@ import {
   serializeSwapFlowState,
 } from "@/lib/utils/swap-flow";
 import { isSurrenderBlockingProgress } from "@/lib/utils/surrender-flow";
-import { SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
+import { buildAccountBindingGuideMessage, SYSTEM_MESSAGE_PREFIX } from "@/lib/utils/transaction-messages";
 import { lockTransactionRow } from "./transaction-lock";
 
 export async function loadSwapTransaction(transactionId: string) {
@@ -113,8 +113,9 @@ export async function submitSwapEmail(transactionId: string, userId: string, raw
     ? { ...state, step: "T1_REBIND" as const, midmanEmail: email }
     : { ...state, step: "MIDMAN_RELEASE" as const, trader2Email: email };
   const t1Name = nameOf(state.trader1Id);
+  const heldRole = record.transactionType === "SWAP_WITH_CASH" ? "Trader 2" : "Trader 1";
   const body = isMidmanStep
-    ? `@${t1Name} (Trader 1), please rebind your account to this email address: **${email}**\nClick **Confirm Rebind Requested** below once you have requested the rebind.`
+    ? `@${t1Name} (${heldRole}), please rebind your account to this email address: **${email}**\nClick **Confirm Rebind Requested** below once you have requested the rebind.`
     : `@${midmanName}, please rebind the held account to my email address: **${email}**\nClick **Confirm Account Released** below once done.`;
 
   await prisma.$transaction([
@@ -131,7 +132,10 @@ export async function submitSwapEmail(transactionId: string, userId: string, raw
       },
     }),
     prisma.message.create({ data: { conversationId: record.conversationId, senderId: userId, body, createdAt: now } }),
-    prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: now } }),
+    ...(isMidmanStep
+      ? [prisma.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: buildAccountBindingGuideMessage(), createdAt: new Date(now.getTime() + 10) } })]
+      : []),
+    prisma.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date(now.getTime() + 10) } }),
   ]);
   return { step: nextState.step };
 }
