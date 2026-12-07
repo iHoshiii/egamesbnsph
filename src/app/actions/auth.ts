@@ -1,7 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { REMEMBER_COOKIE, REMEMBER_MAX_AGE } from "@/lib/supabase/cookie-options";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, registerSchema } from "@/lib/validations/auth";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
@@ -12,7 +14,7 @@ import { toUserErrorMessage } from "@/lib/utils/user-error";
 import { checkAuthBotGuard, findRegistrationConflict, getEmailAuthState } from "@/services/auth-check.service";
 import { isBrevoConfigured } from "@/lib/email/brevo";
 import { verifyTurnstileServerToken } from "@/lib/utils/turnstile-verify";
-import { sendSignupConfirmationEmail } from "@/services/auth-email.service";
+import { createAndSendSignupOtp } from "@/services/signup-otp.service";
 
 import type { AuthActionState } from "@/types/auth";
 export type { AuthActionState };
@@ -34,7 +36,8 @@ export async function signInAction(_prevState: AuthActionState, formData: FormDa
     return { error: "Too many sign-in attempts. Please wait a minute and try again." };
   }
 
-  const supabase = await createClient();
+  const remember = formData.get("rememberMe") === "on";
+  const supabase = await createClient({ remember });
   const { data, error } = await supabase.auth.signInWithPassword({
     ...parsed.data,
     options: guard.captchaToken ? { captchaToken: guard.captchaToken } : undefined,
@@ -52,6 +55,15 @@ export async function signInAction(_prevState: AuthActionState, formData: FormDa
     }
     return { error: "Invalid email or password." };
   }
+
+  const cookieStore = await cookies();
+  cookieStore.set(REMEMBER_COOKIE, remember ? "1" : "0", {
+    path: "/",
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    ...(remember ? { maxAge: REMEMBER_MAX_AGE } : {}),
+  });
 
   if (data.user) {
     const profile = await prisma.userProfile.findUnique({ where: { userId: data.user.id }, select: { status: true } });
@@ -96,20 +108,23 @@ export async function signUpAction(_prevState: AuthActionState, formData: FormDa
   const conflict = await findRegistrationConflict(parsed.data.email, parsed.data.username);
   if (conflict) return { error: conflict };
 
-  const siteUrl = getSiteUrl();
   if (isBrevoConfigured()) {
     const captchaOk = await verifyTurnstileServerToken(guard.captchaToken, ip);
     if (!captchaOk) return { error: "Verification check expired or failed. Please try again." };
-    const sent = await sendSignupConfirmationEmail({
+    const sent = await createAndSendSignupOtp({
       email: parsed.data.email,
       password: parsed.data.password,
       username: parsed.data.username,
       displayName: parsed.data.displayName,
-      siteUrl,
     });
     if (!sent.ok) return { error: sent.error };
-    return { success: "Account created! Please check your email to confirm your address before logging in." };
+    return {
+      pendingEmail: parsed.data.email.trim().toLowerCase(),
+      success: "We sent a 6-digit verification code to your email.",
+    };
   }
+
+  const siteUrl = getSiteUrl();
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -130,5 +145,6 @@ export async function signUpAction(_prevState: AuthActionState, formData: FormDa
 export async function signOutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(REMEMBER_COOKIE);
   redirect("/");
 }

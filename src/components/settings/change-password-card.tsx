@@ -15,7 +15,7 @@ export function ChangePasswordCard() {
   const [busy, setBusy] = useState(false);
 
   const ready = Boolean(
-    currentPassword.length > 0 && newPassword.length >= 8 && confirmPassword.length > 0,
+    currentPassword.length > 0 && newPassword.length > 0 && confirmPassword.length > 0,
   );
 
   async function handleSubmit(e: React.FormEvent) {
@@ -46,7 +46,7 @@ export function ChangePasswordCard() {
           Change Password
         </CardTitle>
         <CardDescription className="text-xs">
-          Update your local sign-in password. Use at least 8 characters.
+          Update your local sign-in password.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -76,7 +76,7 @@ export function ChangePasswordCard() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={busy}
-                placeholder="Min 8 characters"
+                placeholder="Enter your password"
                 className="h-9 text-xs"
                 required
               />

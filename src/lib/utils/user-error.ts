@@ -53,7 +53,7 @@ export function toUserErrorMessage(
     return "Your session expired. Please sign in again.";
   }
   if (lower.includes("password should be at least")) {
-    return "Password is too short. Please use at least 8 characters.";
+    return "Password is too short. Please use at least 6 characters.";
   }
   if (lower.includes("captcha")) {
     return "Verification check expired or failed. Please try again.";

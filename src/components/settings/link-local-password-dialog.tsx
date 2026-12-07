@@ -33,7 +33,7 @@ export function LinkLocalPasswordDialog({
   const [busy, setBusy] = useState(false);
 
   const ready = Boolean(
-    email.trim().includes("@") && newPassword.length >= 8 && confirmPassword.length >= 8,
+    email.trim().includes("@") && newPassword.length > 0 && confirmPassword.length > 0,
   );
 
   function handleOpenChange(next: boolean) {
@@ -102,7 +102,7 @@ export function LinkLocalPasswordDialog({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={busy}
-                placeholder="At least 8 chars with letter and number"
+                placeholder="Enter your password"
                 required
               />
             </div>

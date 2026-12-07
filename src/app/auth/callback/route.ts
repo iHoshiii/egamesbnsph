@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { RECOVERY_COOKIE, RECOVERY_MAX_AGE, REMEMBER_COOKIE, REMEMBER_MAX_AGE } from "@/lib/supabase/cookie-options";
 import { createClient } from "@/lib/supabase/server";
 import { getSafeRedirectPath } from "@/lib/utils/redirect";
 
@@ -28,7 +30,8 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${base}${target}?error=auth_callback_failed`);
   }
 
-  const supabase = await createClient();
+  const remember = searchParams.get("remember") !== "0";
+  const supabase = await createClient({ remember });
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) {
     if (mode === "link") {
@@ -79,6 +82,24 @@ export async function GET(request: Request) {
   if (profile?.status === "SUSPENDED" || profile?.status === "BANNED") {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${base}/login?error=account_suspended`);
+  }
+
+  if (mode === "recovery") {
+    (await cookies()).set(RECOVERY_COOKIE, "1", {
+      path: "/",
+      sameSite: "lax",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      maxAge: RECOVERY_MAX_AGE,
+    });
+  } else if (mode !== "link") {
+    (await cookies()).set(REMEMBER_COOKIE, remember ? "1" : "0", {
+      path: "/",
+      sameSite: "lax",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      ...(remember ? { maxAge: REMEMBER_MAX_AGE } : {}),
+    });
   }
 
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();

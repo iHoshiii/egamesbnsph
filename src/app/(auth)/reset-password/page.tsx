@@ -24,7 +24,7 @@ export default function ResetPasswordPage() {
         <CardHeader>
           <CardTitle className="text-2xl">Set new password</CardTitle>
           <CardDescription>
-            Choose a strong password with at least 8 characters, including a letter and a number.
+            Enter and confirm your new password.
           </CardDescription>
         </CardHeader>
         <form action={formAction} autoComplete="off">
@@ -42,7 +42,7 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 8 characters (letters & numbers)"
+                placeholder="Enter your password"
                 className="h-10 px-3"
                 required
               />

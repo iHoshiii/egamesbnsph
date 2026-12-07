@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { RECOVERY_COOKIE } from "@/lib/supabase/cookie-options";
 import { createClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/validations/auth";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
@@ -57,6 +59,12 @@ export async function completePasswordResetAction(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const cookieStore = await cookies();
+  // Block direct /reset-password visits from normal logged-in sessions without an email recovery link
+  if (cookieStore.get(RECOVERY_COOKIE)?.value !== "1") {
+    return { error: "Your password reset link has expired. Please request a new one." };
+  }
+
   const parsed = resetPasswordSchema.safeParse({
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
@@ -69,11 +77,15 @@ export async function completePasswordResetAction(
     return { error: "Your password reset link has expired. Please request a new one." };
   }
 
+  const rl = await checkPersistentRateLimit(`pwreset-complete:${user.id}`, 5, 60_000);
+  if (!rl.allowed) return { error: "Too many attempts. Please wait a minute." };
+
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     return { error: toUserErrorMessage(error, "Could not update your password. Please try again.") };
   }
 
+  cookieStore.delete(RECOVERY_COOKIE);
   await supabase.auth.signOut();
   redirect("/login?reset=1");
 }

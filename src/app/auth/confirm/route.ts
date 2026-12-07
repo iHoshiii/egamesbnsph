@@ -1,10 +1,12 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { RECOVERY_COOKIE, RECOVERY_MAX_AGE } from "@/lib/supabase/cookie-options";
 import { createClient } from "@/lib/supabase/server";
 import { getSafeRedirectPath } from "@/lib/utils/redirect";
 
-const ALLOWED_TYPES = new Set<EmailOtpType>(["signup", "recovery", "email", "magiclink"]);
+const ALLOWED_TYPES = new Set<EmailOtpType>(["signup", "recovery", "email"]);
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -37,9 +39,20 @@ export async function GET(request: Request) {
   }
 
   if (type === "recovery") {
+    (await cookies()).set(RECOVERY_COOKIE, "1", {
+      path: "/",
+      sameSite: "lax",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      maxAge: RECOVERY_MAX_AGE,
+    });
     return NextResponse.redirect(`${base}/reset-password`);
   }
 
   const next = getSafeRedirectPath(searchParams.get("next"), "/");
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") {
+    return NextResponse.redirect(`${base}/auth/mfa?next=${encodeURIComponent(next)}`);
+  }
   return NextResponse.redirect(`${base}${next}`);
 }

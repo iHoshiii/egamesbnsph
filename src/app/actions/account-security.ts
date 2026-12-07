@@ -15,7 +15,7 @@ import { toUserErrorMessage } from "@/lib/utils/user-error";
 const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Enter your current password."),
-    newPassword: z.string().min(8, "New password must be at least 8 characters.").max(128),
+    newPassword: z.string().min(6, "New password must be at least 6 characters.").max(128),
     confirmPassword: z.string().min(1, "Confirm your new password."),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
@@ -30,12 +30,7 @@ const changePasswordSchema = z
 const linkLocalPasswordSchema = z
   .object({
     email: z.string().trim().email("Enter a valid email address.").max(160),
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters.")
-      .max(128)
-      .regex(/[A-Za-z]/, "Password must include at least one letter.")
-      .regex(/[0-9]/, "Password must include at least one number."),
+    newPassword: z.string().min(6, "Password must be at least 6 characters.").max(128),
     confirmPassword: z.string().min(1, "Confirm your password."),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
@@ -68,7 +63,9 @@ export async function setLocalPasswordAction(input: {
     return { error: "Local password is already linked. Use Change Password below instead." };
   }
 
-  const cleanEmail = parsed.data.email.toLowerCase();
+  // Lock existing verified emails server-side so only placeholder Facebook accounts can set a new email
+  const isPlaceholder = user.email.toLowerCase().endsWith("@egamesbnsph.local");
+  const cleanEmail = isPlaceholder ? parsed.data.email.toLowerCase() : user.email.toLowerCase();
   if (isDisposableEmail(cleanEmail)) {
     return { error: "Disposable or temporary email addresses are not allowed. Please use a real email." };
   }
