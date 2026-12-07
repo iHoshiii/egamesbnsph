@@ -41,7 +41,7 @@ export function toUserErrorMessage(
     return "This sign-in option is not enabled yet. Please sign in with email for now.";
   }
   if (lower.includes("invalid login credentials")) {
-    return "Incorrect email or password.";
+    return "Invalid email or password.";
   }
   if (lower.includes("email not confirmed")) {
     return "Please verify your email first. Check your inbox for the confirmation link.";

@@ -28,7 +28,6 @@ export function RegisterFormFields({
   const [oauthError, setOauthError] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [agreed, setAgreed] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [state, formAction, isPending] = useActionState(signUpAction, initialState);
   const activeError = oauthError || state.error || initialError;
@@ -101,31 +100,22 @@ export function RegisterFormFields({
           <p className="text-[11px] text-destructive">Passwords do not match.</p>
         )}
       </div>
-      <label className="flex cursor-pointer items-center gap-2.5 pt-0.5 text-xs text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={agreed}
-          onChange={(e) => setAgreed(e.target.checked)}
-          required
-          className="h-4 w-4 shrink-0 cursor-pointer rounded border-input accent-cta"
-        />
-        <span>
-          I agree to the{" "}
-          <Link href="/terms" target="_blank" className="font-medium text-foreground underline underline-offset-2 hover:text-cta">
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" target="_blank" className="font-medium text-foreground underline underline-offset-2 hover:text-cta">
-            Privacy Policy
-          </Link>
-          .
-        </span>
-      </label>
       <TurnstileWidget resetKey={state} onTokenChange={setCaptchaToken} />
-      <Button type="submit" className="h-10 w-full font-semibold" disabled={isPending || !agreed || passwordMismatch || needsCaptcha}>
+      <Button type="submit" className="h-10 w-full font-semibold" disabled={isPending || passwordMismatch || needsCaptcha}>
         {isPending ? "Creating account..." : "Create account"}
       </Button>
-      <SocialAuthButtons mode="register" next={next} disabled={!agreed} onError={setOauthError} />
+      <SocialAuthButtons mode="register" next={next} onError={setOauthError} />
+      <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+        By creating an account, you agree to our{" "}
+        <Link href="/terms" target="_blank" className="font-medium text-foreground underline underline-offset-2 hover:text-cta">
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" target="_blank" className="font-medium text-foreground underline underline-offset-2 hover:text-cta">
+          Privacy Policy
+        </Link>
+        .
+      </p>
       <p className="pt-0.5 text-center text-xs text-muted-foreground">
         Already have an account?{" "}
         {onSwitchToLogin ? (
