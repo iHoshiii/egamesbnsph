@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 interface SocialAuthButtonsProps {
   mode: "login" | "register";
   next?: string;
+  remember?: boolean;
   disabled?: boolean;
   onError?: (message: string) => void;
 }
@@ -37,6 +38,7 @@ function FacebookMark() {
 export function SocialAuthButtons({
   mode,
   next = "/",
+  remember = true,
   disabled = false,
   onError,
 }: SocialAuthButtonsProps) {
@@ -49,6 +51,7 @@ export function SocialAuthButtons({
     try {
       const supabase = createClient();
       const params = new URLSearchParams({ mode, next });
+      if (mode === "login") params.set("remember", remember ? "1" : "0");
       const redirectTo = `${window.location.origin}/auth/callback?${params.toString()}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider,

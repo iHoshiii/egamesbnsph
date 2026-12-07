@@ -4,8 +4,10 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { signUpAction, type AuthActionState } from "@/app/actions/auth";
 import { HoneypotField } from "@/components/auth/honeypot-field";
+import { SignupOtpStep } from "@/components/auth/signup-otp-step";
 import { SocialAuthButtons } from "@/components/auth/social-auth-buttons";
 import { TurnstileWidget, isTurnstileEnabled } from "@/components/auth/turnstile-widget";
+import { UsernameField, type UsernameAvailability } from "@/components/auth/username-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -26,13 +28,24 @@ export function RegisterFormFields({
   onSwitchToLogin,
 }: RegisterFormFieldsProps) {
   const [oauthError, setOauthError] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [usernameStatus, setUsernameStatus] = useState<UsernameAvailability>("idle");
   const [captchaToken, setCaptchaToken] = useState("");
+  const [dismissedState, setDismissedState] = useState<AuthActionState | null>(null);
   const [state, formAction, isPending] = useActionState(signUpAction, initialState);
   const activeError = oauthError || state.error || initialError;
+  const emailTaken = Boolean(activeError?.toLowerCase().includes("email"));
   const passwordMismatch = confirmPassword.length > 0 && password !== confirmPassword;
   const needsCaptcha = isTurnstileEnabled && !captchaToken;
+  const usernameBlocked = usernameStatus === "taken" || usernameStatus === "invalid" || usernameStatus === "checking";
+
+  if (state.pendingEmail && dismissedState !== state) {
+    return <SignupOtpStep email={state.pendingEmail} next={next} onBack={() => setDismissedState(state)} />;
+  }
 
   return (
     <form action={formAction} autoComplete="off" className="space-y-3">
@@ -50,58 +63,26 @@ export function RegisterFormFields({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="reg-displayName" className="text-xs font-medium">Display Name</Label>
-          <Input id="reg-displayName" name="displayName" placeholder="Juan Dela Cruz" className="h-10 px-3" required />
+          <Input id="reg-displayName" name="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Juan Dela Cruz" className="h-10 px-3" required />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="reg-username" className="text-xs font-medium">Username</Label>
-          <Input id="reg-username" name="username" placeholder="juandelacruz" className="h-10 px-3" required />
-        </div>
+        <UsernameField value={username} onChange={setUsername} onStatusChange={setUsernameStatus} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="reg-email" className="text-xs font-medium">Email</Label>
-        <Input
-          id="reg-email"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          placeholder="you@example.com"
-          className="h-10 px-3"
-          required
-        />
+        <Input id="reg-email" name="email" type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={emailTaken} placeholder="you@example.com" className="h-10 px-3" required />
+        {emailTaken && <p className="text-[11px] text-destructive">{activeError}</p>}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="reg-password" className="text-xs font-medium">Password</Label>
-        <PasswordInput
-          id="reg-password"
-          name="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Min. 8 characters (letters & numbers)"
-          className="h-10 px-3"
-          required
-        />
+        <PasswordInput id="reg-password" name="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="h-10 px-3" required />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="reg-confirm-password" className="text-xs font-medium">Confirm Password</Label>
-        <PasswordInput
-          id="reg-confirm-password"
-          name="confirmPassword"
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          placeholder="Re-enter your password"
-          aria-invalid={passwordMismatch}
-          className="h-10 px-3"
-          required
-        />
-        {passwordMismatch && (
-          <p className="text-[11px] text-destructive">Passwords do not match.</p>
-        )}
+        <PasswordInput id="reg-confirm-password" name="confirmPassword" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your password" aria-invalid={passwordMismatch} className="h-10 px-3" required />
+        {passwordMismatch && <p className="text-[11px] text-destructive">Passwords do not match.</p>}
       </div>
       <TurnstileWidget resetKey={state} onTokenChange={setCaptchaToken} />
-      <Button type="submit" className="h-10 w-full font-semibold" disabled={isPending || passwordMismatch || needsCaptcha}>
+      <Button type="submit" className="h-10 w-full font-semibold" disabled={isPending || passwordMismatch || needsCaptcha || usernameBlocked}>
         {isPending ? "Creating account..." : "Create account"}
       </Button>
       <SocialAuthButtons mode="register" next={next} onError={setOauthError} />

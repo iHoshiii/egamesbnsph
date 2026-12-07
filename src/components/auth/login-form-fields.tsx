@@ -30,7 +30,9 @@ export function LoginFormFields({
   onNavigateAway,
 }: LoginFormFieldsProps) {
   const [oauthError, setOauthError] = useState("");
+  const [email, setEmail] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [state, formAction, isPending] = useActionState(signInAction, initialState);
   const activeError = oauthError || state.error || initialError;
   const needsCaptcha = isTurnstileEnabled && !captchaToken;
@@ -57,6 +59,8 @@ export function LoginFormFields({
           type="email"
           inputMode="email"
           autoComplete="off"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           className="h-10 px-3"
           required
@@ -82,11 +86,21 @@ export function LoginFormFields({
           required
         />
       </div>
+      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground select-none">
+        <input
+          type="checkbox"
+          name="rememberMe"
+          checked={rememberMe}
+          onChange={(e) => setRememberMe(e.target.checked)}
+          className="h-4 w-4 shrink-0 cursor-pointer rounded border-input accent-cta"
+        />
+        <span>Remember me</span>
+      </label>
       <TurnstileWidget resetKey={state} onTokenChange={setCaptchaToken} />
       <Button type="submit" className="h-10 w-full font-semibold" disabled={isPending || needsCaptcha}>
         {isPending ? "Logging in..." : "Log in"}
       </Button>
-      <SocialAuthButtons mode="login" next={next} onError={setOauthError} />
+      <SocialAuthButtons mode="login" next={next} remember={rememberMe} onError={setOauthError} />
       <p className="pt-1 text-center text-xs text-muted-foreground sm:text-sm">
         Don&apos;t have an account?{" "}
         {onSwitchToRegister ? (
