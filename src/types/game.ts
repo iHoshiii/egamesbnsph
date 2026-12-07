@@ -1,9 +1,4 @@
-export type GameValue =
-  | "MOBILE_LEGENDS"
-  | "CLASH_OF_CLANS"
-  | "PUBG_MOBILE"
-  | "CODM"
-  | "WILD_RIFT";
+export type GameValue = "MOBILE_LEGENDS";
 
 export interface GameConfig {
   value: GameValue;

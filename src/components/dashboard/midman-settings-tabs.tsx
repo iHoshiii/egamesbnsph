@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Gamepad2, Link2, QrCode, ShieldCheck, User } from "lucide-react";
-import type { GameValue } from "@/lib/constants/games";
 import type { FeeTierInput } from "@/lib/utils/midman-fee";
 import { SecuritySettingsPanel } from "@/components/settings/security-settings-panel";
 import { MidmanGamesSettings } from "./midman-games-settings";
@@ -25,7 +24,7 @@ interface ProfileInfo {
 }
 
 interface MidmanSettingsData {
-  games: GameValue[];
+  games: string[];
   tiers: FeeTierInput[];
   feeDescription: string;
   swapFeeCentavos: number;
