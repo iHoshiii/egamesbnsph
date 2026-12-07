@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { createListingAction } from "@/app/actions/listing";
-import { getGameConfig, isGameAvailable, type GameValue } from "@/lib/constants/games";
+import { GAME_CONFIGS, type GameValue } from "@/lib/constants/games";
 import { createListingSchema, type ListingMediaInput } from "@/lib/validations/listing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,19 +13,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useListingMedia } from "./use-listing-media";
 import { MediaUploadSection } from "./media-upload-section";
 import { ListingFields } from "./listing-fields";
-import { GamePicker } from "./game-picker";
 import { buildPreviewMedia, getMediaSignature, uploadMediaFiles } from "./listing-media-upload";
 
 interface CategoryOption { id: string; slug: string; name: string }
 
 const EMPTY_FORM = { title: "", pricePesos: "", skinsCount: "", collectorLevel: "", highestRank: "", description: "" };
+const GAME: GameValue = "MOBILE_LEGENDS";
 
 export function ListingForm({ userId, categories }: { userId: string; categories: CategoryOption[] }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const rawGame = searchParams.get("game");
-  const game: GameValue | null = isGameAvailable(rawGame) ? rawGame : null;
-
   const [submitting, setSubmitting] = useState(false);
   const [categoryId, setCategoryId] = useState(
     categories.find((c) => c.slug === "mlbb-accounts")?.id ?? categories[0]?.id ?? "",
@@ -54,21 +50,16 @@ export function ListingForm({ userId, categories }: { userId: string; categories
     }
   }
 
-  function selectGame(nextGame: GameValue) {
-    setForm((prev) => ({ ...prev, collectorLevel: "", highestRank: "" }));
-    setErrors({});
-    idempotencyKeyRef.current = crypto.randomUUID();
-    uploadedCacheRef.current = null;
-    router.push(`/listings/new?game=${nextGame}`);
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submittingRef.current || !game) return;
+    if (submittingRef.current) return;
     if (!idempotencyKeyRef.current) idempotencyKeyRef.current = crypto.randomUUID();
 
     const parsed = createListingSchema.safeParse({
-      game, categoryId, title: form.title, description: form.description,
+      game: GAME,
+      categoryId,
+      title: form.title,
+      description: form.description,
       pricePesos: form.pricePesos.trim() === "" ? Number.NaN : Number(form.pricePesos),
       skinsCount: form.skinsCount.trim() === "" ? null : Number(form.skinsCount),
       collectorLevel: form.collectorLevel || null,
@@ -109,27 +100,20 @@ export function ListingForm({ userId, categories }: { userId: string; categories
     }
   }
 
-  if (!game) return <GamePicker onSelect={selectGame} />;
-  const gameCfg = getGameConfig(game);
+  const gameCfg = GAME_CONFIGS.MOBILE_LEGENDS;
 
   return (
     <Card className="mx-auto max-w-3xl">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <CardTitle>Step 2: {gameCfg.label} Listing</CardTitle>
-            <Badge>{gameCfg.shortLabel}</Badge>
-          </div>
-          <Button type="button" variant="outline" size="sm" onClick={() => router.push("/listings/new")} className="gap-1">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Change Game
-          </Button>
+        <div className="flex items-center gap-2">
+          <CardTitle>Create {gameCfg.label} Listing</CardTitle>
+          <Badge>{gameCfg.shortLabel}</Badge>
         </div>
       </CardHeader>
       <CardContent>
         <form noValidate onSubmit={handleSubmit} className="space-y-6">
           <ListingFields
-            game={game} title={form.title} setTitle={(v) => setField("title", v)}
+            game={GAME} title={form.title} setTitle={(v) => setField("title", v)}
             categoryId={categoryId} setCategoryId={setCategoryId} categories={categories}
             pricePesos={form.pricePesos} setPricePesos={(v) => setField("pricePesos", v)}
             skinsCount={form.skinsCount} setSkinsCount={(v) => setField("skinsCount", v)}

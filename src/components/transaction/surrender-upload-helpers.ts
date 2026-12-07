@@ -131,7 +131,7 @@ export function captureVideoFrameAsJpeg(
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     if (stampTimestamp) {
-      const stamp = `egamesbnsph | ${new Date().toLocaleString()}`;
+      const stamp = `mlbnsph | ${new Date().toLocaleString()}`;
       const fontSize = Math.max(18, Math.round(canvas.width * 0.025));
       ctx.font = `600 ${fontSize}px sans-serif`;
       const pad = Math.round(fontSize * 0.6);

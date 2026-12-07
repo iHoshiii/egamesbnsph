@@ -4,21 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowLeftRight,
-  BarChart3,
-  Handshake,
-  HelpCircle,
-  Home,
-  LayoutDashboard,
-  Mail,
-  Menu,
-  MessageSquare,
-  Settings,
-  ShieldAlert,
-  Store,
-  X,
+  ArrowLeftRight, BarChart3, Handshake, HelpCircle, Home, LayoutDashboard,
+  Mail, Menu, MessageSquare, Settings, ShieldAlert, Store, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuthModal } from "@/components/auth/auth-modal-provider";
 import type { UnreadCounts } from "@/types/messaging";
 import { useUnreadMessages } from "./use-unread-messages";
 
@@ -37,6 +27,7 @@ export function MobileBottomNav({
 }: MobileBottomNavProps) {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const { openAuthModal } = useAuthModal();
   const unread = useUnreadMessages(userId, initialUnreadCounts);
 
   const primaryTabs = isAuthenticated
@@ -50,7 +41,7 @@ export function MobileBottomNav({
         { href: "/", label: "Home", icon: Home, badge: 0 },
         { href: "/marketplace", label: "Market", icon: Store, badge: 0 },
         { href: "/midmen", label: "Midman", icon: Handshake, badge: 0 },
-        { href: "/login", label: "Sign in", icon: LayoutDashboard, badge: 0 },
+        { href: "/login", label: "Log in", icon: LayoutDashboard, badge: 0 },
       ];
 
   const drawerLinks = [
@@ -119,15 +110,20 @@ export function MobileBottomNav({
         <div className="grid h-16 grid-cols-5 items-center px-1">
           {primaryTabs.map(({ href, label, icon: Icon, badge }) => {
             const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+            const tabClass = cn(
+              "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors",
+              active ? "text-cta font-semibold" : "text-muted-foreground hover:text-foreground",
+            );
+            if (!isAuthenticated && href === "/login") {
+              return (
+                <button key={href} type="button" onClick={() => openAuthModal("login", pathname || "/")} className={tabClass}>
+                  <Icon className="h-5 w-5" />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            }
             return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors",
-                  active ? "text-cta font-semibold" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
+              <Link key={href} href={href} className={tabClass}>
                 <span className="relative">
                   <Icon className="h-5 w-5" />
                   {badge > 0 && (

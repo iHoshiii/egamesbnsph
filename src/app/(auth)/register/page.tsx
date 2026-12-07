@@ -1,98 +1,43 @@
 "use client";
 
-import { useActionState } from "react";
-import Link from "next/link";
-import { signUpAction, type AuthActionState } from "@/app/actions/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { RegisterFormFields } from "@/components/auth/register-form-fields";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const initialState: AuthActionState = {};
+function getRegisterErrorMessage(code: string | null): string | null {
+  if (code === "account_already_registered") {
+    return "This Google or Facebook account is already registered. Please log in instead.";
+  }
+  if (code === "auth_callback_failed") {
+    return "Social registration could not be completed. Please try again.";
+  }
+  return null;
+}
 
-export default function RegisterPage() {
-  const [state, formAction, isPending] = useActionState(
-    signUpAction,
-    initialState,
-  );
+function RegisterCardInner() {
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") ?? "/";
+  const urlError = getRegisterErrorMessage(searchParams.get("error"));
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-6xl items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">Create egamesbnsph account</CardTitle>
-        </CardHeader>
-        <form action={formAction}>
-          <CardContent className="space-y-4">
-            {state.error && (
-              <Alert variant="destructive">
-                <AlertDescription>{state.error}</AlertDescription>
-              </Alert>
-            )}
-            {state.success && (
-              <Alert>
-                <AlertDescription>{state.success}</AlertDescription>
-              </Alert>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="displayName">Display Name</Label>
-              <Input
-                id="displayName"
-                name="displayName"
-                placeholder="Juan Dela Cruz"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                name="username"
-                placeholder="juandelacruz"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="you@example.com"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                placeholder="At least 8 chars with letter & number"
-                required
-              />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-3 pt-4">
-            <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending ? "Creating account..." : "Create account"}
-            </Button>
-            <p className="text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
-              <Link href="/login" className="font-medium text-primary hover:underline">
-                Sign in
-              </Link>
-            </p>
-          </CardFooter>
-        </form>
-      </Card>
+    <Card className="w-full max-w-md min-w-0">
+      <CardHeader className="pb-1">
+        <CardTitle className="text-xl sm:text-2xl">Create mlbnsph account</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <RegisterFormFields next={next} initialError={urlError} />
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-6xl items-center justify-center px-3 py-6 sm:px-4 sm:py-12">
+      <Suspense fallback={<div className="h-96 w-full max-w-md animate-pulse rounded-xl bg-muted" />}>
+        <RegisterCardInner />
+      </Suspense>
     </div>
   );
 }

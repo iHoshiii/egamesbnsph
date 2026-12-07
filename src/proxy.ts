@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { applyRememberCookieOptions, REMEMBER_COOKIE } from "@/lib/supabase/cookie-options";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -18,6 +19,7 @@ export async function proxy(request: NextRequest) {
     request,
   });
 
+  const rememberValue = request.cookies.get(REMEMBER_COOKIE)?.value;
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -34,7 +36,11 @@ export async function proxy(request: NextRequest) {
             request,
           });
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options),
+            supabaseResponse.cookies.set(
+              name,
+              value,
+              applyRememberCookieOptions(options, rememberValue),
+            ),
           );
         },
       },

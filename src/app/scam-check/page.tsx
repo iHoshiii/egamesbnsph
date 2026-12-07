@@ -2,7 +2,7 @@ import { ShieldAlert } from "lucide-react";
 import { ScamCheckClient } from "@/components/security/scam-check-client";
 
 export const metadata = {
-  title: "Scam Check | egamesbnsph",
+  title: "Scam Check | mlbnsph",
   description: "Check a Game ID, GCash number, Facebook link, or username against confirmed scam records.",
 };
 

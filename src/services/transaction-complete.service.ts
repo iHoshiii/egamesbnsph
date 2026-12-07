@@ -77,7 +77,7 @@ export async function markTransactionDone(transactionId: string, userId: string)
       await tx.transactionQueue.updateMany({ where: { transactionId }, data: { status: "COMPLETED" } });
       await tx.transactionEvent.create({ data: { transactionId, actorId: userId, eventType: "TRANSACTION_COMPLETED", summary: "Both parties confirmed swap done. Transaction completed." } });
       await tx.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: `${SYSTEM_MESSAGE_PREFIX}Both parties confirmed the account swap! Transaction completed. Both parties can now leave a review.`, createdAt: now } });
-      await tx.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: `Thank you for trusting ${record.midmanProfile.displayName} and egamesbnsph! Consider rating and leaving a comment here: /midmen/${record.midmanProfile.id}#vouches`, createdAt: new Date(now.getTime() + 10) } });
+      await tx.message.create({ data: { conversationId: record.conversationId, senderId: record.midmanProfile.userId, body: `Thank you for trusting ${record.midmanProfile.displayName} and mlbnsph! Consider rating and leaving a comment here: /midmen/${record.midmanProfile.id}#vouches`, createdAt: new Date(now.getTime() + 10) } });
       await tx.conversation.update({ where: { id: record.conversationId }, data: { updatedAt: new Date(now.getTime() + 10) } });
       void purgeListingMedia(record.listingId);
       return { completed: true, awaitingPayout: false, count };
@@ -145,7 +145,7 @@ export async function confirmSellerPayoutReceived(transactionId: string, sellerI
       data: {
         conversationId: record.conversationId,
         senderId: record.midmanProfile.userId,
-        body: `Thank you for trusting ${record.midmanProfile.displayName} and egamesbnsph! Consider rating and leaving a comment here: ${vouchLink}`,
+        body: `Thank you for trusting ${record.midmanProfile.displayName} and mlbnsph! Consider rating and leaving a comment here: ${vouchLink}`,
         createdAt: new Date(now.getTime() + 10),
       },
     }),

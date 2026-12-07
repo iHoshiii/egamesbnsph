@@ -72,7 +72,7 @@ export async function processPayoutAutoComplete() {
           data: {
             conversationId: tx.conversationId,
             senderId: tx.midmanProfile.userId,
-            body: `Thank you for trusting ${tx.midmanProfile.displayName} and egamesbnsph! Consider rating and leaving a comment here: ${vouchLink}`,
+            body: `Thank you for trusting ${tx.midmanProfile.displayName} and mlbnsph! Consider rating and leaving a comment here: ${vouchLink}`,
             createdAt: new Date(nowMs + 10),
           },
         }),

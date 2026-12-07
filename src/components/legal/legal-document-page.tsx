@@ -82,7 +82,7 @@ export function LegalDocumentPage({
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3 text-xs text-muted-foreground sm:px-5">
-        <span>egamesbnsph</span>
+        <span>mlbnsph</span>
         <div className="flex flex-wrap items-center gap-4">
           <Link href={otherHref} className="font-medium text-cta hover:underline">
             {otherLabel}

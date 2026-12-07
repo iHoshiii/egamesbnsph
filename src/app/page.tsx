@@ -15,10 +15,10 @@ export default function HomePage() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                All In One Gaming Marketplace
+                MLBB Marketplace
               </h1>
               <p className="text-sm text-muted-foreground">
-                Buy and sell gaming accounts safely with midman coordination.
+                Buy, sell, and swap Mobile Legends accounts safely with verified midmen.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">

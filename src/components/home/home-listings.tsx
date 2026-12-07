@@ -15,7 +15,7 @@ export async function HomeListings() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Latest Listings</h2>
-          <p className="text-sm text-muted-foreground">Fresh gaming accounts and items on the marketplace.</p>
+          <p className="text-sm text-muted-foreground">Fresh Mobile Legends accounts on the marketplace.</p>
         </div>
         <Link href="/marketplace"><Button variant="ghost" className="gap-1.5">Browse all<ArrowRight className="h-4 w-4" /></Button></Link>
       </div>

@@ -13,14 +13,14 @@ export async function GET() {
       lastDbPingAt = now;
     } catch {
       return NextResponse.json(
-        { status: "degraded", service: "egamesbnsph", db: "unreachable" },
+        { status: "degraded", service: "mlbnsph", db: "unreachable" },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
   }
 
   return NextResponse.json(
-    { status: "ok", service: "egamesbnsph", db: "ok" },
+    { status: "ok", service: "mlbnsph", db: "ok" },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }

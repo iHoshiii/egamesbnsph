@@ -3,8 +3,10 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { AuthModalProvider } from "@/components/auth/auth-modal-provider";
 import { Navbar } from "@/components/layout/navbar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { getSiteUrl } from "@/lib/utils/site-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,7 +19,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://egamesbnsph.com";
+const siteUrl = getSiteUrl();
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -28,23 +30,23 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "egamesbnsph | PH Gaming Marketplace & Midman",
-    template: "%s | egamesbnsph",
+    default: "mlbnsph | PH Mobile Legends Marketplace & Midman",
+    template: "%s | mlbnsph",
   },
   description:
-    "Philippine gaming marketplace with midman coordination.",
+    "Philippine Mobile Legends marketplace with verified midmen.",
   openGraph: {
     type: "website",
-    siteName: "egamesbnsph",
-    title: "egamesbnsph | PH Gaming Marketplace & Midman",
+    siteName: "mlbnsph",
+    title: "mlbnsph | PH Mobile Legends Marketplace & Midman",
     description:
-      "Philippine gaming marketplace with midman coordination.",
+      "Philippine Mobile Legends marketplace with verified midmen.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "egamesbnsph | PH Gaming Marketplace & Midman",
+    title: "mlbnsph | PH Mobile Legends Marketplace & Midman",
     description:
-      "Philippine gaming marketplace with midman coordination.",
+      "Philippine Mobile Legends marketplace with verified midmen.",
   },
 };
 
@@ -56,16 +58,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full bg-background text-foreground">
         <QueryProvider>
-          <div className="flex min-h-dvh w-full overflow-x-clip">
-            <Suspense fallback={<div className="hidden w-[72px] shrink-0 border-r border-border bg-card md:block" />}>
-              <AppSidebar />
-            </Suspense>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <Navbar />
-              <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
+          <AuthModalProvider>
+            <div className="flex min-h-dvh w-full overflow-x-clip">
+              <Suspense fallback={<div className="hidden w-[72px] shrink-0 border-r border-border bg-card md:block" />}>
+                <AppSidebar />
+              </Suspense>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <Navbar />
+                <main className="min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</main>
+              </div>
             </div>
-          </div>
-          <Toaster richColors position="top-right" />
+            <Toaster richColors position="top-right" />
+          </AuthModalProvider>
         </QueryProvider>
       </body>
     </html>

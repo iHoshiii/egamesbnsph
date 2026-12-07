@@ -19,7 +19,7 @@ describe("toUserErrorMessage", () => {
 
   it("translates Supabase auth and upload errors into friendly text", () => {
     expect(toUserErrorMessage(new Error("Invalid login credentials"))).toBe(
-      "Incorrect email or password.",
+      "Invalid email or password.",
     );
     expect(toUserErrorMessage(new Error("JWT expired"))).toBe(
       "Your session expired. Please sign in again.",

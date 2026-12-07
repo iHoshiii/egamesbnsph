@@ -32,9 +32,19 @@ export async function getCurrentSessionUser() {
     return dbUser;
   }
 
-  const email = user.email ?? `${user.id}@egamesbnsph.local`;
+  const email = user.email ?? `${user.id}@mlbnsph.local`;
   const baseName = email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "") || "user";
   const username = `${baseName.toLowerCase()}_${user.id.slice(0, 6)}`;
+  const meta = user.user_metadata as Record<string, unknown> | undefined;
+  const metaName =
+    (typeof meta?.display_name === "string" && meta.display_name.trim()) ||
+    (typeof meta?.full_name === "string" && meta.full_name.trim()) ||
+    (typeof meta?.name === "string" && meta.name.trim()) ||
+    baseName;
+  const metaAvatar =
+    (typeof meta?.avatar_url === "string" && meta.avatar_url.startsWith("https://") && meta.avatar_url) ||
+    (typeof meta?.picture === "string" && meta.picture.startsWith("https://") && meta.picture) ||
+    null;
 
   return prisma.user.create({
     data: {
@@ -43,8 +53,8 @@ export async function getCurrentSessionUser() {
       profile: {
         create: {
           username,
-          displayName:
-            (user.user_metadata?.display_name as string | undefined) ?? baseName,
+          displayName: metaName.slice(0, 80),
+          avatarUrl: metaAvatar,
           status: "ACTIVE",
         },
       },

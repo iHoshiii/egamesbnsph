@@ -1,4 +1,3 @@
-import type { GameValue } from "./game";
 import type {
   FeePayerValue,
   FeeTierInput,
@@ -113,7 +112,7 @@ export interface VerifiedMidmanOption {
   displayName: string;
   feeDescription: string;
   availabilityStatus: string;
-  supportedGames: GameValue[];
+  supportedGames: string[];
   feeTiers: FeeTierInput[];
   swapFeeCentavos: number;
   swapWithCashFeeCentavos: number;

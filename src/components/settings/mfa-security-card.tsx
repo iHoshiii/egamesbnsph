@@ -57,7 +57,7 @@ export function MfaSecurityCard({ isPrivileged }: { isPrivileged: boolean }) {
       }
       const { data, error } = await supabase.auth.mfa.enroll({
         factorType: "totp",
-        friendlyName: "egamesbnsph Authenticator",
+        friendlyName: "mlbnsph Authenticator",
       });
       if (error || !data) throw new Error(error?.message ?? "Could not start 2FA enrollment.");
       setPending({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret });

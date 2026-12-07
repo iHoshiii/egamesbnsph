@@ -93,7 +93,7 @@ export async function advanceSwapStep(transactionId: string, userId: string) {
         data: {
           conversationId: record.conversationId,
           senderId: record.midmanProfile.userId,
-          body: `Thank you for trusting ${midmanName} and egamesbnsph! Consider rating and leaving a comment here: /midmen/${record.midmanProfile.id}#vouches`,
+          body: `Thank you for trusting ${midmanName} and mlbnsph! Consider rating and leaving a comment here: /midmen/${record.midmanProfile.id}#vouches`,
           createdAt: new Date(now.getTime() + 10),
         },
       }),

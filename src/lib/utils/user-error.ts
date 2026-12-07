@@ -37,8 +37,11 @@ export function toUserErrorMessage(
 
   if (!raw) return fallback;
 
+  if (lower.includes("unsupported provider") || lower.includes("provider is not enabled")) {
+    return "This sign-in option is not enabled yet. Please sign in with email for now.";
+  }
   if (lower.includes("invalid login credentials")) {
-    return "Incorrect email or password.";
+    return "Invalid email or password.";
   }
   if (lower.includes("email not confirmed")) {
     return "Please verify your email first. Check your inbox for the confirmation link.";
@@ -50,7 +53,10 @@ export function toUserErrorMessage(
     return "Your session expired. Please sign in again.";
   }
   if (lower.includes("password should be at least")) {
-    return "Password is too short. Please use at least 8 characters.";
+    return "Password is too short. Please use at least 6 characters.";
+  }
+  if (lower.includes("captcha")) {
+    return "Verification check expired or failed. Please try again.";
   }
   if (lower.includes("for security purposes, you can only request this after") || lower.includes("over_request_rate_limit")) {
     return "Too many attempts. Please wait a minute and try again.";

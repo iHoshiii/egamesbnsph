@@ -11,6 +11,11 @@ const PILL_TABS = [
 
 export function TopPillTabs() {
   const pathname = usePathname();
+  const isAuthPage =
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password" ||
+    pathname.startsWith("/auth/");
 
   function isActive(tab: (typeof PILL_TABS)[number]) {
     if (tab.href === "/listings/new") {
@@ -20,7 +25,12 @@ export function TopPillTabs() {
   }
 
   return (
-    <div className="inline-flex items-center rounded-full border bg-card p-1 shadow-xs">
+    <div
+      className={cn(
+        "items-center rounded-full border bg-card p-1 shadow-xs",
+        isAuthPage ? "hidden sm:inline-flex" : "inline-flex",
+      )}
+    >
       {PILL_TABS.map((tab) => {
         const active = isActive(tab);
         return (
