@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/validations/auth";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { getRequestIp } from "@/lib/utils/request-ip";
+import { getSiteUrl } from "@/lib/utils/site-url";
 import { toUserErrorMessage } from "@/lib/utils/user-error";
 import { checkAuthBotGuard } from "@/services/auth-check.service";
 import { isBrevoConfigured } from "@/lib/email/brevo";
@@ -35,7 +36,7 @@ export async function requestPasswordResetAction(
     return { error: "Too many reset requests. Please try again later." };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl = getSiteUrl();
   if (isBrevoConfigured()) {
     const captchaOk = await verifyTurnstileServerToken(guard.captchaToken, ip);
     if (!captchaOk) return { error: "Verification check expired or failed. Please try again." };

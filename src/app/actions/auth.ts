@@ -7,6 +7,7 @@ import { loginSchema, registerSchema } from "@/lib/validations/auth";
 import { checkPersistentRateLimit } from "@/services/rate-limit.service";
 import { getRequestIp } from "@/lib/utils/request-ip";
 import { getSafeRedirectPath } from "@/lib/utils/redirect";
+import { getSiteUrl } from "@/lib/utils/site-url";
 import { toUserErrorMessage } from "@/lib/utils/user-error";
 import { checkAuthBotGuard, findRegistrationConflict, getEmailAuthState } from "@/services/auth-check.service";
 import { isBrevoConfigured } from "@/lib/email/brevo";
@@ -39,16 +40,17 @@ export async function signInAction(_prevState: AuthActionState, formData: FormDa
     options: guard.captchaToken ? { captchaToken: guard.captchaToken } : undefined,
   });
   if (error) {
-    const emailState = await getEmailAuthState(parsed.data.email);
-    if (emailState === "not_found") {
-      return { error: "No account found with this email. Please register first." };
+    const msg = error.message.toLowerCase();
+    // Keep specific messages for unconfirmed email and captcha failures
+    if (msg.includes("email not confirmed") || msg.includes("captcha")) {
+      return { error: toUserErrorMessage(error, "Invalid email or password.") };
     }
-    if (emailState === "oauth_only") {
+    if ((await getEmailAuthState(parsed.data.email)) === "oauth_only") {
       return {
         error: "This account uses Google or Facebook log in. Log in with that button, or link a local password in Settings.",
       };
     }
-    return { error: toUserErrorMessage(error, "Incorrect password. Please try again.") };
+    return { error: "Invalid email or password." };
   }
 
   if (data.user) {
@@ -94,7 +96,7 @@ export async function signUpAction(_prevState: AuthActionState, formData: FormDa
   const conflict = await findRegistrationConflict(parsed.data.email, parsed.data.username);
   if (conflict) return { error: conflict };
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const siteUrl = getSiteUrl();
   if (isBrevoConfigured()) {
     const captchaOk = await verifyTurnstileServerToken(guard.captchaToken, ip);
     if (!captchaOk) return { error: "Verification check expired or failed. Please try again." };
