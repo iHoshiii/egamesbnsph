@@ -30,23 +30,23 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "egamesbnsph | PH Gaming Marketplace & Midman",
-    template: "%s | egamesbnsph",
+    default: "mlbnsph | PH Mobile Legends Marketplace & Midman",
+    template: "%s | mlbnsph",
   },
   description:
-    "Philippine gaming marketplace with midman coordination.",
+    "Philippine Mobile Legends marketplace with verified midmen.",
   openGraph: {
     type: "website",
-    siteName: "egamesbnsph",
-    title: "egamesbnsph | PH Gaming Marketplace & Midman",
+    siteName: "mlbnsph",
+    title: "mlbnsph | PH Mobile Legends Marketplace & Midman",
     description:
-      "Philippine gaming marketplace with midman coordination.",
+      "Philippine Mobile Legends marketplace with verified midmen.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "egamesbnsph | PH Gaming Marketplace & Midman",
+    title: "mlbnsph | PH Mobile Legends Marketplace & Midman",
     description:
-      "Philippine gaming marketplace with midman coordination.",
+      "Philippine Mobile Legends marketplace with verified midmen.",
   },
 };
 

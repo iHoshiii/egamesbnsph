@@ -7,7 +7,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     id: "overview",
     title: "1. What This Page Covers",
     paragraphs: [
-      "This Privacy Policy explains in plain words what information egamesbnsph collects, why we ask for it, who can see it, and when we delete it. We follow the Philippine Data Privacy Act of 2012 (RA 10173).",
+      "This Privacy Policy explains in plain words what information mlbnsph collects, why we ask for it, who can see it, and when we delete it. We follow the Philippine Data Privacy Act of 2012 (RA 10173).",
     ],
   },
   {
@@ -69,7 +69,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     id: "storage-and-retention",
     title: "6. Where Data Is Stored and When It Is Deleted",
     paragraphs: [
-      "We use trusted cloud tools to run egamesbnsph safely: Supabase (accounts, database, chat, private payment storage), Cloudflare R2 (private storage for ID surrender files), and Upstash Redis (temporary cache and spam protection).",
+      "We use trusted cloud tools to run mlbnsph safely: Supabase (accounts, database, chat, private payment storage), Cloudflare R2 (private storage for ID surrender files), and Upstash Redis (temporary cache and spam protection).",
     ],
     bullets: [
       "Listing photos and videos are automatically removed after a deal finishes or a listing is deleted (unless a dispute is open).",

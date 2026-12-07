@@ -13,7 +13,7 @@ DECLARE
   v_base text;
   v_username text;
 BEGIN
-  v_email := COALESCE(NULLIF(trim(new.email), ''), new.id::text || '@egamesbnsph.local');
+  v_email := COALESCE(NULLIF(trim(new.email), ''), new.id::text || '@mlbnsph.local');
   v_display_name := left(
     COALESCE(
       NULLIF(trim(new.raw_user_meta_data->>'display_name'), ''),

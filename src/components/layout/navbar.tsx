@@ -68,7 +68,7 @@ export function Navbar() {
             EG
           </span>
           <span className="truncate text-sm font-bold tracking-tight sm:text-lg">
-            egamesbnsph<span className="hidden font-normal text-muted-foreground sm:inline">: Gaming Marketplace</span>
+            mlbnsph<span className="hidden font-normal text-muted-foreground sm:inline">: MLBB Marketplace</span>
           </span>
         </Link>
 

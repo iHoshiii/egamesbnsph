@@ -64,7 +64,7 @@ export async function setLocalPasswordAction(input: {
   }
 
   // Lock existing verified emails server-side so only placeholder Facebook accounts can set a new email
-  const isPlaceholder = user.email.toLowerCase().endsWith("@egamesbnsph.local");
+  const isPlaceholder = user.email.toLowerCase().endsWith("@mlbnsph.local");
   const cleanEmail = isPlaceholder ? parsed.data.email.toLowerCase() : user.email.toLowerCase();
   if (isDisposableEmail(cleanEmail)) {
     return { error: "Disposable or temporary email addresses are not allowed. Please use a real email." };

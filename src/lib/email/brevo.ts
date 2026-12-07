@@ -1,7 +1,7 @@
 import "server-only";
 
 const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
-const DEFAULT_SENDER_NAME = "egamesbnsph";
+const DEFAULT_SENDER_NAME = "mlbnsph";
 
 export function isBrevoConfigured(): boolean {
   return Boolean(process.env.BREVO_API_KEY?.trim() && process.env.BREVO_SENDER_EMAIL?.trim());

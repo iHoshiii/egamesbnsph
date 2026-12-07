@@ -32,7 +32,7 @@ function LoginCardInner() {
   return (
     <Card className="w-full max-w-md min-w-0">
       <CardHeader className="pb-1">
-        <CardTitle className="text-xl sm:text-2xl">Log in to egamesbnsph</CardTitle>
+        <CardTitle className="text-xl sm:text-2xl">Log in to mlbnsph</CardTitle>
       </CardHeader>
       <CardContent>
         <LoginFormFields next={next} initialError={urlError} initialSuccess={urlSuccess} />

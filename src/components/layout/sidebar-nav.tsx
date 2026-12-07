@@ -64,7 +64,7 @@ export function SidebarNav({
               EG
             </span>
             <span className="whitespace-nowrap text-base font-bold tracking-tight opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-data-[expanded=true]/sidebar:opacity-100">
-              egamesbnsph
+              mlbnsph
             </span>
           </Link>
         </div>

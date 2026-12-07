@@ -23,7 +23,7 @@ function RegisterCardInner() {
   return (
     <Card className="w-full max-w-md min-w-0">
       <CardHeader className="pb-1">
-        <CardTitle className="text-xl sm:text-2xl">Create egamesbnsph account</CardTitle>
+        <CardTitle className="text-xl sm:text-2xl">Create mlbnsph account</CardTitle>
       </CardHeader>
       <CardContent>
         <RegisterFormFields next={next} initialError={urlError} />

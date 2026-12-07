@@ -12,7 +12,7 @@ describe("isDisposableEmail", () => {
   it("allows normal email providers", () => {
     expect(isDisposableEmail("juan@gmail.com")).toBe(false);
     expect(isDisposableEmail("user@yahoo.com")).toBe(false);
-    expect(isDisposableEmail("admin@egamesbnsph.com")).toBe(false);
+    expect(isDisposableEmail("admin@mlbnsph.com")).toBe(false);
     expect(isDisposableEmail("not-an-email")).toBe(false);
   });
 });

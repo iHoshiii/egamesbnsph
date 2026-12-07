@@ -10,9 +10,9 @@ export const TERMS_UPDATED = "December 4, 2026";
 export const TERMS_SECTIONS: LegalSection[] = [
   {
     id: "what-we-do",
-    title: "1. What egamesbnsph Is",
+    title: "1. What mlbnsph Is",
     paragraphs: [
-      "egamesbnsph is an online marketplace where gamers in the Philippines can buy, sell, or swap game accounts with the help of a verified Midman.",
+      "mlbnsph is an online marketplace where gamers in the Philippines can buy, sell, or swap game accounts with the help of a verified Midman.",
       "We are not owned by or connected to Moonton, Supercell, Riot Games, Activision, Garena, or Krafton. Game publishers have their own rules about account trading, so you use this site at your own risk.",
     ],
   },
@@ -20,7 +20,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     id: "your-account",
     title: "2. Your Account and Age",
     paragraphs: [
-      "You must be at least 18 years old to use egamesbnsph, or have a parent or guardian agree for you. Keep your password private and do not share your account with anyone else.",
+      "You must be at least 18 years old to use mlbnsph, or have a parent or guardian agree for you. Keep your password private and do not share your account with anyone else.",
     ],
     bullets: [
       "Give honest profile info. Fake identities or pretending to be a Midman or Admin is banned.",
@@ -81,7 +81,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     id: "changes",
     title: "7. Changes to These Rules",
     paragraphs: [
-      "We may update these rules as egamesbnsph grows. When we update them, we will change the date at the top of this page. Continuing to use the site means you agree to the updated rules.",
+      "We may update these rules as mlbnsph grows. When we update them, we will change the date at the top of this page. Continuing to use the site means you agree to the updated rules.",
     ],
   },
 ];

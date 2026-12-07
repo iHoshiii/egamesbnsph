@@ -4,11 +4,11 @@ import type { TransactionRoomState } from "@/services/transaction-room-view.serv
 const MAX_CACHED_MESSAGES = 60;
 
 function chatKey(userId: string, conversationId: string) {
-  return `egamesbnsph:chat:v1:${userId}:${conversationId}`;
+  return `mlbnsph:chat:v1:${userId}:${conversationId}`;
 }
 
 function txKey(userId: string, transactionId: string) {
-  return `egamesbnsph:tx:v1:${userId}:${transactionId}`;
+  return `mlbnsph:tx:v1:${userId}:${transactionId}`;
 }
 
 export function readLocalChatCache(

@@ -25,7 +25,7 @@ export function LinkLocalPasswordDialog({
   currentEmail,
   onLinked,
 }: LinkLocalPasswordDialogProps) {
-  const isPlaceholder = currentEmail.endsWith("@egamesbnsph.local");
+  const isPlaceholder = currentEmail.endsWith("@mlbnsph.local");
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState(isPlaceholder ? "" : currentEmail);
   const [newPassword, setNewPassword] = useState("");

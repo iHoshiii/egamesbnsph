@@ -41,7 +41,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
         <DialogContent className="max-h-[90dvh] gap-3.5 overflow-y-auto rounded-2xl p-5 sm:max-w-[430px] sm:p-6">
           <DialogHeader className="pr-8">
             <DialogTitle className="text-lg font-semibold tracking-tight sm:text-xl">
-              {mode === "login" ? "Log in to egamesbnsph" : "Create egamesbnsph account"}
+              {mode === "login" ? "Log in to mlbnsph" : "Create mlbnsph account"}
             </DialogTitle>
           </DialogHeader>
           {mode === "login" ? (

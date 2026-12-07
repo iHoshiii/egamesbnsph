@@ -113,7 +113,7 @@ export function LinkedAccountsCard({ email }: { email: string }) {
               </Badge>
             </div>
             <p className="truncate text-[11px] text-muted-foreground">
-              {activeEmail.endsWith("@egamesbnsph.local") ? "No email set yet" : activeEmail}
+              {activeEmail.endsWith("@mlbnsph.local") ? "No email set yet" : activeEmail}
             </p>
           </div>
           {!loading && !hasLocalPassword && (
