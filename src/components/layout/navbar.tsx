@@ -65,7 +65,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
         <Link href="/" className="flex min-w-0 items-center gap-2 font-bold tracking-tight">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cta text-xs font-black tracking-tighter text-cta-foreground md:hidden">
-            EG
+            ML
           </span>
           <span className="truncate text-sm font-bold tracking-tight sm:text-lg">
             mlbnsph<span className="hidden font-normal text-muted-foreground sm:inline">: MLBB Marketplace</span>
