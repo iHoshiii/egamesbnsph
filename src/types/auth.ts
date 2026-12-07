@@ -9,6 +9,7 @@ export interface RoleSubject {
 export interface AuthActionState {
   error?: string;
   success?: string;
+  pendingEmail?: string;
 }
 
 export interface RateLimitResult {

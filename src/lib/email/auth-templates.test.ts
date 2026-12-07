@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConfirmSignupEmail, buildResetPasswordEmail } from "./auth-templates";
+import { buildConfirmSignupEmail, buildResetPasswordEmail, buildSignupOtpEmail } from "./auth-templates";
 import { resetPasswordSchema } from "@/lib/validations/auth";
 
 describe("auth email templates", () => {
@@ -15,6 +15,14 @@ describe("auth email templates", () => {
     expect(mail.text).toContain("https://egamesbnsph.com/auth/confirm?token_hash=abc&type=signup");
   });
 
+  it("builds 6-digit signup OTP email with escaped name and code", () => {
+    const mail = buildSignupOtpEmail({ displayName: "<b>Aldwin</b>", code: "482910" });
+    expect(mail.subject).toContain("482910");
+    expect(mail.html).not.toContain("<b>Aldwin</b>");
+    expect(mail.html).toContain("482910");
+    expect(mail.text).toContain("482910");
+  });
+
   it("builds password reset email with reset url", () => {
     const mail = buildResetPasswordEmail({
       resetUrl: "https://egamesbnsph.com/auth/confirm?token_hash=xyz&type=recovery",
@@ -26,9 +34,9 @@ describe("auth email templates", () => {
 });
 
 describe("resetPasswordSchema", () => {
-  it("requires matching passwords with letter and number", () => {
-    expect(resetPasswordSchema.safeParse({ password: "Password1", confirmPassword: "Password1" }).success).toBe(true);
+  it("requires matching passwords and allows special characters", () => {
+    expect(resetPasswordSchema.safeParse({ password: "p@ss!#$%^&*()", confirmPassword: "p@ss!#$%^&*()" }).success).toBe(true);
     expect(resetPasswordSchema.safeParse({ password: "Password1", confirmPassword: "Password2" }).success).toBe(false);
-    expect(resetPasswordSchema.safeParse({ password: "password", confirmPassword: "password" }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ password: "", confirmPassword: "" }).success).toBe(false);
   });
 });

@@ -49,6 +49,48 @@ function wrapEmailLayout(input: {
 </html>`;
 }
 
+export function buildSignupOtpEmail(input: { displayName: string; code: string }) {
+  const cleanName = input.displayName.trim() || "there";
+  const subject = `${input.code} is your egamesbnsph verification code`;
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#0f1115;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f4f4f5;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#181a20;border:1px solid #2a2e38;border-radius:16px;overflow:hidden;">
+      <tr>
+        <td style="padding:28px 28px 12px;">
+          <div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#f5c518;">egamesbnsph</div>
+          <h1 style="margin:10px 0 0;font-size:20px;line-height:1.3;color:#ffffff;">Verify your email address</h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:8px 28px 24px;font-size:14px;line-height:1.6;color:#d4d4d8;">
+          <p style="margin:0 0 12px;">Hi ${escapeHtml(cleanName)},</p>
+          <p style="margin:0 0 20px;">Enter this 6-digit code on egamesbnsph to finish creating your account:</p>
+          <div style="margin:0 0 20px;padding:16px 20px;background:#111318;border:1px solid #2e3340;border-radius:12px;text-align:center;font-family:'SFMono-Regular',Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:0.28em;color:#f5c518;">
+            ${escapeHtml(input.code)}
+          </div>
+          <p style="margin:0;font-size:12px;color:#a1a1aa;">This code expires in 10 minutes. Never share it with anyone.</p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:16px 28px 24px;border-top:1px solid #262a33;font-size:12px;line-height:1.5;color:#71717a;">
+          If you did not try to register on egamesbnsph, you can safely ignore this email.
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+  const text = [
+    `Hi ${cleanName},`,
+    "",
+    `Your egamesbnsph verification code is: ${input.code}`,
+    "",
+    "Enter this 6-digit code on egamesbnsph to finish creating your account. It expires in 10 minutes.",
+    "If you did not request this code, you can ignore this email.",
+  ].join("\n");
+  return { subject, html, text };
+}
+
 export function buildConfirmSignupEmail(input: { displayName: string; confirmUrl: string }) {
   const cleanName = input.displayName.trim() || "there";
   const subject = "Confirm your egamesbnsph account";
