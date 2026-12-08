@@ -61,7 +61,7 @@ export function SidebarNav({
         <div className="flex h-10 shrink-0 items-center justify-between gap-2 overflow-hidden [@media(max-height:760px)]:h-8">
           <Link href="/" onClick={() => setPinnedOpen(false)} className="flex items-center gap-3 overflow-hidden">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cta text-sm font-black tracking-tighter text-cta-foreground shadow-sm [@media(max-height:760px)]:h-8 [@media(max-height:760px)]:w-8 [@media(max-height:760px)]:rounded-lg [@media(max-height:760px)]:text-xs">
-              EG
+              ML
             </span>
             <span className="whitespace-nowrap text-base font-bold tracking-tight opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100 group-data-[expanded=true]/sidebar:opacity-100">
               mlbnsph
