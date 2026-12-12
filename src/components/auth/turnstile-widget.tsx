@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -22,7 +22,7 @@ declare global {
   }
 }
 
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+const SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 const SCRIPT_ID = "cf-turnstile-script";
 export const isTurnstileEnabled = Boolean(SITE_KEY);
 
@@ -33,20 +33,31 @@ interface TurnstileWidgetProps {
 
 export function TurnstileWidget({ resetKey, onTokenChange }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onTokenChange);
+  const resetKeyRef = useRef(resetKey);
+  const prevResetKeyRef = useRef(resetKey);
+  const [tokenState, setTokenState] = useState<{ key: unknown; value: string }>({
+    key: resetKey,
+    value: "",
+  });
+  // Derive an empty token immediately when resetKey changes without setState in an effect
+  const token = Object.is(tokenState.key, resetKey) ? tokenState.value : "";
 
   useEffect(() => {
     onTokenRef.current = onTokenChange;
   }, [onTokenChange]);
 
   useEffect(() => {
+    resetKeyRef.current = resetKey;
+  }, [resetKey]);
+
+  useEffect(() => {
     if (!SITE_KEY) return;
     let cancelled = false;
 
     const updateToken = (next: string) => {
-      if (inputRef.current) inputRef.current.value = next;
+      setTokenState({ key: resetKeyRef.current, value: next });
       onTokenRef.current?.(next);
     };
 
@@ -95,9 +106,10 @@ export function TurnstileWidget({ resetKey, onTokenChange }: TurnstileWidgetProp
   }, []);
 
   useEffect(() => {
+    if (Object.is(prevResetKeyRef.current, resetKey)) return;
+    prevResetKeyRef.current = resetKey;
     if (!SITE_KEY || resetKey === undefined || !widgetIdRef.current || !window.turnstile) return;
     window.turnstile.reset(widgetIdRef.current);
-    if (inputRef.current) inputRef.current.value = "";
     onTokenRef.current?.("");
   }, [resetKey]);
 
@@ -105,7 +117,7 @@ export function TurnstileWidget({ resetKey, onTokenChange }: TurnstileWidgetProp
 
   return (
     <div className="w-full">
-      <input ref={inputRef} type="hidden" name="captchaToken" defaultValue="" />
+      <input type="hidden" name="captchaToken" value={token} readOnly />
       <div ref={containerRef} className="min-h-[65px] w-full" />
     </div>
   );

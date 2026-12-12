@@ -10,8 +10,10 @@ export function checkAuthBotGuard(formData: FormData): {
   captchaToken?: string;
 } {
   if (String(formData.get("website") ?? "").trim().length > 0) return { blocked: true };
-  const captchaToken = String(formData.get("captchaToken") ?? "").trim();
-  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !captchaToken) {
+  const captchaToken = String(
+    formData.get("captchaToken") || formData.get("cf-turnstile-response") || "",
+  ).trim();
+  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() && !captchaToken) {
     return { error: "Please complete the verification check and try again." };
   }
   return { captchaToken: captchaToken || undefined };
